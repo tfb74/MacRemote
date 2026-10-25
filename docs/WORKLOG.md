@@ -2,6 +2,11 @@
 
 Neueste Einträge oben.
 
+## 2026-10-25 – D13: MacRemote-ID + Authenticator (TOTP)
+- Nutzerwunsch: Anmeldung per TOTP/Authenticator. Umgesetzt als ID + Code (TeamViewer-Prinzip), Signaling in der Public DB nur per Record-ID (keine Index-Einrichtung), Ende-zu-Ende verschlüsselt.
+- Private-DB-Mailbox entfernt. 10 Kit-Tests grün (u. a. RFC-6238-Vektoren, Schlüsselableitung beidseitig gleich, AAD verhindert Umbenennen).
+- Test: Kopplung mit falschem Code → „Falscher Code.“ auf dem iPad, Ablehnung im Host-Log. Erfolgsfall braucht echten Code des Nutzers.
+
 ## 2026-10-25 – M2: erste Verbindung über iCloud
 - Ursachen der Verzögerung: (1) Client-App-ID war nie mit dem Container verknüpft (Simulator-Builds legen kein Profil an) → Geräte-Build nachgeholt, danach ~5 min Verteilung bei Apple; (2) Simulator und Mac hatten verschiedene Apple-IDs (CloudKit-User `_12ca…` vs `_34a2…`).
 - Nach Umstellung des Simulators auf die Mac-ID: Mac in der Liste mit iCloud-Symbol, „Über iCloud verbinden“ → hello nach ~2 s, Bild nach ~7 s.

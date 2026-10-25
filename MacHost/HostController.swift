@@ -21,9 +21,16 @@ final class HostController: ObservableObject {
 
     private let listener = BonjourHostListener()
     private let injector = InputInjector()
-    /// Signaling over iCloud for connections from outside the LAN (M2).
-    let mailbox = CloudKitMailbox()
-    @Published private(set) var cloudStatus: CloudKitMailbox.Status = .starting
+    /// Signaling over iCloud for connections from outside the LAN (D13).
+    let relay = RelayMailbox(role: .host)
+    @Published private(set) var cloudStatus: RelayMailbox.Status = .starting
+    @Published private(set) var pairedDevices: [PairedPeer] = []
+    /// Remote sessions need the authenticator code unless the user switched that off.
+    @Published var requiresCodeEachSession = UserDefaults.standard.object(forKey: "requiresCode") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(requiresCodeEachSession, forKey: "requiresCode") }
+    }
+    private(set) var totp = TOTP(secret: PeerStore.totpSecret())
+    private lazy var codeGuard = TOTPGuard(totp: totp)
     private var channel: SignalingChannel?
     private var session: PeerSession?
     private var capturer: ScreenCapturer?
@@ -47,10 +54,50 @@ final class HostController: ObservableObject {
         } catch {
             status = .error(error.localizedDescription)
         }
-        mailbox.onStatusChange = { [weak self] status in self?.cloudStatus = status }
-        AppDelegate.onRemoteNotification = { [weak self] in self?.mailbox.handleRemoteNotification() }
-        mailbox.onIncomingSession = { [weak self] channel in self?.accept(channel) }
-        mailbox.start(name: name, kind: .mac)
+        relay.deviceName = name
+        relay.onStatusChange = { [weak self] status in self?.cloudStatus = status }
+        relay.onPeersChange = { [weak self] peers in self?.pairedDevices = peers }
+        relay.onIncomingSession = { [weak self] channel in self?.accept(channel) }
+        relay.onPairRequest = { [weak self] request in self?.checkPairing(request) ?? "Mac nicht bereit." }
+        AppDelegate.onRemoteNotification = { [weak self] in self?.relay.refresh() }
+        pairedDevices = relay.peers
+        relay.start()
+    }
+
+    // MARK: Authenticator (D13)
+
+    var macID: String { PairingCode.display(relay.macID) }
+
+    var authenticatorURI: String {
+        totp.provisioningURI(account: "\(relay.deviceName) (\(macID))")
+    }
+
+    /// New secret: every authenticator entry for this Mac stops working.
+    func resetAuthenticator() {
+        totp = TOTP(secret: PeerStore.resetTOTPSecret())
+        codeGuard = TOTPGuard(totp: totp)
+        objectWillChange.send()
+    }
+
+    func unpair(_ peer: PairedPeer) {
+        relay.removePeer(id: peer.id)
+        trustedDevices.remove(peer.id)
+    }
+
+    /// nil = accepted, otherwise the reason shown on the iPad.
+    private func checkPairing(_ request: PairRequest) -> String? {
+        if let reason = checkCode(request.code) { return reason }
+        trustedDevices.insert(request.deviceID)
+        return nil
+    }
+
+    private func checkCode(_ code: String) -> String? {
+        switch codeGuard.check(code) {
+        case .accepted: return nil
+        case .wrongCode: return "Falscher Code."
+        case .reused: return "Dieser Code wurde schon benutzt. Bitte den nächsten abwarten."
+        case .lockedOut: return "Zu viele Fehlversuche. Bitte eine Minute warten."
+        }
     }
 
     // MARK: Permissions
@@ -97,22 +144,41 @@ final class HostController: ObservableObject {
     }
 
     private func handleSignal(_ message: SignalMessage, from connection: SignalingChannel) {
-        if case let .hello(deviceName, deviceID) = message {
+        if case let .hello(deviceName, deviceID, code) = message {
             pendingConnections[ObjectIdentifier(connection)] = nil
-            // Over iCloud the sender's ID is known from the record; it must match the claim.
-            if let cloud = connection as? CloudKitSignalingChannel, cloud.peerID != deviceID {
-                Log.signaling.error("hello with mismatching device ID from \(cloud.peerID, privacy: .public)")
+            // Over iCloud the sender is known from the decryption key; it must match the claim.
+            let remote = connection as? RelaySignalingChannel
+            if let remote, remote.peerID != deviceID {
+                Log.signaling.error("hello with mismatching device ID from \(remote.peerID, privacy: .public)")
                 connection.send(.rejected)
                 connection.close()
                 return
             }
             let trusted = trustedDevices.contains(deviceID)
-            Log.signaling.info("hello from \(deviceName, privacy: .public), trusted: \(trusted)")
-            guard trusted || confirm(deviceName, deviceID: deviceID) else {
-                Log.signaling.info("Rejected \(deviceName, privacy: .public)")
-                connection.send(.rejected)
-                connection.close()
-                return
+            Log.signaling.info("hello from \(deviceName, privacy: .public), trusted: \(trusted), remote: \(remote != nil), code: \(code != nil)")
+            if let code {
+                // A valid authenticator code authorizes the session on any route.
+                if let reason = checkCode(code) {
+                    Log.signaling.info("Denied \(deviceName, privacy: .public): \(reason, privacy: .public)")
+                    connection.send(.denied(reason: reason))
+                    connection.close()
+                    return
+                }
+            } else if remote != nil {
+                // Only paired devices can reach us over the relay; the code is the second factor.
+                guard !requiresCodeEachSession else {
+                    connection.send(.codeRequired)
+                    connection.close()
+                    return
+                }
+            } else {
+                // LAN without code: someone is near the Mac, so ask there.
+                guard trusted || confirm(deviceName, deviceID: deviceID) else {
+                    Log.signaling.info("Rejected \(deviceName, privacy: .public)")
+                    connection.send(.rejected)
+                    connection.close()
+                    return
+                }
             }
             if channel != nil { endSession() }
             channel = connection
@@ -175,7 +241,7 @@ final class HostController: ObservableObject {
         status = .connecting(clientName)
 
         let session = PeerSession(role: .host, signaling: channel,
-                                  bundlesCandidates: channel is CloudKitSignalingChannel)
+                                  bundlesCandidates: channel is RelaySignalingChannel)
         session.delegate = self
         let capturer = ScreenCapturer(source: session.makeVideoSource())
         self.session = session

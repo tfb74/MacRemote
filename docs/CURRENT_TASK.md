@@ -1,27 +1,23 @@
-# Aktueller Task: M2 – Verbindung über das Internet ohne eigenen Server
+# Aktueller Task: M2 – Fernzugriff per MacRemote-ID + Authenticator (D13)
 
-**Ziel**: iPad/iPhone findet den Mac über iCloud und verbindet sich auch außerhalb des WLANs (P2P per STUN). Branch: `m2-cloudkit`.
+**Ziel**: iPad/iPhone verbindet sich über das Internet mit dem Mac, unabhängig von Apple-IDs, abgesichert per TOTP. Branch: `m2-cloudkit`.
 
 ## Checkliste
-- [x] Entitlements (iCloud/CloudKit, Push) + `UIBackgroundModes: remote-notification`, automatische Signierung (D10)
-- [x] `CloudKitMailbox` + `CloudKitSignalingChannel` im Kit, Tests für Datensatz-Abbildung (7/7 grün)
-- [x] `PeerSession` bündelt Kandidaten für CloudKit (D11)
-- [x] Host: Präsenz-Heartbeat, eingehende Cloud-Sitzungen, Absender-Prüfung (D12), Push-Empfang, iCloud-Status im Menü
-- [x] Client: Liste aus Bonjour + iCloud, Weg-Auswahl per Kontextmenü, Push-Empfang
-- [x] Beide Apps kompilieren (ohne Signierung geprüft)
-- [x] Signierter Build mit Provisioning-Profil (Mac als Gerät registriert: `-allowProvisioningDeviceRegistration`)
-- [x] Host meldet sich in iCloud an – nach ~1 min, weil der neue Container erst verteilt werden musste (automatische Wiederholung alle 30 s)
-- [x] Client reagiert auf iCloud-Anmeldung/-Abmeldung (`CKAccountChanged`) und prüft ohne Account alle 30 s neu
-- [x] Test im Simulator: Mac mit WLAN- + iCloud-Symbol in der Liste, „Über iCloud verbinden“ → Bild. hello nach ~2 s am Mac, verbunden nach ~7 s (15:08, zalaris-Apple-ID auf beiden Seiten)
-- [ ] Test mit echtem iPhone über Mobilfunk (WLAN aus) → Overlay zeigt „Internet P2P“
+- [x] Private-DB-Signaling (D10) gebaut und verifiziert (Bild über iCloud-Signaling, ~7 s) – dann ersetzt, weil es gleiche Apple-ID voraussetzt
+- [x] TOTP (RFC 6238) inkl. Einmal-Nutzung und Sperre nach 5 Fehlversuchen; Tests mit RFC-Vektoren
+- [x] Curve25519-Kopplung, ChaChaPoly-Kanäle, `RelayMailbox` in der Public DB (nur Zugriff per Record-ID)
+- [x] Host: MacRemote-ID im Menü, Fenster „Authenticator einrichten“ (QR + Geheimnis), Schalter „Code bei jeder Verbindung“, gekoppelte Geräte entkoppeln
+- [x] Client: „Mac hinzufügen“ (ID + Code), gekoppelte Macs in der Liste, Code-Abfrage beim Verbinden (iOS-Autofill `oneTimeCode`)
+- [x] Test Kopplung mit falschem Code: Mac lehnt ab, iPad zeigt „Falscher Code.“ (15:17)
+- [ ] Nutzer richtet Authenticator ein (QR scannen) → Kopplung mit echtem Code
+- [ ] Verbindung über iCloud mit Code → Bild
+- [ ] Test mit echtem iPhone über Mobilfunk → Overlay „Internet P2P“
+- [ ] UI: Formular „Mac hinzufügen“ springt beim Ein-/Ausblenden der Tastatur (Simulator) – prüfen
 
 ## Blocker
-- Simulator und Mac waren mit **verschiedenen Apple-IDs** bei iCloud (CloudKit-User `_12ca…` vs `_34a2…`). Private DB → beide brauchen dieselbe Apple-ID. Nutzer stellt den Simulator auf die Mac-ID um. Prüfen: Log-Zeile „iCloud user: …“ muss auf beiden Seiten gleich sein.
-- Client-Abruf scheitert mit `Permission Failure (2007) – Invalid bundle ID for container`. App-ID des Clients war nie mit dem Container verknüpft (Simulator-Builds legen kein Profil an) → per Geräte-Build (`-destination 'generic/platform=iOS'`) nachgeholt; Profil enthält den Container jetzt. Wartet auf Verteilung bei Apple.
-- Developer-Team (felix@baumannheim.de) muss NICHT der iCloud-Account sein – egal für CloudKit.
+- Echter Code nur durch den Nutzer (Authenticator-App).
 
 ## Hinweise
-- Signierte Builds: `xcodebuild … -allowProvisioningUpdates build`.
+- MacRemote-ID dieses Macs: `defaults read com.felixbaumann.macremote.host relay.macID`
+- Signierte Builds: `xcodebuild … -allowProvisioningUpdates build`; iOS-App-ID braucht einmal einen Geräte-Build (`-destination 'generic/platform=iOS'`), damit sie mit dem Container verknüpft wird.
 - Simulator-Logs: `xcrun simctl spawn <UDID> log show --last 2m --info --predicate 'subsystem == "com.felixbaumann.macremote"'`.
-- Compile-Check ohne Signierung: `xcodebuild … -derivedDataPath build/nosign CODE_SIGNING_ALLOWED=NO build` (nicht ausführen – ohne Entitlement stürzt `CKContainer` ab).
-- Ein laufender alter Host (M1-Build) bleibt bis dahin nutzbar.

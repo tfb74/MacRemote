@@ -21,6 +21,8 @@ final class SessionController: ObservableObject {
         case waitingForApproval
         case connected
         case reconnecting(attempt: Int)
+        /// The Mac wants the authenticator code; optional message from a failed attempt.
+        case needsCode(String?)
         case ended(String)
     }
 
@@ -47,7 +49,9 @@ final class SessionController: ObservableObject {
     private var statsTimer: Timer?
 
     let target: SessionTarget
-    private let mailbox: CloudKitMailbox
+    private let relay: RelayMailbox
+    /// Sent with the next hello, then forgotten (codes are single-use).
+    private var pendingCode: String?
     private var channel: SignalingChannel?
     private var session: PeerSession?
     private var lastClick: (time: Date, location: CGPoint, count: Int)?
@@ -55,13 +59,29 @@ final class SessionController: ObservableObject {
     /// Set when the user left on purpose; no automatic reconnect then.
     private var userDisconnected = false
 
-    init(target: SessionTarget, mailbox: CloudKitMailbox) {
+    init(target: SessionTarget, relay: RelayMailbox) {
         self.target = target
-        self.mailbox = mailbox
+        self.relay = relay
     }
 
     var activeDisplay: DisplayInfo? {
         displays.first { $0.id == activeDisplayID } ?? displays.first
+    }
+
+    /// Entry point of the view. Over iCloud the Mac asks for a code by default,
+    /// so ask right away instead of a round trip that only says "code required".
+    func start() {
+        if target.route.isCloud {
+            status = .needsCode(nil)
+        } else {
+            connect()
+        }
+    }
+
+    func submit(code: String) {
+        pendingCode = code.filter(\.isNumber)
+        status = .connecting
+        connect()
     }
 
     func connect() {
@@ -73,9 +93,8 @@ final class SessionController: ObservableObject {
             channel = FramedConnection(endpoint: endpoint)
             isCloud = false
         case let .cloud(deviceID):
-            channel = CloudKitSignalingChannel(peerID: deviceID, mailbox: mailbox)
-            // Leave time for the approval dialog on the Mac.
-            mailbox.pollFast(for: 120)
+            channel = RelaySignalingChannel(peerID: deviceID, mailbox: relay)
+            relay.pollFast(for: 60)
             isCloud = true
         }
         let session = PeerSession(role: .client, signaling: channel, bundlesCandidates: isCloud)
@@ -87,7 +106,7 @@ final class SessionController: ObservableObject {
         }
         channel.onClose = { [weak self, weak channel] in
             // The host keeps the LAN signaling connection open for the whole session, so
-            // losing it means the session is gone (e.g. the Mac app restarted). CloudKit
+            // losing it means the session is gone (e.g. the Mac app restarted). Relay
             // channels only close on purpose.
             guard let self, self.channel === channel else { return }
             self.end("Verbindung zum Mac verloren.", retry: true)
@@ -95,9 +114,11 @@ final class SessionController: ObservableObject {
         self.channel = channel
         self.session = session
         channel.start()
-        channel.send(.hello(deviceName: UIDevice.current.name, deviceID: DeviceIdentity.current))
+        channel.send(.hello(deviceName: UIDevice.current.name, deviceID: DeviceIdentity.current, code: pendingCode))
+        let sentCode = pendingCode != nil
+        pendingCode = nil
         if case .reconnecting = status { return }
-        status = .waitingForApproval
+        status = sentCode ? .connecting : .waitingForApproval
     }
 
     func disconnect() {
@@ -212,6 +233,12 @@ final class SessionController: ObservableObject {
             status = .connecting
         case .rejected:
             end("Der Mac hat die Verbindung abgelehnt.")
+        case .codeRequired:
+            tearDown()
+            status = .needsCode(nil)
+        case let .denied(reason):
+            tearDown()
+            status = .needsCode(reason)
         case .bye:
             end("Der Mac hat die Verbindung beendet.")
         default:
@@ -219,8 +246,7 @@ final class SessionController: ObservableObject {
         }
     }
 
-    private func end(_ reason: String, retry: Bool = false) {
-        let wasShowingStats = showsStats
+    private func tearDown() {
         statsTimer?.invalidate()
         statsTimer = nil
         session?.delegate = nil
@@ -229,6 +255,11 @@ final class SessionController: ObservableObject {
         session = nil
         channel = nil
         videoTrack = nil
+    }
+
+    private func end(_ reason: String, retry: Bool = false) {
+        let wasShowingStats = showsStats
+        tearDown()
 
         guard retry, !userDisconnected, reconnectAttempts < Self.maxReconnectAttempts else {
             status = .ended(reason)

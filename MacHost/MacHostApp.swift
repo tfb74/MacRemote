@@ -31,11 +31,17 @@ struct MacHostApp: App {
             Image(systemName: controller.isConnected ? "display.and.arrow.down" : "display")
         }
         .menuBarExtraStyle(.window)
+
+        Window("Authenticator einrichten", id: "authenticator") {
+            AuthenticatorSetupView(controller: controller)
+        }
+        .windowResizability(.contentSize)
     }
 }
 
 struct HostMenuView: View {
     @ObservedObject var controller: HostController
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -44,6 +50,26 @@ struct HostMenuView: View {
             Label(controller.cloudStatusText, systemImage: "icloud")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+
+            Divider()
+
+            HStack {
+                Text("MacRemote-ID")
+                Spacer()
+                Text(controller.macID).font(.body.monospaced()).textSelection(.enabled)
+            }
+            Button("Authenticator einrichten …") {
+                NSApp.activate(ignoringOtherApps: true)
+                openWindow(id: "authenticator")
+            }
+            Toggle("Code bei jeder Verbindung", isOn: $controller.requiresCodeEachSession)
+            if !controller.pairedDevices.isEmpty {
+                Menu("Gekoppelte Geräte (\(controller.pairedDevices.count))") {
+                    ForEach(controller.pairedDevices) { peer in
+                        Button("\(peer.name) entkoppeln") { controller.unpair(peer) }
+                    }
+                }
+            }
 
             Divider()
 
@@ -109,7 +135,7 @@ extension HostController {
     var cloudStatusText: String {
         switch cloudStatus {
         case .starting: return "iCloud: verbinde …"
-        case .ready: return "iCloud: erreichbar von unterwegs"
+        case .ready: return "iCloud: von unterwegs erreichbar"
         case let .unavailable(reason): return "iCloud: \(reason)"
         }
     }

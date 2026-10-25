@@ -21,7 +21,8 @@ final class ProtocolTests: XCTestCase {
 
     func testSignalMessagesRoundTrip() throws {
         let messages: [SignalMessage] = [
-            .hello(deviceName: "iPad", deviceID: "A1B2"),
+            .hello(deviceName: "iPad", deviceID: "A1B2", code: "123456"),
+            .denied(reason: "Falscher Code"),
             .offer(sdp: "v=0"),
             .candidate(sdp: "candidate:1", sdpMLineIndex: 0, sdpMid: nil),
             .bye,

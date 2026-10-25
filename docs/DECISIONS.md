@@ -39,5 +39,14 @@ Private DB, Zone „MacRemote“, Datensätze `Device` (Präsenz, Heartbeat 60 s
 ### D12 – Absender-Prüfung bei Cloud-`hello` (2026-10-25)
 Die Geräte-ID im `hello` muss der `from`-ID des Signal-Datensatzes entsprechen, sonst Ablehnung. Vertrauen läuft weiter über die Liste aus D8 – dieselbe ID wie im LAN, „Immer erlauben“ gilt also für beide Wege.
 
+### D13 – MacRemote-ID + TOTP statt „gleiche Apple-ID“ (2026-10-25)
+Ersetzt D10 (private DB). Die private DB setzt dieselbe Apple-ID auf Mac und iPad voraus – scheitert bei Firmen-Mac + privatem iPad und bei Fremdhilfe.
+- Jeder Mac hat eine feste **MacRemote-ID** (8 Zeichen) und ein **TOTP-Geheimnis** (RFC 6238, SHA1, 6 Stellen, 30 s), eingerichtet per QR in einer beliebigen Authenticator-App.
+- **Koppeln**: iPad gibt ID + aktuellen Code ein → Kopplungsanfrage (Curve25519-Schlüssel, Code darin verschlüsselt) → Mac prüft Code → gekoppelt, ohne Klick am Mac.
+- **Verbinden**: standardmäßig Code bei jeder Sitzung (abschaltbar). Benutzte Codes werden nicht wieder akzeptiert; nach 5 Fehlversuchen 60 s Sperre.
+- **Transport**: öffentliche CloudKit-DB, Zugriff nur per Record-ID (keine Such-Indizes → keine Schema-Einrichtung nötig). Pro Richtung ein nummerierter Kanal mit geheimer ID (HMAC aus gemeinsamem Schlüssel), Inhalt ChaChaPoly-verschlüsselt mit Record-Name als AAD. Absender löscht eigene Datensätze nach 5 min (nur der Ersteller darf löschen).
+- Voraussetzung: auf beiden Geräten irgendein iCloud-Account (zum Schreiben in die Public DB) – welcher, ist egal.
+*Verworfen*: reiner Kopplungscode ohne TOTP (braucht Klick am Mac), CKShare (umständliche Einladung), Public DB mit Queries (braucht Index-Einrichtung in der CloudKit Console).
+
 ### D7 – Swift 5 Sprachmodus (2026-10-25)
 WebRTC-ObjC-API ist nicht `Sendable`-annotiert; Swift-6-Strict-Concurrency würde viel Rauschen erzeugen. Wechsel später möglich.

@@ -8,8 +8,8 @@ struct SessionView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
 
-    init(target: SessionTarget, mailbox: CloudKitMailbox) {
-        _controller = StateObject(wrappedValue: SessionController(target: target, mailbox: mailbox))
+    init(target: SessionTarget, relay: RelayMailbox) {
+        _controller = StateObject(wrappedValue: SessionController(target: target, relay: relay))
     }
 
     var body: some View {
@@ -18,7 +18,11 @@ struct SessionView: View {
             GeometryReader { geometry in
                 ZStack {
                     RemoteVideoView(track: controller.videoTrack)
-                    InputSurface(controller: controller, isKeyboardVisible: controller.isKeyboardVisible)
+                    // Only while connected: it grabs first responder, which would steal
+                    // the focus from the code field.
+                    if controller.status == .connected {
+                        InputSurface(controller: controller, isKeyboardVisible: controller.isKeyboardVisible)
+                    }
                 }
                 .frame(width: geometry.size.width, height: geometry.size.height)
                 .scaleEffect(controller.zoom, anchor: .topLeading)
@@ -41,7 +45,7 @@ struct SessionView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbar { toolbarContent }
-        .onAppear(perform: controller.connect)
+        .onAppear(perform: controller.start)
         .onDisappear(perform: controller.disconnect)
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { controller.resumeIfNeeded() }
@@ -78,6 +82,8 @@ struct SessionView: View {
             StatusCard(icon: "hourglass", text: "Verbinde …", showsProgress: true)
         case .waitingForApproval:
             StatusCard(icon: "lock.shield", text: "Bitte die Verbindung am Mac bestätigen.", showsProgress: true)
+        case let .needsCode(message):
+            CodeEntryCard(message: message, onSubmit: controller.submit(code:))
         case let .reconnecting(attempt):
             StatusCard(icon: "arrow.triangle.2.circlepath", text: "Verbindung unterbrochen – neuer Versuch (\(attempt)) …", showsProgress: true)
         case let .ended(reason):
@@ -140,6 +146,47 @@ struct SessionView: View {
                 Image(systemName: controller.isKeyboardVisible ? "keyboard.chevron.compact.down" : "keyboard")
             }
         }
+    }
+}
+
+/// Asks for the authenticator code; iOS can fill it from the Passwords app.
+private struct CodeEntryCard: View {
+    let message: String?
+    let onSubmit: (String) -> Void
+    @State private var code = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "lock.rotation").font(.largeTitle)
+            Text("Code aus deiner Authenticator-App").font(.headline)
+            if let message {
+                Text(message).foregroundStyle(.red).multilineTextAlignment(.center)
+            }
+            TextField("000000", text: $code)
+                .keyboardType(.numberPad)
+                .textContentType(.oneTimeCode)
+                .font(.title.monospaced())
+                .multilineTextAlignment(.center)
+                .focused($focused)
+                .onChange(of: code) { _, newValue in
+                    if newValue.filter(\.isNumber).count == 6 { submit() }
+                }
+            Button("Verbinden", action: submit)
+                .buttonStyle(.borderedProminent)
+                .disabled(code.filter(\.isNumber).count != 6)
+        }
+        .padding(24)
+        .frame(maxWidth: 320)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+        .onAppear { focused = true }
+    }
+
+    private func submit() {
+        let digits = code.filter(\.isNumber)
+        guard digits.count == 6 else { return }
+        code = ""
+        onSubmit(digits)
     }
 }
 

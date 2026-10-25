@@ -4,9 +4,14 @@ import Network
 /// Messages used to set up a session before the peer connection exists.
 public enum SignalMessage: Codable, Equatable, Sendable {
     /// `deviceID` is a stable per-installation ID the host can remember as trusted.
-    case hello(deviceName: String, deviceID: String)
+    /// `code` is the current authenticator code, if the user entered one (D13).
+    case hello(deviceName: String, deviceID: String, code: String?)
     case accepted
     case rejected
+    /// The Mac wants an authenticator code for this session.
+    case codeRequired
+    /// Refused with a reason to show, e.g. a wrong code or a lockout.
+    case denied(reason: String)
     case offer(sdp: String)
     case answer(sdp: String)
     case candidate(sdp: String, sdpMLineIndex: Int32, sdpMid: String?)

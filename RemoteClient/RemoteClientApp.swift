@@ -56,19 +56,20 @@ struct SessionTarget: Hashable {
     let route: ConnectionRoute
 }
 
-/// A Mac found via Bonjour, iCloud or both (matched by name).
+/// A Mac found via Bonjour, paired over iCloud, or both (matched by name).
 struct RemoteHost: Identifiable {
     let name: String
     var endpoint: NWEndpoint?
-    var cloudDevice: CloudDevice?
+    var paired: PairedPeer?
+    var announcement: HostAnnouncement?
 
     var id: String { name }
-    var isCloudOnline: Bool { cloudDevice?.isOnline == true }
+    var isCloudOnline: Bool { announcement?.isOnline == true }
 
-    /// LAN when possible: Bonjour signaling is instant, CloudKit takes seconds.
+    /// LAN when possible: Bonjour signaling is instant, the iCloud relay takes seconds.
     var preferredRoute: ConnectionRoute? {
         if let endpoint { return .lan(endpoint) }
-        if let cloudDevice, cloudDevice.isOnline { return .cloud(deviceID: cloudDevice.id) }
+        if let paired, isCloudOnline { return .cloud(deviceID: paired.id) }
         return nil
     }
 }
@@ -76,39 +77,40 @@ struct RemoteHost: Identifiable {
 @MainActor
 final class HostBrowser: ObservableObject {
     @Published private(set) var hosts: [RemoteHost] = []
-    @Published private(set) var cloudStatus: CloudKitMailbox.Status = .starting
+    @Published private(set) var cloudStatus: RelayMailbox.Status = .starting
 
-    let mailbox = CloudKitMailbox()
+    let relay = RelayMailbox(role: .client)
     private let browser = BonjourBrowser()
     private var lanHosts: [DiscoveredHost] = []
-    private var cloudHosts: [CloudDevice] = []
 
     init() {
         browser.onChange = { [weak self] hosts in
             self?.lanHosts = hosts
             self?.merge()
         }
-        mailbox.onDevicesChange = { [weak self] devices in
-            self?.cloudHosts = devices.filter { $0.kind == .mac }
-            self?.merge()
-        }
-        mailbox.onStatusChange = { [weak self] status in self?.cloudStatus = status }
-        AppDelegate.onRemoteNotification = { [weak self] in self?.mailbox.handleRemoteNotification() }
-        // The client only listens; it does not announce itself.
-        mailbox.start(name: nil, kind: .mobile)
+        relay.deviceName = UIDevice.current.name
+        relay.onPeersChange = { [weak self] _ in self?.merge() }
+        relay.onHostsChange = { [weak self] in self?.merge() }
+        relay.onStatusChange = { [weak self] status in self?.cloudStatus = status }
+        AppDelegate.onRemoteNotification = { [weak self] in self?.relay.refresh() }
+        relay.start()
     }
 
     func start() {
         browser.start()
-        mailbox.refresh()
+        relay.refresh()
     }
 
     func stop() { browser.stop() }
 
+    func forget(_ host: RemoteHost) {
+        if let peer = host.paired { relay.removePeer(id: peer.id) }
+    }
+
     private func merge() {
         var byName: [String: RemoteHost] = [:]
-        for device in cloudHosts {
-            byName[device.name] = RemoteHost(name: device.name, endpoint: nil, cloudDevice: device)
+        for peer in relay.peers where peer.confirmed {
+            byName[peer.name] = RemoteHost(name: peer.name, paired: peer, announcement: relay.hosts[peer.id])
         }
         for host in lanHosts {
             byName[host.name, default: RemoteHost(name: host.name)].endpoint = host.endpoint
@@ -119,12 +121,13 @@ final class HostBrowser: ObservableObject {
 
 struct HostListView: View {
     @StateObject private var browser = HostBrowser()
+    @State private var showsAddMac = false
 
     var body: some View {
         List {
             Section {
                 ForEach(browser.hosts) { host in
-                    HostRow(host: host)
+                    HostRow(host: host, onForget: { browser.forget(host) })
                 }
             } footer: {
                 Text(footerText)
@@ -132,30 +135,42 @@ struct HostListView: View {
         }
         .overlay {
             if browser.hosts.isEmpty {
-                ContentUnavailableView("Suche Macs …", systemImage: "antenna.radiowaves.left.and.right",
-                                       description: Text("Starte MacRemote Host auf deinem Mac."))
+                ContentUnavailableView {
+                    Label("Noch kein Mac", systemImage: "desktopcomputer")
+                } description: {
+                    Text("Macs im selben WLAN erscheinen von selbst. Für unterwegs: Mac mit MacRemote-ID und Authenticator-Code hinzufügen.")
+                } actions: {
+                    Button("Mac hinzufügen") { showsAddMac = true }.buttonStyle(.borderedProminent)
+                }
             }
         }
         .navigationTitle("MacRemote")
-        .navigationDestination(for: SessionTarget.self) { target in
-            SessionView(target: target, mailbox: browser.mailbox)
+        .toolbar {
+            Button { showsAddMac = true } label: { Image(systemName: "plus") }
         }
-        .refreshable { browser.mailbox.refresh() }
+        .sheet(isPresented: $showsAddMac) {
+            AddMacView(relay: browser.relay)
+        }
+        .navigationDestination(for: SessionTarget.self) { target in
+            SessionView(target: target, relay: browser.relay)
+        }
+        .refreshable { browser.relay.refresh() }
         .onAppear(perform: browser.start)
         .onDisappear(perform: browser.stop)
     }
 
     private var footerText: String {
         switch browser.cloudStatus {
-        case .ready: return "Macs im selben Netzwerk und Macs deiner Apple-ID (über iCloud) erscheinen hier."
-        case .starting: return "Macs im selben Netzwerk erscheinen hier. iCloud wird verbunden …"
-        case let .unavailable(reason): return "Nur lokales Netzwerk – iCloud nicht verfügbar: \(reason)"
+        case .ready: return "Macs im selben WLAN und gekoppelte Macs (über iCloud) erscheinen hier."
+        case .starting: return "Macs im selben WLAN erscheinen hier. iCloud wird verbunden …"
+        case let .unavailable(reason): return "Nur lokales WLAN – iCloud nicht verfügbar: \(reason)"
         }
     }
 }
 
 private struct HostRow: View {
     let host: RemoteHost
+    let onForget: () -> Void
 
     var body: some View {
         Group {
@@ -169,8 +184,11 @@ private struct HostRow: View {
             if let endpoint = host.endpoint {
                 NavigationLink("Lokal verbinden", value: SessionTarget(name: host.name, route: .lan(endpoint)))
             }
-            if let device = host.cloudDevice, device.isOnline {
-                NavigationLink("Über iCloud verbinden", value: SessionTarget(name: host.name, route: .cloud(deviceID: device.id)))
+            if let peer = host.paired, host.isCloudOnline {
+                NavigationLink("Über iCloud verbinden", value: SessionTarget(name: host.name, route: .cloud(deviceID: peer.id)))
+            }
+            if host.paired != nil {
+                Button("Kopplung entfernen", role: .destructive, action: onForget)
             }
         }
     }
@@ -182,8 +200,70 @@ private struct HostRow: View {
             if host.endpoint != nil {
                 Image(systemName: "wifi").foregroundStyle(.secondary)
             }
-            if host.cloudDevice != nil {
+            if host.paired != nil {
                 Image(systemName: host.isCloudOnline ? "icloud" : "icloud.slash").foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+/// Pairs a Mac via its MacRemote ID and the current authenticator code (D13).
+private struct AddMacView: View {
+    let relay: RelayMailbox
+    @Environment(\.dismiss) private var dismiss
+    @State private var macID = ""
+    @State private var code = ""
+    @State private var isPairing = false
+    @State private var error: String?
+
+    private var normalizedID: String? { PairingCode.normalize(macID) }
+    private var isValid: Bool { normalizedID != nil && code.filter(\.isNumber).count == 6 }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("MacRemote-ID, z. B. K7QM-4XPA", text: $macID)
+                        .textInputAutocapitalization(.characters)
+                        .autocorrectionDisabled()
+                        .font(.body.monospaced())
+                    TextField("6-stelliger Code", text: $code)
+                        .keyboardType(.numberPad)
+                        .textContentType(.oneTimeCode)
+                        .font(.body.monospaced())
+                } footer: {
+                    Text("Die ID steht im Menü von MacRemote Host. Den Code zeigt deine Authenticator-App.")
+                }
+                if let error {
+                    Section { Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
+                }
+            }
+            .navigationTitle("Mac hinzufügen")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    if isPairing {
+                        ProgressView()
+                    } else {
+                        Button("Koppeln", action: pair).disabled(!isValid)
+                    }
+                }
+            }
+        }
+    }
+
+    private func pair() {
+        guard let id = normalizedID else { return }
+        isPairing = true
+        error = nil
+        Task {
+            do {
+                _ = try await relay.pair(macID: id, code: code.filter(\.isNumber))
+                dismiss()
+            } catch {
+                self.error = error.localizedDescription
+                isPairing = false
             }
         }
     }
