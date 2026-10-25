@@ -109,15 +109,19 @@ final class HostBrowser: ObservableObject {
         if let peer = host.paired { relay.removePeer(id: peer.id) }
     }
 
+    /// One row per Mac: matched by device ID (from the Bonjour TXT record), by name as fallback.
     private func merge() {
-        var byName: [String: RemoteHost] = [:]
+        var byKey: [String: RemoteHost] = [:]
         for peer in relay.peers where peer.confirmed {
-            byName[peer.name] = RemoteHost(name: peer.name, paired: peer, announcement: relay.hosts[peer.id])
+            byKey[peer.id] = RemoteHost(name: peer.name, paired: peer, announcement: relay.hosts[peer.id])
         }
         for host in lanHosts {
-            byName[host.name, default: RemoteHost(name: host.name)].endpoint = host.endpoint
+            let key = host.deviceID.flatMap { byKey[$0] != nil ? $0 : nil }
+                ?? byKey.first { $0.value.name == host.name }?.key
+                ?? host.deviceID ?? host.name
+            byKey[key, default: RemoteHost(name: host.name)].endpoint = host.endpoint
         }
-        hosts = byName.values.sorted { $0.name < $1.name }
+        hosts = byKey.values.sorted { $0.name < $1.name }
     }
 }
 
@@ -196,9 +200,26 @@ private struct HostRow: View {
         }
     }
 
+    /// Says what a tap does, so nobody expects iCloud and silently gets the LAN.
+    private var subtitle: String {
+        switch host.preferredRoute {
+        case .lan where host.paired == nil: return "Im WLAN · zum Koppeln antippen"
+        case .lan: return "Verbindet lokal im WLAN · lange drücken für iCloud"
+        case .cloud: return "Verbindet über iCloud"
+        case nil: return "Offline"
+        }
+    }
+
     private var label: some View {
         HStack {
-            Label(host.name, systemImage: "desktopcomputer")
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(host.name)
+                    Text(subtitle).font(.caption).foregroundStyle(.secondary)
+                }
+            } icon: {
+                Image(systemName: "desktopcomputer")
+            }
             Spacer()
             if host.endpoint != nil {
                 Image(systemName: "wifi").foregroundStyle(.secondary)

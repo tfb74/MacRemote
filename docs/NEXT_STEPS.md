@@ -5,24 +5,20 @@ Reihenfolge = Priorität. Oberster Punkt wird nach Abschluss von CURRENT_TASK do
 ## M1 – Abrundung
 3. Direkt-Modus bei Zoom: Ansicht verschieben (z. B. Drei-Finger-Wischen oder Rand-Folgen).
 3a. Schärfe beim Zoomen: Stream ist auf 2560 px begrenzt – bei Zoom > 1 ggf. nur den sichtbaren Ausschnitt in voller Auflösung streamen (`SCStreamConfiguration.sourceRect`).
-3b. Host: Aufnahmefehler an den Client melden (heute bleibt das Bild dann nur schwarz).
 3c. Kontrollierter Test von Tastatur/Rechtsklick/Drag/Scrollen, z. B. gegen ein eigenes Test-Fenster auf dem Mac.
 
-## M4 (vorgezogen möglich, braucht keinen Account)
-- Clipboard-Sync und Dateiübertragung können vor M2 gebaut werden, falls der Account noch fehlt.
 
 ## M2 – Internet ohne eigenen Server
 5. (M2-Code steht, siehe CURRENT_TASK – Tests nach PLA-Zustimmung.)
 6. CloudKit-Schema für Production deployen (CloudKit Console), bevor TestFlight/App Store.
-7. Host-Präsenz beim Beenden auf „offline“ setzen (lastSeen in die Vergangenheit), damit die Liste sofort stimmt.
-8. Bonjour-TXT-Record mit Geräte-ID, damit LAN- und iCloud-Eintrag per ID statt per Name zusammengeführt werden.
+7. Sitzungs-Token nach erfolgreichem Code, damit Auto-Reconnect über iCloud nicht erneut nach dem Code fragt.
 
 ## M3 – Barrieren
 9. TURN-Credentials (Cloudflare Realtime TURN) – kurzlebig; Ausgabe ohne eigenen Server klären (z. B. Cloudflare Worker oder CloudKit-Public-Record mit rotierendem Schlüssel → DECISIONS).
 10. ICE-Policy: TURN über TCP/TLS 443 als Fallback; Tests: Mobilfunk, Hotspot, Full-Tunnel-VPN.
 
 ## M4 – Features
-11. Clipboard-Sync (Text, Bilder) – neue `ControlMessage`-Fälle, NSPasteboard/UIPasteboard.
+11. Clipboard-Sync für Bilder (Text ist fertig) – Bilder > 256 KiB brauchen den Datei-Kanal aus 12.
 12. Dateiübertragung – eigener DataChannel „files“, Chunks à 16 KB, Fortschritt, Dateien-App/Share-Sheet.
 
 ## M5 – Produktreife

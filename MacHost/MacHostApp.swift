@@ -5,6 +5,24 @@ import SwiftUI
 /// Receives CloudKit's silent pushes and forwards them to the mailbox.
 final class AppDelegate: NSObject, NSApplicationDelegate {
     static var onRemoteNotification: (() -> Void)?
+    /// Work to finish before quitting, e.g. telling paired devices we are gone.
+    static var onTerminate: (() async -> Void)?
+
+    // SwiftUI menu bar apps skip applicationShouldTerminate, so finish the work here by
+    // spinning the run loop for at most 3 s – quitting must never hang on iCloud.
+    func applicationWillTerminate(_ notification: Notification) {
+        guard let onTerminate = Self.onTerminate else { return }
+        var done = false
+        Task { @MainActor in
+            await onTerminate()
+            done = true
+        }
+        let deadline = Date().addingTimeInterval(3)
+        while !done, Date() < deadline {
+            RunLoop.main.run(mode: .default, before: Date().addingTimeInterval(0.05))
+        }
+        Log.signaling.info("Quit: offline announcement \(done ? "sent" : "timed out", privacy: .public)")
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.registerForRemoteNotifications()

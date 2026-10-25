@@ -325,13 +325,20 @@ public final class RelayMailbox {
         set { UserDefaults.standard.set(newValue, forKey: "relay.nextPairRequest") }
     }
 
-    private func announce() async {
+    /// Host: mark the Mac offline right away (on quit), instead of after the heartbeat times out.
+    public func goOffline() async {
+        guard role == .host, status == .ready else { return }
+        pollTimer?.invalidate()
+        await announce(lastSeen: .distantPast)
+    }
+
+    private func announce(lastSeen: Date = Date()) async {
         lastAnnouncement = Date()
         let record = CKRecord(recordType: "Host", recordID: CKRecord.ID(recordName: "host-\(macID)"))
         record["name"] = deviceName
         record["deviceID"] = deviceID
         record["publicKey"] = identity.publicKey.rawRepresentation
-        record["lastSeen"] = Date()
+        record["lastSeen"] = lastSeen
         record["nextPairRequest"] = nextPairRequest
         do {
             _ = try await database.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)

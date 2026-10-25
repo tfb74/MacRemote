@@ -17,7 +17,8 @@
 - [ ] Test mit echtem iPhone über Mobilfunk → Overlay „Internet P2P“
 - [ ] UI: Formular „Mac hinzufügen“ springt beim Ein-/Ausblenden der Tastatur (Simulator) – prüfen
 
-- [ ] UX: Antippen eines Macs nimmt WLAN, wenn verfügbar – Weg sichtbarer machen (Nutzer verwechselte das beim ersten Test)
+- [x] UX: Unterzeile in der Liste zeigt, welchen Weg ein Tipp nimmt
+- [x] Offline beim Beenden, Aufnahmefehler-Hinweis, Zusammenführen per Geräte-ID, Zwischenablage (Text)
 
 ## Blocker
 - Echter Code nur durch den Nutzer (Authenticator-App).

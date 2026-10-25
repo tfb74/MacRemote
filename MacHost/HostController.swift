@@ -37,6 +37,9 @@ final class HostController: ObservableObject {
     private var activeDisplayID = CGMainDisplayID()
     private var clientName = ""
     private var cursorTimer: Timer?
+    private let clipboard = ClipboardSync()
+    /// Sent once the data channel is open if capture failed before.
+    private var captureNotice: String?
 
     init() {
         listener.onConnection = { [weak self] connection in self?.accept(connection) }
@@ -50,7 +53,7 @@ final class HostController: ObservableObject {
         }
         let name = Host.current().localizedName ?? "Mac"
         do {
-            try listener.start(name: name)
+            try listener.start(name: name, deviceID: relay.deviceID)
         } catch {
             status = .error(error.localizedDescription)
         }
@@ -64,6 +67,7 @@ final class HostController: ObservableObject {
             return self.checkPairing(request)
         }
         AppDelegate.onRemoteNotification = { [weak self] in self?.relay.refresh() }
+        AppDelegate.onTerminate = { [weak self] in await self?.relay.goOffline() }
         pairedDevices = relay.peers
         relay.start()
     }
@@ -309,6 +313,12 @@ final class HostController: ObservableObject {
             } catch {
                 Log.capture.error("Capture failed: \(error.localizedDescription, privacy: .public)")
                 status = .error("Bildschirmaufnahme fehlgeschlagen: \(error.localizedDescription)")
+                // Without this the client would only see a black screen.
+                let hint = hasScreenPermission
+                    ? "Bildschirmaufnahme am Mac fehlgeschlagen: \(error.localizedDescription)"
+                    : "Der Mac hat MacRemote noch keine Bildschirmaufnahme erlaubt (Systemeinstellungen → Datenschutz)."
+                captureNotice = hint
+                session?.send(.notice(hint))
             }
         }
     }
@@ -326,6 +336,8 @@ final class HostController: ObservableObject {
 
     private func endSession() {
         Log.session.info("Session end")
+        captureNotice = nil
+        clipboard.stop()
         cursorTimer?.invalidate()
         cursorTimer = nil
         let oldCapturer = capturer
@@ -359,6 +371,9 @@ extension HostController: PeerSessionDelegate {
         case .connected:
             status = .connected(clientName)
             sendDisplays()
+            if let captureNotice { session.send(.notice(captureNotice)) }
+            clipboard.onLocalCopy = { [weak session] text in session?.send(.clipboard(text)) }
+            clipboard.start()
             startCursorWatch()
         case .disconnected, .failed:
             endSession()
@@ -369,6 +384,8 @@ extension HostController: PeerSessionDelegate {
         if case let .selectDisplay(id) = message {
             startCapture(displayID: id)
             sendDisplays()
+        } else if case let .clipboard(text) = message {
+            clipboard.apply(text)
         } else {
             injector.handle(message)
         }

@@ -31,6 +31,16 @@ struct SessionView: View {
             .clipped()
             statusOverlay
         }
+        .overlay(alignment: .bottom) {
+            if let notice = controller.notice {
+                Label(notice, systemImage: "exclamationmark.triangle.fill")
+                    .padding(12)
+                    .background(.red.opacity(0.85), in: RoundedRectangle(cornerRadius: 12))
+                    .foregroundStyle(.white)
+                    .padding()
+                    .onTapGesture { controller.notice = nil }
+            }
+        }
         .overlay(alignment: .topLeading) {
             if controller.showsStats, controller.status == .connected {
                 StatsOverlay(stats: controller.stats).padding(8)
@@ -144,6 +154,12 @@ struct SessionView: View {
                     Image(systemName: "display.2")
                 }
             }
+            // PasteButton reads the clipboard without iOS asking for permission each time.
+            PasteButton(payloadType: String.self) { strings in
+                controller.sendClipboard(strings.joined(separator: "\n"))
+            }
+            .labelStyle(.iconOnly)
+            .disabled(controller.status != .connected)
             Picker("Eingabe", selection: $controller.mode) {
                 ForEach(InputMode.allCases) { mode in
                     Label(mode.title, systemImage: mode.icon).tag(mode)

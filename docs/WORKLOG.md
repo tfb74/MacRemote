@@ -2,6 +2,13 @@
 
 Neueste Einträge oben.
 
+## 2026-10-25 – Autonome Runde: Liste, Offline, Aufnahmefehler, Zwischenablage
+- Liste zeigt pro Mac, was ein Tipp tut („Verbindet lokal im WLAN · lange drücken für iCloud“, „Verbindet über iCloud“, „Offline“, „zum Koppeln antippen“).
+- Aufnahmefehler werden als Hinweis (`ControlMessage.notice`) aufs iPad geschickt statt nur schwarzem Bild – nicht live getestet (Fehler lässt sich nicht gefahrlos auslösen).
+- Offline beim Beenden: `applicationShouldTerminate` wird bei SwiftUI-MenuBar-Apps nicht aufgerufen → `applicationWillTerminate` + Runloop max. 3 s. Verifiziert: Mac erscheint auf dem iPad als „Offline“. Test-Hinweis: Host per `osascript -e 'tell application id "com.felixbaumann.macremote.host" to quit'` beenden, `pkill` umgeht das.
+- Bonjour-TXT `id` = Geräte-ID; Liste führt WLAN- und iCloud-Eintrag per ID zusammen (verifiziert: eine Zeile).
+- Zwischenablage Text beidseitig verifiziert (inkl. Umlaute/€/–): Mac→iPad automatisch (changeCount-Polling 0,5 s), iPad→Mac per `PasteButton`. Im Simulator fragt iOS trotz PasteButton nach (simulierter Tipp zählt nicht als echte Geste). Nutzer-Zwischenablage vorher gesichert und wiederhergestellt.
+
 ## 2026-10-25 – Ende-zu-Ende über iCloud mit TOTP verifiziert
 - Kopplung per Zahlenvergleich im WLAN bestätigt (beide 647 418).
 - Über iCloud: falscher Code → Mac lehnt nach ~3 s ab, Antwort kommt an; echter Code → verbunden nach ~5 s, Live-Bild.

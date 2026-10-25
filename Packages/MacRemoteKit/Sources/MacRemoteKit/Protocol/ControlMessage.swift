@@ -39,6 +39,12 @@ public enum ControlMessage: Codable, Equatable, Sendable {
     case displays([DisplayInfo], activeID: UInt32)
     /// The real cursor position, so the trackpad mode starts where the Mac cursor is.
     case cursorPosition(x: Double, y: Double)
+    /// A problem on the Mac the user should know about, e.g. screen capture failed.
+    case notice(String)
+
+    // Both directions
+    /// Copied text; at most `ControlMessage.clipboardLimit` characters.
+    case clipboard(String)
 
     // Client -> host
     case selectDisplay(UInt32)
@@ -50,6 +56,11 @@ public enum ControlMessage: Codable, Equatable, Sendable {
     /// `code` is a macOS virtual key code (see `MacKeyCode`).
     case key(code: UInt16, isDown: Bool, modifiers: KeyModifiers)
     case text(String)
+}
+
+public extension ControlMessage {
+    /// WebRTC data channel messages must stay well below 256 KiB.
+    static let clipboardLimit = 100_000
 }
 
 public enum MessageCoder {

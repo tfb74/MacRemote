@@ -44,6 +44,8 @@ final class SessionController: ObservableObject {
     /// Normalized point the zoomed viewport is centered on.
     @Published private(set) var viewportFocus = CGPoint(x: 0.5, y: 0.5)
     @Published var showsStats = false
+    /// Message from the Mac, e.g. a failed screen capture.
+    @Published var notice: String?
     @Published private(set) var stats = ConnectionStats()
 
     /// Cursor position, normalized to the active display.
@@ -147,6 +149,15 @@ final class SessionController: ObservableObject {
         guard !userDisconnected, case .ended = status else { return }
         reconnectAttempts = 0
         connect()
+    }
+
+    func sendClipboard(_ text: String) {
+        guard !text.isEmpty else { return }
+        guard text.count <= ControlMessage.clipboardLimit else {
+            notice = "Text zu lang für die Zwischenablage (max. 100.000 Zeichen)."
+            return
+        }
+        session?.send(.clipboard(text))
     }
 
     func selectDisplay(_ id: UInt32) {
@@ -320,6 +331,11 @@ extension SessionController: PeerSessionDelegate {
         case let .displays(displays, activeID):
             self.displays = displays
             activeDisplayID = activeID
+        case let .notice(text):
+            notice = text
+        case let .clipboard(text):
+            // Copied on the Mac → available for pasting on the iPad.
+            UIPasteboard.general.string = text
         case let .cursorPosition(x, y):
             cursor = CGPoint(x: x, y: y)
             if mode == .trackpad, zoom > 1 { viewportFocus = cursor }

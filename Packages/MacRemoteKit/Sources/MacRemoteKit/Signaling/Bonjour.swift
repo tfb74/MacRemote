@@ -14,9 +14,12 @@ public final class BonjourHostListener {
 
     public init() {}
 
-    public func start(name: String) throws {
+    /// `deviceID` goes into the TXT record so clients can match the LAN entry with the paired Mac.
+    public func start(name: String, deviceID: String) throws {
         let listener = try NWListener(using: .tcp)
-        listener.service = NWListener.Service(name: name, type: Bonjour.serviceType)
+        var txt = NWTXTRecord()
+        txt["id"] = deviceID
+        listener.service = NWListener.Service(name: name, type: Bonjour.serviceType, txtRecord: txt)
         listener.stateUpdateHandler = { [weak self] state in
             DispatchQueue.main.async { self?.onStateChange?(state) }
         }
@@ -36,6 +39,8 @@ public final class BonjourHostListener {
 public struct DiscoveredHost: Identifiable, Hashable {
     public let name: String
     public let endpoint: NWEndpoint
+    /// The Mac's device ID from the TXT record (nil for older hosts).
+    public let deviceID: String?
     public var id: String { name }
 }
 
@@ -48,11 +53,13 @@ public final class BonjourBrowser {
     public init() {}
 
     public func start() {
-        let browser = NWBrowser(for: .bonjour(type: Bonjour.serviceType, domain: nil), using: .tcp)
+        let browser = NWBrowser(for: .bonjourWithTXTRecord(type: Bonjour.serviceType, domain: nil), using: .tcp)
         browser.browseResultsChangedHandler = { [weak self] results, _ in
             let hosts = results.compactMap { result -> DiscoveredHost? in
                 guard case let .service(name, _, _, _) = result.endpoint else { return nil }
-                return DiscoveredHost(name: name, endpoint: result.endpoint)
+                var deviceID: String?
+                if case let .bonjour(txt) = result.metadata { deviceID = txt["id"] }
+                return DiscoveredHost(name: name, endpoint: result.endpoint, deviceID: deviceID)
             }
             .sorted { $0.name < $1.name }
             DispatchQueue.main.async { self?.onChange?(hosts) }
