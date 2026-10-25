@@ -2,6 +2,12 @@
 
 Neueste Einträge oben.
 
+## 2026-10-25 – M2: CloudKit-Signaling gebaut (ungetestet, PLA-Blocker)
+- M1 committet (`273110e` auf `master`), Branch `m2-cloudkit` angelegt.
+- Signierter Build scheitert: Apple verlangt Zustimmung zur aktuellen Program License Agreement → kein Profil mit iCloud/Push.
+- Trotzdem gebaut: `CloudKitMailbox`/`CloudKitSignalingChannel` (D10), Kandidaten-Bündelung (D11), Absender-Prüfung (D12), Host-Präsenz + Push, Client-Liste aus Bonjour + iCloud mit Weg-Auswahl.
+- Tests 7/7 grün, beide Apps kompilieren ohne Signierung.
+
 ## 2026-10-25 – Reconnect, Zoom-Fix und Cursor-Sync verifiziert, Logging
 - Reconnect: Host mitten in der Sitzung beendet und neu gestartet → Client verbindet sich selbst (zweimal geprüft, laut Log nach ~2 s).
 - Zoom-Rand-Fix: vergrößertes Bild füllt den Bildschirm, kein schwarzer Rand mehr.

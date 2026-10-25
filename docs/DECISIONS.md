@@ -29,5 +29,15 @@ Client sendet im `hello` eine pro Installation zufällige UUID; der Host merkt s
 ### D9 – Signierung mit privatem Team (2026-10-25)
 Team `87G432SJNY` (felix@baumannheim.de), Host manuell mit „Apple Development“ signiert. Grund: Ad-hoc-Signatur ändert sich bei jedem Build, macOS vergisst dann Bildschirmaufnahme/Bedienungshilfen.
 
+### D10 – CloudKit-Signaling: Postfach in eigener Zone (2026-10-25)
+Private DB, Zone „MacRemote“, Datensätze `Device` (Präsenz, Heartbeat 60 s, „online“ < 150 s) und `Signal` (to/from/session/payload, Empfänger löscht). Benachrichtigung per `CKDatabaseSubscription` (stiller Push) plus Polling (1 s während Verbindungsaufbau, sonst 15 s). Nachrichten älter als 120 s werden verworfen. Signierung dafür auf „Automatic“ umgestellt (Profil mit iCloud + Push nötig; ersetzt die manuelle Signierung aus D9, Team bleibt).
+*Verworfen*: `CKQuerySubscription` (in privaten Custom Zones nicht unterstützt), reines Polling (Akku/Latenz), Public DB (fremde Geräte – kommt erst mit Pairing).
+
+### D11 – Gebündelte ICE-Kandidaten bei langsamem Signaling (2026-10-25)
+Über CloudKit kostet jede Nachricht ~0,5–2 s. `PeerSession(bundlesCandidates: true)` sammelt alle Kandidaten (`gatherOnce`, max. 3 s) und schickt sie in Offer/Answer mit – 3 Nachrichten pro Verbindungsaufbau statt Dutzenden. LAN bleibt bei Trickle-ICE.
+
+### D12 – Absender-Prüfung bei Cloud-`hello` (2026-10-25)
+Die Geräte-ID im `hello` muss der `from`-ID des Signal-Datensatzes entsprechen, sonst Ablehnung. Vertrauen läuft weiter über die Liste aus D8 – dieselbe ID wie im LAN, „Immer erlauben“ gilt also für beide Wege.
+
 ### D7 – Swift 5 Sprachmodus (2026-10-25)
 WebRTC-ObjC-API ist nicht `Sendable`-annotiert; Swift-6-Strict-Concurrency würde viel Rauschen erzeugen. Wechsel später möglich.

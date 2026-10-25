@@ -35,8 +35,9 @@ targets:
         # which the App Sandbox does not allow. Distributed via Developer ID later.
         ENABLE_APP_SANDBOX: NO
         ENABLE_HARDENED_RUNTIME: NO
-        CODE_SIGN_STYLE: Manual
-        CODE_SIGN_IDENTITY: "Apple Development: felix@baumannheim.de (TC24RF9A4K)"
+        # Automatic signing: CloudKit and push need a provisioning profile (D10).
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_ENTITLEMENTS: MacHost/MacHost.entitlements
   RemoteClient:
     type: application
     platform: iOS
@@ -48,6 +49,7 @@ targets:
       properties:
         CFBundleDisplayName: MacRemote
         UILaunchScreen: {}
+        UIBackgroundModes: [remote-notification]
         NSLocalNetworkUsageDescription: MacRemote sucht deine Macs im lokalen Netzwerk.
         NSBonjourServices: [_macremote._tcp]
         UISupportedInterfaceOrientations:
@@ -59,3 +61,4 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.felixbaumann.macremote.client
         TARGETED_DEVICE_FAMILY: "1,2"
         CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_ENTITLEMENTS: RemoteClient/RemoteClient.entitlements

@@ -1,7 +1,27 @@
+import AppKit
+import MacRemoteKit
 import SwiftUI
+
+/// Receives CloudKit's silent pushes and forwards them to the mailbox.
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    static var onRemoteNotification: (() -> Void)?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.registerForRemoteNotifications()
+    }
+
+    func application(_ application: NSApplication, didReceiveRemoteNotification userInfo: [String: Any]) {
+        Self.onRemoteNotification?()
+    }
+
+    func application(_ application: NSApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        Log.signaling.error("Push registration failed: \(error.localizedDescription, privacy: .public)")
+    }
+}
 
 @main
 struct MacHostApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var controller = HostController()
 
     var body: some Scene {
@@ -21,6 +41,9 @@ struct HostMenuView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("MacRemote").font(.headline)
             Label(controller.statusText, systemImage: controller.statusIcon)
+            Label(controller.cloudStatusText, systemImage: "icloud")
+                .font(.caption)
+                .foregroundStyle(.secondary)
 
             Divider()
 
@@ -80,6 +103,14 @@ extension HostController {
         case let .connecting(name): return "Verbinde mit \(name) …"
         case let .connected(name): return "Verbunden mit \(name)"
         case let .error(message): return message
+        }
+    }
+
+    var cloudStatusText: String {
+        switch cloudStatus {
+        case .starting: return "iCloud: verbinde …"
+        case .ready: return "iCloud: erreichbar von unterwegs"
+        case let .unavailable(reason): return "iCloud: \(reason)"
         }
     }
 

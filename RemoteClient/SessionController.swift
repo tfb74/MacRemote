@@ -46,25 +46,18 @@ final class SessionController: ObservableObject {
     private(set) var cursor = CGPoint(x: 0.5, y: 0.5)
     private var statsTimer: Timer?
 
-    let host: DiscoveredHost
-    private var channel: FramedConnection?
+    let target: SessionTarget
+    private let mailbox: CloudKitMailbox
+    private var channel: SignalingChannel?
     private var session: PeerSession?
     private var lastClick: (time: Date, location: CGPoint, count: Int)?
     private var reconnectAttempts = 0
     /// Set when the user left on purpose; no automatic reconnect then.
     private var userDisconnected = false
 
-    init(host: DiscoveredHost) {
-        self.host = host
-    }
-
-    /// Stable ID of this installation, so a Mac can remember it as trusted.
-    private static var deviceID: String {
-        let key = "deviceID"
-        if let id = UserDefaults.standard.string(forKey: key) { return id }
-        let id = UUID().uuidString
-        UserDefaults.standard.set(id, forKey: key)
-        return id
+    init(target: SessionTarget, mailbox: CloudKitMailbox) {
+        self.target = target
+        self.mailbox = mailbox
     }
 
     var activeDisplay: DisplayInfo? {
@@ -73,8 +66,19 @@ final class SessionController: ObservableObject {
 
     func connect() {
         guard channel == nil else { return }
-        let channel = FramedConnection(endpoint: host.endpoint)
-        let session = PeerSession(role: .client, signaling: channel)
+        let channel: SignalingChannel
+        let isCloud: Bool
+        switch target.route {
+        case let .lan(endpoint):
+            channel = FramedConnection(endpoint: endpoint)
+            isCloud = false
+        case let .cloud(deviceID):
+            channel = CloudKitSignalingChannel(peerID: deviceID, mailbox: mailbox)
+            // Leave time for the approval dialog on the Mac.
+            mailbox.pollFast(for: 120)
+            isCloud = true
+        }
+        let session = PeerSession(role: .client, signaling: channel, bundlesCandidates: isCloud)
         session.delegate = self
         // Callbacks of a replaced connection must not touch the new one.
         channel.onMessage = { [weak self, weak channel] message in
@@ -82,15 +86,16 @@ final class SessionController: ObservableObject {
             self.handleSignal(message)
         }
         channel.onClose = { [weak self, weak channel] in
-            // The host keeps the signaling connection open for the whole session,
-            // so losing it means the session is gone (e.g. the Mac app restarted).
+            // The host keeps the LAN signaling connection open for the whole session, so
+            // losing it means the session is gone (e.g. the Mac app restarted). CloudKit
+            // channels only close on purpose.
             guard let self, self.channel === channel else { return }
             self.end("Verbindung zum Mac verloren.", retry: true)
         }
         self.channel = channel
         self.session = session
         channel.start()
-        channel.send(.hello(deviceName: UIDevice.current.name, deviceID: Self.deviceID))
+        channel.send(.hello(deviceName: UIDevice.current.name, deviceID: DeviceIdentity.current))
         if case .reconnecting = status { return }
         status = .waitingForApproval
     }

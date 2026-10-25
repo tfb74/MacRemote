@@ -8,8 +8,8 @@ struct SessionView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
 
-    init(host: DiscoveredHost) {
-        _controller = StateObject(wrappedValue: SessionController(host: host))
+    init(target: SessionTarget, mailbox: CloudKitMailbox) {
+        _controller = StateObject(wrappedValue: SessionController(target: target, mailbox: mailbox))
     }
 
     var body: some View {
@@ -37,7 +37,7 @@ struct SessionView: View {
                 SpecialKeysBar(controller: controller)
             }
         }
-        .navigationTitle(controller.host.name)
+        .navigationTitle(controller.target.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbar { toolbarContent }
@@ -92,7 +92,13 @@ struct SessionView: View {
     private var toolbarContent: some ToolbarContent {
         // .principal and navigationTitle stay hidden next to a trailing group on iPadOS 26.
         ToolbarItem(placement: .topBarLeading) {
-            Text(controller.host.name).font(.headline).lineLimit(1).fixedSize()
+            Label {
+                Text(controller.target.name)
+            } icon: {
+                Image(systemName: controller.target.route.isCloud ? "icloud" : "wifi")
+            }
+            .labelStyle(.titleAndIcon)
+            .font(.headline).lineLimit(1).fixedSize()
         }
         ToolbarItemGroup(placement: .topBarTrailing) {
             if controller.zoom > 1 {

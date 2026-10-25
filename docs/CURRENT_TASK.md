@@ -1,22 +1,23 @@
-# Aktueller Task: M1 abschließen → M2 vorbereiten
+# Aktueller Task: M2 – Verbindung über das Internet ohne eigenen Server
 
-**Ziel**: LAN-Prototyp ist fertig und robust. Nächster großer Schritt ist Verbindung über das Internet (M2), dafür wird ein kostenpflichtiger Apple-Developer-Account gebraucht.
+**Ziel**: iPad/iPhone findet den Mac über iCloud und verbindet sich auch außerhalb des WLANs (P2P per STUN). Branch: `m2-cloudkit`.
 
-## M1 – Stand (alles im iPad-Simulator verifiziert, sofern nicht anders vermerkt)
-- [x] Live-Bild (2560×1662, 28–29 fps, ~0,9 Mbit/s, RTT 0–10 ms im LAN)
-- [x] Maus per Trackpad-Geste, Cursor-Sync beim Verbinden und bei lokaler Mausbewegung (300,300 → 458,300 wie berechnet)
-- [x] Pinch-Zoom ohne schwarzen Rand, Zurücksetzen-Knopf
-- [x] Statistik-Overlay, Navigationstitel
-- [x] „Immer erlauben“ (D8), feste Signierung (D9)
-- [x] Auto-Reconnect: Host mitten in der Sitzung neu gestartet → Client nach ~2 s wieder verbunden
-- [x] Logging (`MacRemoteKit.Log`, Subsystem `com.felixbaumann.macremote`)
-- [ ] Tastatur (Soft-/Hardware), Rechtsklick, Drag, Scrollen, Display-Wechsel: gebaut, noch nicht verifiziert (Klicks/Tippen auf dem echten Mac bewusst vermieden)
-- [ ] Ende-zu-Ende-Test mit echtem iPad/iPhone
+## Checkliste
+- [x] Entitlements (iCloud/CloudKit, Push) + `UIBackgroundModes: remote-notification`, automatische Signierung (D10)
+- [x] `CloudKitMailbox` + `CloudKitSignalingChannel` im Kit, Tests für Datensatz-Abbildung (7/7 grün)
+- [x] `PeerSession` bündelt Kandidaten für CloudKit (D11)
+- [x] Host: Präsenz-Heartbeat, eingehende Cloud-Sitzungen, Absender-Prüfung (D12), Push-Empfang, iCloud-Status im Menü
+- [x] Client: Liste aus Bonjour + iCloud, Weg-Auswahl per Kontextmenü, Push-Empfang
+- [x] Beide Apps kompilieren (ohne Signierung geprüft)
+- [ ] Signierter Build mit Provisioning-Profil (blockiert, siehe unten)
+- [ ] Test: Host meldet sich in iCloud an („iCloud: erreichbar von unterwegs“)
+- [ ] Test im Simulator: Mac erscheint mit iCloud-Symbol, „Über iCloud verbinden“ → Bild
+- [ ] Test mit echtem iPhone über Mobilfunk (WLAN aus) → Overlay zeigt „Internet P2P“
 
-## Offene Entscheidung für M2
-- Ist Team `87G432SJNY` ein **kostenpflichtiger** Developer-Account? CloudKit (Signaling ohne eigenen Server) geht nur damit.
+## Blocker
+- **Apple Program License Agreement**: Xcode meldet „PLA Update available … agree to the latest Program License Agreement“. Muss der Nutzer unter developer.apple.com/account akzeptieren. Danach: `xcodebuild … -allowProvisioningUpdates build` (legt Profil und iCloud-Container an).
+- Für den Simulator-Test muss im Simulator (Einstellungen) dieselbe Apple-ID wie am Mac bei iCloud angemeldet sein.
 
 ## Hinweise
-- Logs: `/usr/bin/log show --last 5m --info --predicate 'subsystem == "com.felixbaumann.macremote"'` (`log` allein ist ein zsh-Builtin).
-- Nach Erteilen der Bildschirmaufnahme startet macOS den Host neu – laufende Sitzungen brechen ab, der Client verbindet sich selbst wieder.
-- Für Tests ohne Eingriff am Mac: Cursor lesen/setzen mit kleinen Swift-Skripten (`CGEvent(source: nil)?.location`, `CGWarpMouseCursorPosition`).
+- Compile-Check ohne Signierung: `xcodebuild … -derivedDataPath build/nosign CODE_SIGNING_ALLOWED=NO build` (nicht ausführen – ohne Entitlement stürzt `CKContainer` ab).
+- Ein laufender alter Host (M1-Build) bleibt bis dahin nutzbar.

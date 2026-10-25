@@ -21,7 +21,10 @@ final class HostController: ObservableObject {
 
     private let listener = BonjourHostListener()
     private let injector = InputInjector()
-    private var channel: FramedConnection?
+    /// Signaling over iCloud for connections from outside the LAN (M2).
+    let mailbox = CloudKitMailbox()
+    @Published private(set) var cloudStatus: CloudKitMailbox.Status = .starting
+    private var channel: SignalingChannel?
     private var session: PeerSession?
     private var capturer: ScreenCapturer?
     private var activeDisplayID = CGMainDisplayID()
@@ -38,11 +41,16 @@ final class HostController: ObservableObject {
             default: break
             }
         }
+        let name = Host.current().localizedName ?? "Mac"
         do {
-            try listener.start(name: Host.current().localizedName ?? "Mac")
+            try listener.start(name: name)
         } catch {
             status = .error(error.localizedDescription)
         }
+        mailbox.onStatusChange = { [weak self] status in self?.cloudStatus = status }
+        AppDelegate.onRemoteNotification = { [weak self] in self?.mailbox.handleRemoteNotification() }
+        mailbox.onIncomingSession = { [weak self] channel in self?.accept(channel) }
+        mailbox.start(name: name, kind: .mac)
     }
 
     // MARK: Permissions
@@ -72,9 +80,9 @@ final class HostController: ObservableObject {
 
     /// New connections wait here until their `hello` is approved. An approved one replaces
     /// the current session, so a client that lost its network can reconnect immediately.
-    private var pendingConnections: [ObjectIdentifier: FramedConnection] = [:]
+    private var pendingConnections: [ObjectIdentifier: SignalingChannel] = [:]
 
-    private func accept(_ connection: FramedConnection) {
+    private func accept(_ connection: SignalingChannel) {
         let id = ObjectIdentifier(connection)
         pendingConnections[id] = connection
         connection.onMessage = { [weak self, unowned connection] message in
@@ -88,9 +96,16 @@ final class HostController: ObservableObject {
         connection.start()
     }
 
-    private func handleSignal(_ message: SignalMessage, from connection: FramedConnection) {
+    private func handleSignal(_ message: SignalMessage, from connection: SignalingChannel) {
         if case let .hello(deviceName, deviceID) = message {
             pendingConnections[ObjectIdentifier(connection)] = nil
+            // Over iCloud the sender's ID is known from the record; it must match the claim.
+            if let cloud = connection as? CloudKitSignalingChannel, cloud.peerID != deviceID {
+                Log.signaling.error("hello with mismatching device ID from \(cloud.peerID, privacy: .public)")
+                connection.send(.rejected)
+                connection.close()
+                return
+            }
             let trusted = trustedDevices.contains(deviceID)
             Log.signaling.info("hello from \(deviceName, privacy: .public), trusted: \(trusted)")
             guard trusted || confirm(deviceName, deviceID: deviceID) else {
@@ -159,7 +174,8 @@ final class HostController: ObservableObject {
         Log.session.info("Session start for \(self.clientName, privacy: .public); screen: \(self.hasScreenPermission), accessibility: \(self.hasAccessibilityPermission)")
         status = .connecting(clientName)
 
-        let session = PeerSession(role: .host, signaling: channel)
+        let session = PeerSession(role: .host, signaling: channel,
+                                  bundlesCandidates: channel is CloudKitSignalingChannel)
         session.delegate = self
         let capturer = ScreenCapturer(source: session.makeVideoSource())
         self.session = session

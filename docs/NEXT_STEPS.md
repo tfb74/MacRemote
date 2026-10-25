@@ -12,10 +12,10 @@ Reihenfolge = Priorität. Oberster Punkt wird nach Abschluss von CURRENT_TASK do
 - Clipboard-Sync und Dateiübertragung können vor M2 gebaut werden, falls der Account noch fehlt.
 
 ## M2 – Internet ohne eigenen Server
-5. Apple-Developer-Account: CloudKit-Container `iCloud.com.felixbaumann.macremote` anlegen.
-6. `CloudKitSignaling: SignalingChannel` – Records `Device` (Host-Präsenz, Heartbeat) und `Signal` (Session-ID, Absender, Payload), CKQuerySubscription für Push.
-7. Hostliste im Client aus CloudKit + Bonjour zusammenführen, Online-Status.
-8. Host: Hintergrund-Push empfangen und Verbindung annehmen; Freigabe-Option „eigene Geräte immer erlauben“.
+5. (M2-Code steht, siehe CURRENT_TASK – Tests nach PLA-Zustimmung.)
+6. CloudKit-Schema für Production deployen (CloudKit Console), bevor TestFlight/App Store.
+7. Host-Präsenz beim Beenden auf „offline“ setzen (lastSeen in die Vergangenheit), damit die Liste sofort stimmt.
+8. Bonjour-TXT-Record mit Geräte-ID, damit LAN- und iCloud-Eintrag per ID statt per Name zusammengeführt werden.
 
 ## M3 – Barrieren
 9. TURN-Credentials (Cloudflare Realtime TURN) – kurzlebig; Ausgabe ohne eigenen Server klären (z. B. Cloudflare Worker oder CloudKit-Public-Record mit rotierendem Schlüssel → DECISIONS).

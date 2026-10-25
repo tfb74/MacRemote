@@ -47,6 +47,10 @@ public final class PeerSession: NSObject {
     private var pendingCandidates: [RTCIceCandidate] = []
     private var hasRemoteDescription = false
     private var lastStatsSample: (time: Date, bytes: Double)?
+    /// Slow signaling (CloudKit): send one SDP with all candidates instead of trickling them.
+    private let bundlesCandidates: Bool
+    private var gatheringComplete = false
+    private var gatheringWaiters: [() -> Void] = []
 
     public static let defaultIceServers = [
         RTCIceServer(urlStrings: ["stun:stun.l.google.com:19302", "stun:stun.cloudflare.com:3478"]),
@@ -62,15 +66,18 @@ public final class PeerSession: NSObject {
         return RTCPeerConnectionFactory(encoderFactory: encoderFactory, decoderFactory: RTCDefaultVideoDecoderFactory())
     }()
 
-    public init(role: Role, signaling: SignalingChannel, iceServers: [RTCIceServer] = PeerSession.defaultIceServers) {
+    public init(role: Role, signaling: SignalingChannel, bundlesCandidates: Bool = false,
+                iceServers: [RTCIceServer] = PeerSession.defaultIceServers) {
         self.role = role
         self.signaling = signaling
+        self.bundlesCandidates = bundlesCandidates
         super.init()
 
         let config = RTCConfiguration()
         config.iceServers = iceServers
         config.sdpSemantics = .unifiedPlan
-        config.continualGatheringPolicy = .gatherContinually
+        // Continual gathering never reports "complete", which bundling waits for.
+        config.continualGatheringPolicy = bundlesCandidates ? .gatherOnce : .gatherContinually
         let constraints = RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: nil)
         peerConnection = Self.factory.peerConnection(with: config, constraints: constraints, delegate: self)
 
@@ -111,7 +118,7 @@ public final class PeerSession: NSObject {
             }
             self.peerConnection.setLocalDescription(sdp) { error in
                 guard error == nil else { return self.fail() }
-                self.signaling.send(.offer(sdp: sdp.sdp))
+                self.sendLocalDescription { .offer(sdp: $0) }
             }
         }
     }
@@ -131,7 +138,7 @@ public final class PeerSession: NSObject {
                     guard let answer, error == nil else { return self.fail() }
                     self.peerConnection.setLocalDescription(answer) { error in
                         guard error == nil else { return self.fail() }
-                        self.signaling.send(.answer(sdp: answer.sdp))
+                        self.sendLocalDescription { .answer(sdp: $0) }
                     }
                 }
             }
@@ -219,6 +226,27 @@ public final class PeerSession: NSObject {
         }
     }
 
+    /// Sends the local SDP right away, or – when bundling – once ICE gathering has finished,
+    /// so the SDP already contains every candidate. Gives up waiting after 3 s.
+    private func sendLocalDescription(_ makeMessage: @escaping (String) -> SignalMessage) {
+        let send = { [weak self] in
+            guard let self, let sdp = self.peerConnection.localDescription?.sdp else { return }
+            self.signaling.send(makeMessage(sdp))
+        }
+        guard bundlesCandidates else { return send() }
+        DispatchQueue.main.async {
+            if self.gatheringComplete { return send() }
+            self.gatheringWaiters.append(send)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { self.flushGatheringWaiters() }
+        }
+    }
+
+    private func flushGatheringWaiters() {
+        let waiters = gatheringWaiters
+        gatheringWaiters.removeAll()
+        waiters.forEach { $0() }
+    }
+
     private func fail() {
         update(.failed)
     }
@@ -240,7 +268,13 @@ extension PeerSession: RTCPeerConnectionDelegate {
     public func peerConnection(_ peerConnection: RTCPeerConnection, didAdd stream: RTCMediaStream) {}
     public func peerConnection(_ peerConnection: RTCPeerConnection, didRemove stream: RTCMediaStream) {}
     public func peerConnectionShouldNegotiate(_ peerConnection: RTCPeerConnection) {}
-    public func peerConnection(_ peerConnection: RTCPeerConnection, didChange newState: RTCIceGatheringState) {}
+    public func peerConnection(_ peerConnection: RTCPeerConnection, didChange newState: RTCIceGatheringState) {
+        guard newState == .complete else { return }
+        DispatchQueue.main.async {
+            self.gatheringComplete = true
+            self.flushGatheringWaiters()
+        }
+    }
     public func peerConnection(_ peerConnection: RTCPeerConnection, didRemove candidates: [RTCIceCandidate]) {}
 
     public func peerConnection(_ peerConnection: RTCPeerConnection, didChange newState: RTCIceConnectionState) {
@@ -253,6 +287,7 @@ extension PeerSession: RTCPeerConnectionDelegate {
     }
 
     public func peerConnection(_ peerConnection: RTCPeerConnection, didGenerate candidate: RTCIceCandidate) {
+        guard !bundlesCandidates else { return }
         signaling.send(.candidate(sdp: candidate.sdp, sdpMLineIndex: candidate.sdpMLineIndex, sdpMid: candidate.sdpMid))
     }
 
