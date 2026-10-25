@@ -2,6 +2,11 @@
 
 Neueste Einträge oben.
 
+## 2026-10-25 – Kopplung per Zahlenvergleich (D14), TOTP-Fix
+- Fehler: Kopplung mit korrektem Authenticator-Code meldete „Mac nicht bereit.“ – `?? "Mac nicht bereit."` ersetzte das Erfolgs-`nil`. Behoben (`d4ffdcb`).
+- Neu: Zahlenvergleich im WLAN (Liste antippen) und über das Relay („Mac hinzufügen“ ohne Code). 11/11 Tests.
+- Test WLAN: iPad zeigt „647 418“ und wartet auf Bestätigung am Mac (Nutzer).
+
 ## 2026-10-25 – D13: MacRemote-ID + Authenticator (TOTP)
 - Nutzerwunsch: Anmeldung per TOTP/Authenticator. Umgesetzt als ID + Code (TeamViewer-Prinzip), Signaling in der Public DB nur per Record-ID (keine Index-Einrichtung), Ende-zu-Ende verschlüsselt.
 - Private-DB-Mailbox entfernt. 10 Kit-Tests grün (u. a. RFC-6238-Vektoren, Schlüsselableitung beidseitig gleich, AAD verhindert Umbenennen).

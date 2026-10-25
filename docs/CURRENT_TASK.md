@@ -9,7 +9,10 @@
 - [x] Host: MacRemote-ID im Menü, Fenster „Authenticator einrichten“ (QR + Geheimnis), Schalter „Code bei jeder Verbindung“, gekoppelte Geräte entkoppeln
 - [x] Client: „Mac hinzufügen“ (ID + Code), gekoppelte Macs in der Liste, Code-Abfrage beim Verbinden (iOS-Autofill `oneTimeCode`)
 - [x] Test Kopplung mit falschem Code: Mac lehnt ab, iPad zeigt „Falscher Code.“ (15:17)
-- [ ] Nutzer richtet Authenticator ein (QR scannen) → Kopplung mit echtem Code
+- [x] Fix: korrekter Code wurde als „Mac nicht bereit.“ abgelehnt
+- [x] Kopplung per Zahlenvergleich (D14) im WLAN und über das Relay gebaut
+- [ ] WLAN-Zahlenvergleich bestätigen (iPad zeigte 647 418) → danach Verbindung über iCloud testen
+- [ ] Kopplung mit echtem Authenticator-Code erneut testen
 - [ ] Verbindung über iCloud mit Code → Bild
 - [ ] Test mit echtem iPhone über Mobilfunk → Overlay „Internet P2P“
 - [ ] UI: Formular „Mac hinzufügen“ springt beim Ein-/Ausblenden der Tastatur (Simulator) – prüfen
