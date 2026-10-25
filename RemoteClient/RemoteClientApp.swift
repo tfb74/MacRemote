@@ -54,6 +54,8 @@ enum ConnectionRoute: Hashable {
 struct SessionTarget: Hashable {
     let name: String
     let route: ConnectionRoute
+    /// Unpaired Mac in the LAN: pair by number comparison first (D14).
+    var needsPairing = false
 }
 
 /// A Mac found via Bonjour, paired over iCloud, or both (matched by name).
@@ -175,14 +177,15 @@ private struct HostRow: View {
     var body: some View {
         Group {
             if let route = host.preferredRoute {
-                NavigationLink(value: SessionTarget(name: host.name, route: route)) { label }
+                NavigationLink(value: SessionTarget(name: host.name, route: route, needsPairing: host.paired == nil)) { label }
             } else {
                 label.foregroundStyle(.secondary)
             }
         }
         .contextMenu {
             if let endpoint = host.endpoint {
-                NavigationLink("Lokal verbinden", value: SessionTarget(name: host.name, route: .lan(endpoint)))
+                NavigationLink("Lokal verbinden", value: SessionTarget(name: host.name, route: .lan(endpoint),
+                                                                       needsPairing: host.paired == nil))
             }
             if let peer = host.paired, host.isCloudOnline {
                 NavigationLink("Über iCloud verbinden", value: SessionTarget(name: host.name, route: .cloud(deviceID: peer.id)))
@@ -214,10 +217,13 @@ private struct AddMacView: View {
     @State private var macID = ""
     @State private var code = ""
     @State private var isPairing = false
+    @State private var comparisonCode: String?
     @State private var error: String?
 
     private var normalizedID: String? { PairingCode.normalize(macID) }
-    private var isValid: Bool { normalizedID != nil && code.filter(\.isNumber).count == 6 }
+    private var digits: String { code.filter(\.isNumber) }
+    /// Without a code the pairing is confirmed on the Mac by number comparison (D14).
+    private var isValid: Bool { normalizedID != nil && (digits.isEmpty || digits.count == 6) }
 
     var body: some View {
         NavigationStack {
@@ -227,12 +233,22 @@ private struct AddMacView: View {
                         .textInputAutocapitalization(.characters)
                         .autocorrectionDisabled()
                         .font(.body.monospaced())
-                    TextField("6-stelliger Code", text: $code)
+                    TextField("Authenticator-Code (optional)", text: $code)
                         .keyboardType(.numberPad)
                         .textContentType(.oneTimeCode)
                         .font(.body.monospaced())
                 } footer: {
-                    Text("Die ID steht im Menü von MacRemote Host. Den Code zeigt deine Authenticator-App.")
+                    Text("Die ID steht im Menü von MacRemote Host. Ohne Code bestätigst du die Kopplung am Mac – dort erscheint dieselbe Zahl wie hier. Mit Code aus deiner Authenticator-App geht es ohne jemanden am Mac.")
+                }
+                if let comparisonCode {
+                    Section {
+                        VStack(spacing: 8) {
+                            Text(comparisonCode).font(.system(size: 44, weight: .semibold, design: .monospaced))
+                            Text("Bestätige am Mac, dass dort dieselbe Zahl steht.").foregroundStyle(.secondary)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                    }
                 }
                 if let error {
                     Section { Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
@@ -257,12 +273,14 @@ private struct AddMacView: View {
         guard let id = normalizedID else { return }
         isPairing = true
         error = nil
+        comparisonCode = nil
         Task {
             do {
-                _ = try await relay.pair(macID: id, code: code.filter(\.isNumber))
+                _ = try await relay.pair(macID: id, code: digits) { comparisonCode = $0 }
                 dismiss()
             } catch {
                 self.error = error.localizedDescription
+                comparisonCode = nil
                 isPairing = false
             }
         }

@@ -82,6 +82,16 @@ struct SessionView: View {
             StatusCard(icon: "hourglass", text: "Verbinde …", showsProgress: true)
         case .waitingForApproval:
             StatusCard(icon: "lock.shield", text: "Bitte die Verbindung am Mac bestätigen.", showsProgress: true)
+        case let .comparing(code):
+            VStack(spacing: 12) {
+                Image(systemName: "link.badge.plus").font(.largeTitle)
+                Text(code).font(.system(size: 44, weight: .semibold, design: .monospaced))
+                Text("Bestätige am Mac, dass dort dieselbe Zahl steht.").multilineTextAlignment(.center)
+                ProgressView()
+            }
+            .padding(24)
+            .frame(maxWidth: 320)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
         case let .needsCode(message):
             CodeEntryCard(message: message, onSubmit: controller.submit(code:))
         case let .reconnecting(attempt):

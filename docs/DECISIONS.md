@@ -48,5 +48,12 @@ Ersetzt D10 (private DB). Die private DB setzt dieselbe Apple-ID auf Mac und iPa
 - Voraussetzung: auf beiden Geräten irgendein iCloud-Account (zum Schreiben in die Public DB) – welcher, ist egal.
 *Verworfen*: reiner Kopplungscode ohne TOTP (braucht Klick am Mac), CKShare (umständliche Einladung), Public DB mit Queries (braucht Index-Einrichtung in der CloudKit Console).
 
+### D14 – Kopplung per Zahlenvergleich (2026-10-25)
+Wunsch des Nutzers: so einfach wie „Gerät zeigt Zahl, anderes bestätigt“. Umgesetzt als Numeric Comparison (wie Bluetooth): Beide Geräte tauschen öffentliche Schlüssel aus, zeigen dieselbe 6-stellige Zahl (SHA256 über beide Schlüssel), am Mac „Stimmt überein“. Ein Angreifer dazwischen müsste Schlüssel tauschen → andere Zahlen.
+- **WLAN**: ungekoppelten Mac in der Liste antippen (Bonjour-Signaling, keine ID nötig).
+- **Überall**: „Mac hinzufügen“ mit MacRemote-ID, Code-Feld leer → Anfrage über das Relay, Mac zeigt Zahl.
+- Danach dauerhaft gekoppelt, Fernzugriff über das Relay. Authenticator-Code (D13) bleibt für Koppeln ohne Person am Mac und als zweiter Faktor pro Sitzung.
+*Verworfen*: 2-stellige Zahl (100 Möglichkeiten, ratbar), Zahl abtippen statt vergleichen (mehr Aufwand, kein Sicherheitsgewinn).
+
 ### D7 – Swift 5 Sprachmodus (2026-10-25)
 WebRTC-ObjC-API ist nicht `Sendable`-annotiert; Swift-6-Strict-Concurrency würde viel Rauschen erzeugen. Wechsel später möglich.

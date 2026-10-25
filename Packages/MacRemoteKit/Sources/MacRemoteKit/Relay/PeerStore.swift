@@ -11,6 +11,14 @@ public struct PairedPeer: Codable, Identifiable, Hashable, Sendable {
     public let presenceRecord: String
     /// iPad side: false until the Mac confirmed the pairing.
     public var confirmed: Bool
+
+    public init(id: String, name: String, publicKey: Data, presenceRecord: String, confirmed: Bool) {
+        self.id = id
+        self.name = name
+        self.publicKey = publicKey
+        self.presenceRecord = presenceRecord
+        self.confirmed = confirmed
+    }
 }
 
 /// Persists this device's identity key and its paired peers in the Keychain.

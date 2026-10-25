@@ -23,6 +23,8 @@ final class SessionController: ObservableObject {
         case reconnecting(attempt: Int)
         /// The Mac wants the authenticator code; optional message from a failed attempt.
         case needsCode(String?)
+        /// LAN pairing: show this number and wait for the confirmation on the Mac (D14).
+        case comparing(String)
         case ended(String)
     }
 
@@ -52,6 +54,8 @@ final class SessionController: ObservableObject {
     private let relay: RelayMailbox
     /// Sent with the next hello, then forgotten (codes are single-use).
     private var pendingCode: String?
+    private var pairInfo: (deviceID: String, name: String, publicKey: Data, macID: String)?
+    private var didPair = false
     private var channel: SignalingChannel?
     private var session: PeerSession?
     private var lastClick: (time: Date, location: CGPoint, count: Int)?
@@ -114,6 +118,17 @@ final class SessionController: ObservableObject {
         self.channel = channel
         self.session = session
         channel.start()
+        if target.needsPairing, !didPair, !target.route.isCloud {
+            channel.send(.pairRequest(deviceName: UIDevice.current.name, deviceID: DeviceIdentity.current,
+                                      publicKey: relay.publicKey))
+            status = .waitingForApproval
+            return
+        }
+        sendHello()
+    }
+
+    private func sendHello() {
+        guard let channel else { return }
         channel.send(.hello(deviceName: UIDevice.current.name, deviceID: DeviceIdentity.current, code: pendingCode))
         let sentCode = pendingCode != nil
         pendingCode = nil
@@ -233,6 +248,18 @@ final class SessionController: ObservableObject {
             status = .connecting
         case .rejected:
             end("Der Mac hat die Verbindung abgelehnt.")
+        case let .pairInfo(deviceID, name, publicKey, macID):
+            pairInfo = (deviceID, name, publicKey, macID)
+            status = .comparing(RelayCrypto.comparisonCode(hostKey: publicKey, clientKey: relay.publicKey))
+        case .pairConfirmed:
+            if let info = pairInfo {
+                // From now on this Mac is reachable over iCloud as well.
+                relay.addPairedPeer(PairedPeer(id: info.deviceID, name: info.name, publicKey: info.publicKey,
+                                               presenceRecord: "host-\(info.macID)", confirmed: true))
+            }
+            didPair = true
+            status = .connecting
+            sendHello()
         case .codeRequired:
             tearDown()
             status = .needsCode(nil)

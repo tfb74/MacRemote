@@ -52,6 +52,16 @@ final class RelaySecurityTests: XCTestCase {
         XCTAssertNotNil(PairingCode.normalize(PairingCode.generate()))
     }
 
+    func testComparisonCodeDependsOnBothKeys() {
+        let host = Curve25519.KeyAgreement.PrivateKey().publicKey.rawRepresentation
+        let client = Curve25519.KeyAgreement.PrivateKey().publicKey.rawRepresentation
+        let attacker = Curve25519.KeyAgreement.PrivateKey().publicKey.rawRepresentation
+        let code = RelayCrypto.comparisonCode(hostKey: host, clientKey: client)
+        XCTAssertEqual(code, RelayCrypto.comparisonCode(hostKey: host, clientKey: client))
+        XCTAssertEqual(code.count, 7) // "123 456"
+        XCTAssertNotEqual(code, RelayCrypto.comparisonCode(hostKey: attacker, clientKey: client))
+    }
+
     func testBothSidesDeriveTheSameKeyAndStreams() throws {
         let mac = Curve25519.KeyAgreement.PrivateKey()
         let ipad = Curve25519.KeyAgreement.PrivateKey()

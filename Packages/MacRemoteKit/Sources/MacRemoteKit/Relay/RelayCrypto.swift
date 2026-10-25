@@ -32,6 +32,15 @@ public enum RelayCrypto {
                                               sharedInfo: Data("relay-v1".utf8), outputByteCount: 32)
     }
 
+    /// The number both screens show during pairing (D14). Derived from both public keys, so a
+    /// man in the middle – who has to swap keys – produces different numbers on the two devices.
+    public static func comparisonCode(hostKey: Data, clientKey: Data) -> String {
+        let digest = SHA256.hash(data: Data("compare-v1".utf8) + hostKey + clientKey)
+        let value = digest.prefix(4).reduce(UInt32(0)) { $0 << 8 | UInt32($1) } % 1_000_000
+        let digits = String(format: "%06d", value)
+        return "\(digits.prefix(3)) \(digits.suffix(3))"
+    }
+
     /// Secret, unguessable ID of the message stream a device writes to its peer.
     public static func streamID(key: SymmetricKey, senderID: String) -> String {
         let mac = HMAC<SHA256>.authenticationCode(for: Data("stream:\(senderID)".utf8), using: key)

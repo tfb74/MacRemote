@@ -90,9 +90,48 @@ final class HostController: ObservableObject {
 
     /// nil = accepted, otherwise the reason shown on the iPad.
     private func checkPairing(_ request: PairRequest) -> String? {
-        if let reason = checkCode(request.code) { return reason }
+        if request.code.isEmpty {
+            guard confirmPairing(request.deviceName, comparisonCode: request.comparisonCode) else {
+                return "Am Mac abgelehnt."
+            }
+        } else if let reason = checkCode(request.code) {
+            return reason
+        }
         trustedDevices.insert(request.deviceID)
         return nil
+    }
+
+    /// Number comparison (D14): both screens show the same number unless someone sits in between.
+    private func confirmPairing(_ deviceName: String, comparisonCode: String) -> Bool {
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        alert.messageText = "„\(deviceName)“ möchte sich mit diesem Mac koppeln"
+        alert.informativeText = "Zeigt das Gerät dieselbe Zahl? Danach kann es diesen Mac auch von unterwegs steuern."
+        let number = NSTextField(labelWithString: comparisonCode)
+        number.font = .monospacedDigitSystemFont(ofSize: 34, weight: .semibold)
+        number.alignment = .center
+        number.frame = NSRect(x: 0, y: 0, width: 240, height: 44)
+        alert.accessoryView = number
+        alert.addButton(withTitle: "Stimmt überein")
+        alert.addButton(withTitle: "Abbrechen")
+        return alert.runModal() == .alertFirstButtonReturn
+    }
+
+    /// LAN pairing: the client sent its key over Bonjour; answer with ours, then ask on the Mac.
+    private func handlePairRequest(deviceName: String, deviceID: String, publicKey: Data, from connection: SignalingChannel) {
+        connection.send(.pairInfo(deviceID: relay.deviceID, name: relay.deviceName,
+                                  publicKey: relay.publicKey, macID: relay.macID))
+        let code = RelayCrypto.comparisonCode(hostKey: relay.publicKey, clientKey: publicKey)
+        guard confirmPairing(deviceName, comparisonCode: code) else {
+            connection.send(.rejected)
+            connection.close()
+            return
+        }
+        relay.addPairedPeer(PairedPeer(id: deviceID, name: deviceName, publicKey: publicKey,
+                                       presenceRecord: "", confirmed: true))
+        trustedDevices.insert(deviceID)
+        Log.signaling.info("Paired in LAN with \(deviceName, privacy: .public)")
+        connection.send(.pairConfirmed)
     }
 
     private func checkCode(_ code: String) -> String? {
@@ -148,6 +187,12 @@ final class HostController: ObservableObject {
     }
 
     private func handleSignal(_ message: SignalMessage, from connection: SignalingChannel) {
+        if case let .pairRequest(deviceName, deviceID, publicKey) = message {
+            // Over the relay, pairing runs through pairing records instead.
+            guard !(connection is RelaySignalingChannel) else { return }
+            handlePairRequest(deviceName: deviceName, deviceID: deviceID, publicKey: publicKey, from: connection)
+            return
+        }
         if case let .hello(deviceName, deviceID, code) = message {
             pendingConnections[ObjectIdentifier(connection)] = nil
             // Over iCloud the sender is known from the decryption key; it must match the claim.

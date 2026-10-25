@@ -20,7 +20,10 @@ public struct PairRequest: Sendable {
     public let deviceID: String
     public let deviceName: String
     public let publicKey: Data
+    /// Authenticator code; empty = confirm on the Mac by number comparison (D14).
     public let code: String
+    /// The number the requesting device shows.
+    public let comparisonCode: String
 }
 
 /// Signaling over the app's public CloudKit database without queries (D13).
@@ -141,10 +144,16 @@ public final class RelayMailbox {
         }
     }
 
-    /// Pairs with the Mac `macID` using the current authenticator `code`.
-    public func pair(macID: String, code: String) async throws -> PairedPeer {
+    /// Pairs with the Mac `macID`, either with the current authenticator `code` or – with an
+    /// empty code – by number comparison: `onComparisonCode` gets the number to show while
+    /// someone confirms it on the Mac (D14).
+    public func pair(macID: String, code: String,
+                     onComparisonCode: ((String) -> Void)? = nil) async throws -> PairedPeer {
         guard status == .ready else { throw PairingError.unavailable }
         guard let host = try await fetchHost(macID: macID) else { throw PairingError.unknownMac }
+        if code.isEmpty {
+            onComparisonCode?(RelayCrypto.comparisonCode(hostKey: host.publicKey, clientKey: publicKey))
+        }
 
         let key = try RelayCrypto.sharedKey(myKey: identity, theirPublicKey: host.publicKey)
         let payload = try MessageCoder.encode(PairPayload(deviceID: deviceID, deviceName: deviceName, code: code))
@@ -169,7 +178,7 @@ public final class RelayMailbox {
                               presenceRecord: "host-\(macID)", confirmed: false)
         addPeer(peer)
         hosts[host.deviceID] = host
-        pollFast(for: 90)
+        pollFast(for: code.isEmpty ? 180 : 90)
 
         do {
             try await withThrowingTaskGroup(of: Void.self) { group in
@@ -177,7 +186,8 @@ public final class RelayMailbox {
                     try await withCheckedThrowingContinuation { self.pairingWaiters[peer.id] = $0 }
                 }
                 group.addTask {
-                    try await Task.sleep(nanoseconds: 60_000_000_000)
+                    // A person confirming on the Mac needs longer than a code check.
+                    try await Task.sleep(nanoseconds: code.isEmpty ? 180_000_000_000 : 60_000_000_000)
                     throw PairingError.timeout
                 }
                 try await group.next()
@@ -192,6 +202,15 @@ public final class RelayMailbox {
         confirmed.confirmed = true
         addPeer(confirmed)
         return confirmed
+    }
+
+    /// This device's public key, shared during pairing.
+    public var publicKey: Data { identity.publicKey.rawRepresentation }
+
+    /// Stores a peer paired outside the relay, e.g. by number comparison in the LAN (D14).
+    public func addPairedPeer(_ peer: PairedPeer) {
+        addPeer(peer)
+        if role == .client { refresh() }
     }
 
     public func removePeer(id: String) {
@@ -424,7 +443,8 @@ public final class RelayMailbox {
                   Date().timeIntervalSince(record.creationDate ?? Date()) < Self.staleAge else { continue }
 
             let request = PairRequest(deviceID: payload.deviceID, deviceName: payload.deviceName,
-                                      publicKey: clientKey, code: payload.code)
+                                      publicKey: clientKey, code: payload.code,
+                                      comparisonCode: RelayCrypto.comparisonCode(hostKey: publicKey, clientKey: clientKey))
             let peer = PairedPeer(id: payload.deviceID, name: payload.deviceName, publicKey: clientKey,
                                   presenceRecord: "", confirmed: true)
             // The reply needs a link even when the request is denied.

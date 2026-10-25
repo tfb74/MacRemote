@@ -16,6 +16,10 @@ public enum SignalMessage: Codable, Equatable, Sendable {
     case answer(sdp: String)
     case candidate(sdp: String, sdpMLineIndex: Int32, sdpMid: String?)
     case bye
+    // Pairing by number comparison in the LAN (D14)
+    case pairRequest(deviceName: String, deviceID: String, publicKey: Data)
+    case pairInfo(deviceID: String, name: String, publicKey: Data, macID: String)
+    case pairConfirmed
 }
 
 /// Transport for `SignalMessage`s. Bonjour/TCP in the LAN today; CloudKit for
