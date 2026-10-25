@@ -58,7 +58,11 @@ final class HostController: ObservableObject {
         relay.onStatusChange = { [weak self] status in self?.cloudStatus = status }
         relay.onPeersChange = { [weak self] peers in self?.pairedDevices = peers }
         relay.onIncomingSession = { [weak self] channel in self?.accept(channel) }
-        relay.onPairRequest = { [weak self] request in self?.checkPairing(request) ?? "Mac nicht bereit." }
+        relay.onPairRequest = { [weak self] request in
+            // nil means accepted, so it must not be replaced by a fallback.
+            guard let self else { return "Mac nicht bereit." }
+            return self.checkPairing(request)
+        }
         AppDelegate.onRemoteNotification = { [weak self] in self?.relay.refresh() }
         pairedDevices = relay.peers
         relay.start()
