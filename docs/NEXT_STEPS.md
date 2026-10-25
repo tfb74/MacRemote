@@ -19,7 +19,7 @@ Reihenfolge = Priorität. Oberster Punkt wird nach Abschluss von CURRENT_TASK do
 
 ## M4 – Features
 11. Clipboard-Sync für Bilder (Text ist fertig) – Bilder > 256 KiB brauchen den Datei-Kanal aus 12.
-12. Dateiübertragung – eigener DataChannel „files“, Chunks à 16 KB, Fortschritt, Dateien-App/Share-Sheet.
+12. Dateiübertragung: Abbrechen-Knopf, mehrere parallele Anzeigen, Ordner (heute nur einzelne Dateien nacheinander).
 
 ## M5 – Produktreife
 13. Onboarding für Rechte, Autostart (SMAppService), Einstellungen.

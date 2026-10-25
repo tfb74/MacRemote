@@ -45,7 +45,24 @@ final class SessionController: ObservableObject {
     @Published private(set) var viewportFocus = CGPoint(x: 0.5, y: 0.5)
     @Published var showsStats = false
     /// Message from the Mac, e.g. a failed screen capture.
-    @Published var notice: String?
+    @Published var notice: String? {
+        didSet { if notice != nil { info = nil } }
+    }
+    /// Neutral message, e.g. a received file; disappears by itself.
+    @Published var info: String? {
+        didSet {
+            guard let info else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in
+                if self?.info == info { self?.info = nil }
+            }
+        }
+    }
+    /// Running file transfer for the progress capsule.
+    @Published private(set) var transfer: FileTransferProgress?
+
+    /// Visible in the Files app under „Auf meinem iPad › MacRemote › Vom Mac“.
+    static let receivedFolder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("Vom Mac")
     @Published private(set) var stats = ConnectionStats()
 
     /// Cursor position, normalized to the active display.
@@ -121,6 +138,7 @@ final class SessionController: ObservableObject {
         }
         let session = PeerSession(role: .client, signaling: channel, bundlesCandidates: isCloud)
         session.delegate = self
+        setUpFileTransfers(session)
         // Callbacks of a replaced connection must not touch the new one.
         channel.onMessage = { [weak self, weak channel] message in
             guard let self, self.channel === channel else { return }
@@ -168,6 +186,45 @@ final class SessionController: ObservableObject {
         guard !userDisconnected, case .ended = status else { return }
         reconnectAttempts = 0
         connect()
+    }
+
+    // MARK: Files
+
+    /// Files picked in the Files app are only readable inside the security scope, so copy first.
+    func sendFiles(_ urls: [URL]) {
+        guard let session else { return }
+        for url in urls {
+            let accessing = url.startAccessingSecurityScopedResource()
+            defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+            let copy = FileManager.default.temporaryDirectory
+                .appendingPathComponent(UUID().uuidString)
+                .appendingPathComponent(url.lastPathComponent)
+            do {
+                try FileManager.default.createDirectory(at: copy.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try FileManager.default.copyItem(at: url, to: copy)
+                session.files.send(fileAt: copy)
+            } catch {
+                notice = "„\(url.lastPathComponent)“ konnte nicht gelesen werden."
+            }
+        }
+    }
+
+    private func setUpFileTransfers(_ session: PeerSession) {
+        session.files.onProgress = { [weak self] progress in
+            self?.transfer = progress.isDone ? nil : progress
+        }
+        session.files.onReceived = { [weak self] url, name in
+            do {
+                let saved = try FileNames.moveUnique(url, into: Self.receivedFolder, name: name)
+                self?.info = "„\(saved.lastPathComponent)“ empfangen – Dateien › MacRemote › Vom Mac"
+            } catch {
+                self?.notice = "„\(name)“ konnte nicht gespeichert werden."
+            }
+        }
+        session.files.onFailed = { [weak self] message in
+            self?.transfer = nil
+            self?.notice = message
+        }
     }
 
     func sendClipboard(_ text: String) {
@@ -360,6 +417,8 @@ extension SessionController: PeerSessionDelegate {
             activeDisplayID = activeID
         case let .notice(text):
             notice = text
+        case let .info(text):
+            info = text
         case let .clipboard(text):
             // Copied on the Mac → available for pasting on the iPad.
             UIPasteboard.general.string = text

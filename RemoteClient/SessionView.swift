@@ -7,6 +7,7 @@ struct SessionView: View {
     @StateObject private var controller: SessionController
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @State private var picksFiles = false
 
     init(target: SessionTarget, relay: RelayMailbox) {
         _controller = StateObject(wrappedValue: SessionController(target: target, relay: relay))
@@ -30,6 +31,32 @@ struct SessionView: View {
             }
             .clipped()
             statusOverlay
+        }
+        .fileImporter(isPresented: $picksFiles, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
+            if case let .success(urls) = result { controller.sendFiles(urls) }
+        }
+        .overlay(alignment: .bottomTrailing) {
+            if let transfer = controller.transfer {
+                HStack(spacing: 10) {
+                    Image(systemName: transfer.direction == .incoming ? "arrow.down.doc" : "arrow.up.doc")
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(transfer.name).font(.caption).lineLimit(1)
+                        ProgressView(value: transfer.fraction).frame(width: 160)
+                    }
+                }
+                .padding(12)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+                .padding()
+            }
+        }
+        .overlay(alignment: .bottom) {
+            if let info = controller.info, controller.notice == nil {
+                Label(info, systemImage: "checkmark.circle.fill")
+                    .padding(12)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+                    .padding()
+                    .onTapGesture { controller.info = nil }
+            }
         }
         .overlay(alignment: .bottom) {
             if let notice = controller.notice {
@@ -154,6 +181,8 @@ struct SessionView: View {
                     Image(systemName: "display.2")
                 }
             }
+            Button { picksFiles = true } label: { Image(systemName: "doc.badge.arrow.up") }
+                .disabled(controller.status != .connected)
             // PasteButton reads the clipboard without iOS asking for permission each time.
             PasteButton(payloadType: String.self) { strings in
                 controller.sendClipboard(strings.joined(separator: "\n"))

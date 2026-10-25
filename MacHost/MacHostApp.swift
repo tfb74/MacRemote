@@ -102,6 +102,13 @@ struct HostMenuView: View {
 
             Divider()
 
+            if controller.canSendFiles {
+                Button("Datei an iPad senden …", action: controller.chooseFilesToSend)
+            }
+            if let transfer = controller.transferStatus {
+                Text(transfer).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+            }
+
             HStack {
                 if controller.isConnected {
                     Button("Trennen", role: .destructive, action: controller.disconnect)

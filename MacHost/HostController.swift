@@ -39,6 +39,10 @@ final class HostController: ObservableObject {
     private var cursorTimer: Timer?
     private let clipboard = ClipboardSync()
     private var sessionTokens = SessionTokens()
+    /// Latest file transfer line for the menu, e.g. "Empfangen: Bericht.pdf".
+    @Published private(set) var transferStatus: String?
+    static let downloadFolder = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("MacRemote")
     /// Sent once the data channel is open if capture failed before.
     private var captureNotice: String?
 
@@ -71,6 +75,41 @@ final class HostController: ObservableObject {
         AppDelegate.onTerminate = { [weak self] in await self?.relay.goOffline() }
         pairedDevices = relay.peers
         relay.start()
+    }
+
+    // MARK: Files
+
+    var canSendFiles: Bool { isConnected }
+
+    /// Lets the person at the Mac – or the remote user via the menu bar – pick files for the iPad.
+    func chooseFilesToSend() {
+        guard let session else { return }
+        NSApp.activate(ignoringOtherApps: true)
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = true
+        panel.canChooseDirectories = false
+        panel.message = "Diese Dateien an \(clientName) senden"
+        panel.prompt = "Senden"
+        guard panel.runModal() == .OK else { return }
+        panel.urls.forEach(session.files.send(fileAt:))
+    }
+
+    private func setUpFileTransfers(_ session: PeerSession) {
+        session.files.onProgress = { [weak self] progress in
+            guard !progress.isDone else { return }
+            let verb = progress.direction == .incoming ? "Empfange" : "Sende"
+            self?.transferStatus = "\(verb) \(progress.name) – \(Int(progress.fraction * 100)) %"
+        }
+        session.files.onReceived = { [weak self, weak session] url, name in
+            do {
+                let saved = try FileNames.moveUnique(url, into: Self.downloadFolder, name: name)
+                self?.transferStatus = "Empfangen: \(saved.lastPathComponent)"
+                session?.send(.info("„\(saved.lastPathComponent)“ liegt am Mac in Downloads › MacRemote."))
+            } catch {
+                self?.transferStatus = "Speichern fehlgeschlagen: \(name)"
+            }
+        }
+        session.files.onFailed = { [weak self] message in self?.transferStatus = message }
     }
 
     // MARK: Authenticator (D13)
@@ -310,6 +349,7 @@ final class HostController: ObservableObject {
         let session = PeerSession(role: .host, signaling: channel,
                                   bundlesCandidates: channel is RelaySignalingChannel)
         session.delegate = self
+        setUpFileTransfers(session)
         let capturer = ScreenCapturer(source: session.makeVideoSource())
         self.session = session
         self.capturer = capturer

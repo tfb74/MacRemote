@@ -2,6 +2,13 @@
 
 Neueste Einträge oben.
 
+## 2026-10-25 – Dateiübertragung (D15)
+- Kit: `FileTransferManager` auf eigenem Kanal „files“, 64-KB-Stücke, Gegendruck, SHA-256-Prüfung.
+- Integrationstest mit zwei echten WebRTC-Sitzungen im Testprozess: 3 MB Mac→iPad + 300 KB iPad→Mac, Bytes identisch; Verbindung 0,57 s, Übertragung 1,1 s. (Löst am Mac einen Firewall-Dialog für „xctest“ aus – „Nicht erlauben“ reicht.)
+- Host: Empfang nach `~/Downloads/MacRemote`, Menüpunkt „Datei an iPad senden …“ (NSOpenPanel), Status im Menü.
+- Client: Dateiauswahl in der Leiste, Fortschrittsanzeige, Empfang nach Dokumente/„Vom Mac“ (Dateien-App), neutrale Info- statt roter Fehlermeldung.
+- Im Simulator verifiziert: iPad→Mac 1,5 MB, SHA-256 identisch, Info-Hinweis. Mac→iPad in der App nicht geklickt (öffnet Dateiauswahl am Mac des Nutzers) – über den Integrationstest abgedeckt.
+
 ## 2026-10-25 – Sitzungs-Token
 - Nach einer Sitzung mit gültigem Authenticator-Code gibt der Mac ein Token aus (12 h, nur für dieses Gerät, nur als SHA256 gespeichert, beim Entkoppeln widerrufen). Client schickt es als `t:<token>` im hello → Reconnect und neue iCloud-Sitzungen ohne Code-Abfrage. Abgelehnt → Client verwirft es und fragt wieder nach dem Code.
 - Tests: Token gerätegebunden, Ablauf, Widerruf (12/12 grün). Laufzeittest offen (braucht echten Code).

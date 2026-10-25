@@ -55,5 +55,9 @@ Wunsch des Nutzers: so einfach wie „Gerät zeigt Zahl, anderes bestätigt“. 
 - Danach dauerhaft gekoppelt, Fernzugriff über das Relay. Authenticator-Code (D13) bleibt für Koppeln ohne Person am Mac und als zweiter Faktor pro Sitzung.
 *Verworfen*: 2-stellige Zahl (100 Möglichkeiten, ratbar), Zahl abtippen statt vergleichen (mehr Aufwand, kein Sicherheitsgewinn).
 
+### D15 – Dateiübertragung über eigenen DataChannel (2026-10-25)
+Zweiter, geordneter und zuverlässiger Kanal „files“ neben „control“, damit große Dateien nie Eingaben verzögern. Steuerframes als Text (offer/complete/cancel), Daten als Binärframes (16-Byte-ID + 64 KB). Gegendruck über `bufferedAmount` (Pause ab 4 MB, weiter bei `didChangeBufferedAmount`). SHA-256 Ende-zu-Ende geprüft. Dateinamen werden auf den letzten Pfadteil reduziert (kein Pfad-Trick). Ablage: Mac `~/Downloads/MacRemote`, iPad Dokumente „Vom Mac“ (in der Dateien-App sichtbar).
+*Gemessen*: 3,3 MB in 1,1 s über Loopback.
+
 ### D7 – Swift 5 Sprachmodus (2026-10-25)
 WebRTC-ObjC-API ist nicht `Sendable`-annotiert; Swift-6-Strict-Concurrency würde viel Rauschen erzeugen. Wechsel später möglich.

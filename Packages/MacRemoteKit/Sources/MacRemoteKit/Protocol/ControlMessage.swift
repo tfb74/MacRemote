@@ -41,6 +41,8 @@ public enum ControlMessage: Codable, Equatable, Sendable {
     case cursorPosition(x: Double, y: Double)
     /// A problem on the Mac the user should know about, e.g. screen capture failed.
     case notice(String)
+    /// Neutral information, e.g. where a received file was saved.
+    case info(String)
 
     // Both directions
     /// Copied text; at most `ControlMessage.clipboardLimit` characters.

@@ -37,6 +37,8 @@ public final class PeerSession: NSObject {
     }
 
     public weak var delegate: PeerSessionDelegate?
+    /// File transfers in both directions, on their own channel so big files never delay input.
+    public let files = FileTransferManager()
     public private(set) var state: State = .connecting
 
     public let role: Role
@@ -86,6 +88,9 @@ public final class PeerSession: NSObject {
             channelConfig.isOrdered = true
             dataChannel = peerConnection.dataChannel(forLabel: "control", configuration: channelConfig)
             dataChannel?.delegate = self
+            if let filesChannel = peerConnection.dataChannel(forLabel: "files", configuration: channelConfig) {
+                files.attach(filesChannel)
+            }
         }
     }
 
@@ -209,6 +214,7 @@ public final class PeerSession: NSObject {
     }
 
     public func close() {
+        files.close()
         dataChannel?.close()
         peerConnection.close()
         update(.disconnected)
@@ -292,7 +298,11 @@ extension PeerSession: RTCPeerConnectionDelegate {
     }
 
     public func peerConnection(_ peerConnection: RTCPeerConnection, didOpen dataChannel: RTCDataChannel) {
-        // Client side: the host created the channel.
+        // Client side: the host created the channels.
+        if dataChannel.label == "files" {
+            files.attach(dataChannel)
+            return
+        }
         DispatchQueue.main.async {
             self.dataChannel = dataChannel
             dataChannel.delegate = self

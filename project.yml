@@ -50,6 +50,9 @@ targets:
         CFBundleDisplayName: MacRemote
         UILaunchScreen: {}
         UIBackgroundModes: [remote-notification]
+        # Received files show up in the Files app.
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
         NSLocalNetworkUsageDescription: MacRemote sucht deine Macs im lokalen Netzwerk.
         NSBonjourServices: [_macremote._tcp]
         UISupportedInterfaceOrientations:
