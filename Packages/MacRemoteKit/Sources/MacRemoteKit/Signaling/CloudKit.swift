@@ -66,6 +66,15 @@ public final class CloudKitMailbox {
     /// Announces this device (if `name` is given) and starts receiving.
     public func start(name: String?, kind: CloudDevice.Kind) {
         if let name { presence = (name, kind) }
+        // Signing in or out of iCloud while the app runs.
+        NotificationCenter.default.addObserver(forName: .CKAccountChanged, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                Log.signaling.info("iCloud account changed")
+                self.changeToken = nil
+                Task { await self.setUp() }
+            }
+        }
         Task { await setUp() }
     }
 
@@ -121,7 +130,9 @@ public final class CloudKitMailbox {
         do {
             let account = try await container.accountStatus()
             guard account == .available else {
-                return update(.unavailable("Kein iCloud-Account angemeldet."))
+                Log.signaling.info("iCloud account status: \(account.rawValue)")
+                update(.unavailable(account == .noAccount ? "Kein iCloud-Account angemeldet." : "iCloud gerade nicht verfügbar."))
+                return retrySetUpLater()
             }
             _ = try await database.modifyRecordZones(saving: [CKRecordZone(zoneID: zoneID)], deleting: [])
             let subscription = CKDatabaseSubscription(subscriptionID: "macremote-changes")
@@ -136,6 +147,16 @@ public final class CloudKitMailbox {
         } catch {
             Log.signaling.error("CloudKit setup failed: \(error.localizedDescription, privacy: .public)")
             update(.unavailable(error.localizedDescription))
+            retrySetUpLater()
+        }
+    }
+
+    /// Offline at launch, a freshly created container that is not live yet, or no account
+    /// (the account notification usually arrives, but not reliably in every case).
+    private func retrySetUpLater() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 30) { [weak self] in
+            guard let self, self.status != .ready else { return }
+            Task { await self.setUp() }
         }
     }
 

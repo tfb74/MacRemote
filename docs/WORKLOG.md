@@ -2,6 +2,12 @@
 
 Neueste Einträge oben.
 
+## 2026-10-25 – M2: signierter Build, Host in iCloud online
+- Nach PLA-Zustimmung: Mac musste als Entwicklungsgerät registriert werden (`-allowProvisioningDeviceRegistration`), dann Build mit iCloud-/Push-Entitlements ok (Host und Client).
+- Host: „Couldn't get container configuration“ direkt nach Container-Erstellung → automatische Wiederholung eingebaut, nach ~1 min `ready`.
+- Bildschirmaufnahme-Recht hat den Wechsel auf automatische Signierung überstanden; LAN-Reconnect des alten Clients klappte sofort.
+- Client: Simulator hat keinen iCloud-Account (Status 3) → `CKAccountChanged`-Beobachtung + Wiederholung eingebaut. Cloud-Verbindungstest wartet auf Anmeldung im Simulator.
+
 ## 2026-10-25 – M2: CloudKit-Signaling gebaut (ungetestet, PLA-Blocker)
 - M1 committet (`273110e` auf `master`), Branch `m2-cloudkit` angelegt.
 - Signierter Build scheitert: Apple verlangt Zustimmung zur aktuellen Program License Agreement → kein Profil mit iCloud/Push.

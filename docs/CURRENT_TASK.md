@@ -9,15 +9,17 @@
 - [x] Host: Präsenz-Heartbeat, eingehende Cloud-Sitzungen, Absender-Prüfung (D12), Push-Empfang, iCloud-Status im Menü
 - [x] Client: Liste aus Bonjour + iCloud, Weg-Auswahl per Kontextmenü, Push-Empfang
 - [x] Beide Apps kompilieren (ohne Signierung geprüft)
-- [ ] Signierter Build mit Provisioning-Profil (blockiert, siehe unten)
-- [ ] Test: Host meldet sich in iCloud an („iCloud: erreichbar von unterwegs“)
+- [x] Signierter Build mit Provisioning-Profil (Mac als Gerät registriert: `-allowProvisioningDeviceRegistration`)
+- [x] Host meldet sich in iCloud an – nach ~1 min, weil der neue Container erst verteilt werden musste (automatische Wiederholung alle 30 s)
+- [x] Client reagiert auf iCloud-Anmeldung/-Abmeldung (`CKAccountChanged`) und prüft ohne Account alle 30 s neu
 - [ ] Test im Simulator: Mac erscheint mit iCloud-Symbol, „Über iCloud verbinden“ → Bild
 - [ ] Test mit echtem iPhone über Mobilfunk (WLAN aus) → Overlay zeigt „Internet P2P“
 
 ## Blocker
-- **Apple Program License Agreement**: Xcode meldet „PLA Update available … agree to the latest Program License Agreement“. Muss der Nutzer unter developer.apple.com/account akzeptieren. Danach: `xcodebuild … -allowProvisioningUpdates build` (legt Profil und iCloud-Container an).
-- Für den Simulator-Test muss im Simulator (Einstellungen) dieselbe Apple-ID wie am Mac bei iCloud angemeldet sein.
+- Der Test-Simulator **iPad Pro 13-inch (M5)** (`459F99B2…`) ist nicht bei iCloud angemeldet (Account-Status 3 = `noAccount`; Einstellungen zeigen „Melde dich an“). Nutzer muss sich dort mit derselben Apple-ID wie am Mac anmelden. Die laufende App merkt das von selbst.
 
 ## Hinweise
+- Signierte Builds: `xcodebuild … -allowProvisioningUpdates build`.
+- Simulator-Logs: `xcrun simctl spawn <UDID> log show --last 2m --info --predicate 'subsystem == "com.felixbaumann.macremote"'`.
 - Compile-Check ohne Signierung: `xcodebuild … -derivedDataPath build/nosign CODE_SIGNING_ALLOWED=NO build` (nicht ausführen – ohne Entitlement stürzt `CKContainer` ab).
 - Ein laufender alter Host (M1-Build) bleibt bis dahin nutzbar.
