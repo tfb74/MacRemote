@@ -12,6 +12,9 @@ public enum SignalMessage: Codable, Equatable, Sendable {
     case codeRequired
     /// Refused with a reason to show, e.g. a wrong code or a lockout.
     case denied(reason: String)
+    /// After a session authorized by code: lets this device skip the code for a while.
+    /// Sent back in `hello` as code `t:<token>`.
+    case sessionToken(String)
     case offer(sdp: String)
     case answer(sdp: String)
     case candidate(sdp: String, sdpMLineIndex: Int32, sdpMid: String?)

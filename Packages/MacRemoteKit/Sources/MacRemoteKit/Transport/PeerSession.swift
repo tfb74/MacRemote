@@ -157,7 +157,7 @@ public final class PeerSession: NSObject {
                     self.pendingCandidates.append(candidate)
                 }
             }
-        case .hello, .accepted, .rejected, .codeRequired, .denied, .bye, .pairRequest, .pairInfo, .pairConfirmed:
+        case .hello, .accepted, .rejected, .codeRequired, .denied, .sessionToken, .bye, .pairRequest, .pairInfo, .pairConfirmed:
             break
         }
     }

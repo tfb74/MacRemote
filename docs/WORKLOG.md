@@ -2,6 +2,10 @@
 
 Neueste Einträge oben.
 
+## 2026-10-25 – Sitzungs-Token
+- Nach einer Sitzung mit gültigem Authenticator-Code gibt der Mac ein Token aus (12 h, nur für dieses Gerät, nur als SHA256 gespeichert, beim Entkoppeln widerrufen). Client schickt es als `t:<token>` im hello → Reconnect und neue iCloud-Sitzungen ohne Code-Abfrage. Abgelehnt → Client verwirft es und fragt wieder nach dem Code.
+- Tests: Token gerätegebunden, Ablauf, Widerruf (12/12 grün). Laufzeittest offen (braucht echten Code).
+
 ## 2026-10-25 – Autonome Runde: Liste, Offline, Aufnahmefehler, Zwischenablage
 - Liste zeigt pro Mac, was ein Tipp tut („Verbindet lokal im WLAN · lange drücken für iCloud“, „Verbindet über iCloud“, „Offline“, „zum Koppeln antippen“).
 - Aufnahmefehler werden als Hinweis (`ControlMessage.notice`) aufs iPad geschickt statt nur schwarzem Bild – nicht live getestet (Fehler lässt sich nicht gefahrlos auslösen).

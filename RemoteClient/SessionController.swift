@@ -77,11 +77,27 @@ final class SessionController: ObservableObject {
     /// Entry point of the view. Over iCloud the Mac asks for a code by default,
     /// so ask right away instead of a round trip that only says "code required".
     func start() {
-        if target.route.isCloud {
+        if target.route.isCloud, sessionToken == nil {
             status = .needsCode(nil)
         } else {
             connect()
         }
+    }
+
+    // MARK: Session token
+
+    /// Tokens the Macs handed out after a code, per Mac (in memory, valid 12 h on the Mac).
+    private static var sessionTokens: [String: String] = [:]
+    private var usedToken = false
+
+    private var cloudPeerID: String? {
+        if case let .cloud(deviceID) = target.route { return deviceID }
+        return nil
+    }
+
+    private var sessionToken: String? {
+        get { cloudPeerID.flatMap { Self.sessionTokens[$0] } }
+        set { if let id = cloudPeerID { Self.sessionTokens[id] = newValue } }
     }
 
     func submit(code: String) {
@@ -131,6 +147,9 @@ final class SessionController: ObservableObject {
 
     private func sendHello() {
         guard let channel else { return }
+        // Reconnects and new sessions reuse the token instead of asking for a fresh code.
+        usedToken = pendingCode == nil && sessionToken != nil
+        if usedToken, let token = sessionToken { pendingCode = "t:\(token)" }
         channel.send(.hello(deviceName: UIDevice.current.name, deviceID: DeviceIdentity.current, code: pendingCode))
         let sentCode = pendingCode != nil
         pendingCode = nil
@@ -271,12 +290,20 @@ final class SessionController: ObservableObject {
             didPair = true
             status = .connecting
             sendHello()
+        case let .sessionToken(token):
+            sessionToken = token
         case .codeRequired:
             tearDown()
             status = .needsCode(nil)
         case let .denied(reason):
             tearDown()
-            status = .needsCode(reason)
+            if usedToken {
+                // Expired or the Mac restarted: fall back to the code without an error message.
+                sessionToken = nil
+                status = .needsCode(nil)
+            } else {
+                status = .needsCode(reason)
+            }
         case .bye:
             end("Der Mac hat die Verbindung beendet.")
         default:

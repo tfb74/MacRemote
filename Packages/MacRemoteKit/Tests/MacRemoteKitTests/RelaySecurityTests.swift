@@ -62,6 +62,17 @@ final class RelaySecurityTests: XCTestCase {
         XCTAssertNotEqual(code, RelayCrypto.comparisonCode(hostKey: attacker, clientKey: client))
     }
 
+    func testSessionTokensAreDeviceBoundAndExpire() {
+        var tokens = SessionTokens()
+        let token = tokens.issue(for: "ipad")
+        XCTAssertTrue(tokens.isValid(token, for: "ipad"))
+        XCTAssertFalse(tokens.isValid(token, for: "other-device"))
+        XCTAssertFalse(tokens.isValid("guess", for: "ipad"))
+        XCTAssertFalse(tokens.isValid(token, for: "ipad", at: Date().addingTimeInterval(SessionTokens.lifetime + 1)))
+        tokens.revoke(for: "ipad")
+        XCTAssertFalse(tokens.isValid(token, for: "ipad"))
+    }
+
     func testBothSidesDeriveTheSameKeyAndStreams() throws {
         let mac = Curve25519.KeyAgreement.PrivateKey()
         let ipad = Curve25519.KeyAgreement.PrivateKey()

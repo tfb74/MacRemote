@@ -38,6 +38,7 @@ final class HostController: ObservableObject {
     private var clientName = ""
     private var cursorTimer: Timer?
     private let clipboard = ClipboardSync()
+    private var sessionTokens = SessionTokens()
     /// Sent once the data channel is open if capture failed before.
     private var captureNotice: String?
 
@@ -88,6 +89,7 @@ final class HostController: ObservableObject {
     }
 
     func unpair(_ peer: PairedPeer) {
+        sessionTokens.revoke(for: peer.id)
         relay.removePeer(id: peer.id)
         trustedDevices.remove(peer.id)
     }
@@ -209,7 +211,16 @@ final class HostController: ObservableObject {
             }
             let trusted = trustedDevices.contains(deviceID)
             Log.signaling.info("hello from \(deviceName, privacy: .public), trusted: \(trusted), remote: \(remote != nil), code: \(code != nil)")
-            if let code {
+            var issueToken = false
+            if let code, code.hasPrefix("t:") {
+                // Session token from an earlier code-authorized session of this very device.
+                guard sessionTokens.isValid(String(code.dropFirst(2)), for: deviceID) else {
+                    connection.send(.denied(reason: "Sitzung abgelaufen. Bitte den Code neu eingeben."))
+                    connection.close()
+                    return
+                }
+            } else if let code {
+                issueToken = true
                 // A valid authenticator code authorizes the session on any route.
                 if let reason = checkCode(code) {
                     Log.signaling.info("Denied \(deviceName, privacy: .public): \(reason, privacy: .public)")
@@ -237,6 +248,9 @@ final class HostController: ObservableObject {
             channel = connection
             clientName = deviceName
             connection.send(.accepted)
+            if issueToken {
+                connection.send(.sessionToken(sessionTokens.issue(for: deviceID)))
+            }
             startSession()
             return
         }

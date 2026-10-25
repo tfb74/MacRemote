@@ -11,7 +11,7 @@ Reihenfolge = Priorität. Oberster Punkt wird nach Abschluss von CURRENT_TASK do
 ## M2 – Internet ohne eigenen Server
 5. (M2-Code steht, siehe CURRENT_TASK – Tests nach PLA-Zustimmung.)
 6. CloudKit-Schema für Production deployen (CloudKit Console), bevor TestFlight/App Store.
-7. Sitzungs-Token nach erfolgreichem Code, damit Auto-Reconnect über iCloud nicht erneut nach dem Code fragt.
+7. Sitzungs-Token im Schlüsselbund statt nur im Speicher? (heute: Neustart der iPad-App → Code erneut)
 
 ## M3 – Barrieren
 9. TURN-Credentials (Cloudflare Realtime TURN) – kurzlebig; Ausgabe ohne eigenen Server klären (z. B. Cloudflare Worker oder CloudKit-Public-Record mit rotierendem Schlüssel → DECISIONS).
