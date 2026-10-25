@@ -230,6 +230,7 @@ public final class RelayMailbox {
     }
 
     func send(_ message: SignalMessage, to peerID: String, session: String) {
+        Log.signaling.info("Relay send to \(peerID, privacy: .public), session \(session, privacy: .public)")
         guard let link = links[peerID] else {
             Log.signaling.error("No pairing with \(peerID, privacy: .public)")
             return
@@ -249,6 +250,7 @@ public final class RelayMailbox {
                 _ = try await database.modifyRecords(saving: [record], deleting: [])
                 UserDefaults.standard.set(seq + 1, forKey: seqKey)
                 scheduleDelete(record.recordID)
+                Log.signaling.info("Relay sent \(name, privacy: .public)")
             } catch {
                 Log.signaling.error("Relay send failed: \(String(describing: error), privacy: .public)")
             }
@@ -405,6 +407,7 @@ public final class RelayMailbox {
         while let record = records["m-\(link.inStream)-\(next)"] {
             next += 1
             UserDefaults.standard.set(next, forKey: key)
+            Log.signaling.info("Relay received \(record.recordID.recordName, privacy: .public)")
             guard let box = record["box"] as? Data,
                   let data = try? RelayCrypto.open(box, key: link.key, recordName: record.recordID.recordName),
                   let envelope = try? MessageCoder.decode(Envelope.self, from: data),

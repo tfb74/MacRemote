@@ -11,11 +11,13 @@
 - [x] Test Kopplung mit falschem Code: Mac lehnt ab, iPad zeigt „Falscher Code.“ (15:17)
 - [x] Fix: korrekter Code wurde als „Mac nicht bereit.“ abgelehnt
 - [x] Kopplung per Zahlenvergleich (D14) im WLAN und über das Relay gebaut
-- [ ] WLAN-Zahlenvergleich bestätigen (iPad zeigte 647 418) → danach Verbindung über iCloud testen
+- [x] WLAN-Zahlenvergleich: beide Geräte zeigten 647 418, am Mac bestätigt → gekoppelt, Sitzung startet sofort (15:33)
 - [ ] Kopplung mit echtem Authenticator-Code erneut testen
-- [ ] Verbindung über iCloud mit Code → Bild
+- [x] Verbindung über iCloud mit Authenticator-Code → Bild (hello 15:37:19, verbunden 15:37:24); falscher Code wird in ~3 s abgelehnt
 - [ ] Test mit echtem iPhone über Mobilfunk → Overlay „Internet P2P“
 - [ ] UI: Formular „Mac hinzufügen“ springt beim Ein-/Ausblenden der Tastatur (Simulator) – prüfen
+
+- [ ] UX: Antippen eines Macs nimmt WLAN, wenn verfügbar – Weg sichtbarer machen (Nutzer verwechselte das beim ersten Test)
 
 ## Blocker
 - Echter Code nur durch den Nutzer (Authenticator-App).

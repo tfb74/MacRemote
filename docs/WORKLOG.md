@@ -2,6 +2,11 @@
 
 Neueste Einträge oben.
 
+## 2026-10-25 – Ende-zu-Ende über iCloud mit TOTP verifiziert
+- Kopplung per Zahlenvergleich im WLAN bestätigt (beide 647 418).
+- Über iCloud: falscher Code → Mac lehnt nach ~3 s ab, Antwort kommt an; echter Code → verbunden nach ~5 s, Live-Bild.
+- Erster Nutzerversuch scheiterte nicht technisch: es wurde nichts über iCloud gesendet, stattdessen eine WLAN-Sitzung gestartet (Antippen bevorzugt WLAN). Relay-Logging (gesendet/empfangen) ergänzt.
+
 ## 2026-10-25 – Kopplung per Zahlenvergleich (D14), TOTP-Fix
 - Fehler: Kopplung mit korrektem Authenticator-Code meldete „Mac nicht bereit.“ – `?? "Mac nicht bereit."` ersetzte das Erfolgs-`nil`. Behoben (`d4ffdcb`).
 - Neu: Zahlenvergleich im WLAN (Liste antippen) und über das Relay („Mac hinzufügen“ ohne Code). 11/11 Tests.
