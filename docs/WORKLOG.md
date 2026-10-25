@@ -1,0 +1,38 @@
+# Worklog
+
+Neueste Einträge oben.
+
+## 2026-10-25 – Reconnect, Zoom-Fix und Cursor-Sync verifiziert, Logging
+- Reconnect: Host mitten in der Sitzung beendet und neu gestartet → Client verbindet sich selbst (zweimal geprüft, laut Log nach ~2 s).
+- Zoom-Rand-Fix: vergrößertes Bild füllt den Bildschirm, kein schwarzer Rand mehr.
+- Cursor-Sync bei lokaler Bewegung: Mac-Cursor per Skript auf (300,300), Client-Wischen → (458,300) = exakt +158 px.
+- Neu: `os.Logger` im Kit (peer/signaling/session/capture) und im Host.
+- Die zwischenzeitlich leere Liste vertrauter Geräte ist ungeklärt (vermutlich Menüpunkt geklickt); Zurücksetzen wird jetzt geloggt.
+
+## 2026-10-25 – Tests der M1-Abrundung, Reconnect
+- Schwarzes Bild nach Neusignierung: Host wurde von macOS nach Rechtevergabe neu gestartet (PID 47112 → 47191), kein Absturz. Neu verbinden → Bild da.
+- Verifiziert: verbinden ohne Rückfrage (vertrautes Gerät), Cursor-Sync beim Verbinden, Overlay (RTT 0–10 ms, 28–29 FPS, LAN direkt), Pinch-Zoom, Titel.
+- Fehler: Zoom zeigte im Hochformat den schwarzen Rand → Begrenzung auf den Bildbereich umgestellt.
+- Neu: Cursor-Meldung bei lokaler Mausbewegung, Auto-Reconnect (3 Versuche), Host übernimmt neue Verbindung desselben Geräts, Neuverbinden beim Zurückkehren in die App.
+- Blockiert: Liste vertrauter Geräte am Mac ist leer, Freigabe-Dialog unbeantwortet → Reconnect-Test steht aus.
+
+## 2026-10-25 – Erster Ende-zu-Ende-Erfolg, M1-Abrundung
+- Nach Freigabe: Mac-Bildschirm live im iPad-Simulator. Erster Versuch scheiterte, weil der Host beim Erteilen der Bildschirmaufnahme neu startete (neue PID) – kein Code-Fehler.
+- Eingabe verifiziert: Wischen im Simulator bewegte den Mac-Cursor (1304,375) → (1512,808).
+- Fehler gefunden: Client startete mit Cursor in der Mitte → Sprung. Fix: `ControlMessage.cursorPosition` vom Host.
+- Neu: Pinch-Zoom, Statistik-Overlay (`PeerSession.fetchStats`), Titel-Fix, „Immer erlauben“ (D8), feste Signierung (D9).
+- Beide Apps bauen, 4/4 Tests grün. Neuer Host + Client gestartet, wartet auf Freigabe.
+
+## 2026-10-25 – Erster Build und Laufzeittest
+- Arbeitsstruktur angelegt: `CLAUDE.md`, `docs/GOALS|CURRENT_TASK|NEXT_STEPS|WORKLOG|DECISIONS|ARCHITECTURE.md`.
+- `xcodegen generate`; MacHost und RemoteClient bauen ohne Fehler (ein `let`-Fehler in `HostController.endSession` behoben).
+- Host gestartet: Bonjour-Dienst „MacBook Pro von Felix“ sichtbar.
+- iPad-Simulator: Mac in der Liste, Antippen → TCP-Signaling, `hello` kommt an, Client zeigt „Bitte am Mac bestätigen“.
+- Offen: Freigabe + Rechte am Mac durch Nutzer, danach Video-/Input-Test.
+
+## 2026-10-25 – Projektstart, M1-Code
+- Architektur geplant (`docs/ARCHITECTURE.md`), Entscheidungen D1–D7 festgehalten.
+- MacRemoteKit: Protokoll, Bonjour-Signaling, WebRTC-`PeerSession`. `swift test`: 4/4 grün.
+- MacHost: ScreenCaptureKit → WebRTC (H.264, max. 2560 px, 30 fps, Wiederholung des letzten Frames bei Standbild), CGEvent-Input, NSAlert-Freigabe, Menüleiste mit Rechte-Status, Display-Wechsel.
+- RemoteClient: Bonjour-Hostliste, Video, Gesten, Soft-/Hardware-Tastatur, Sondertasten-Leiste, Display-Menü.
+- Offen: Xcode-Build beider Apps, Laufzeittest.

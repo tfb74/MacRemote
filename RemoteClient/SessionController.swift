@@ -1,0 +1,271 @@
+import Foundation
+import MacRemoteKit
+import UIKit
+import WebRTC
+
+enum InputMode: String, CaseIterable, Identifiable {
+    /// The screen acts like a MacBook trackpad; the cursor moves relatively.
+    case trackpad
+    /// The finger position is the cursor position.
+    case direct
+
+    var id: String { rawValue }
+    var title: String { self == .trackpad ? "Trackpad" : "Direkt" }
+    var icon: String { self == .trackpad ? "rectangle.and.hand.point.up.left" : "hand.point.up.left" }
+}
+
+@MainActor
+final class SessionController: ObservableObject {
+    enum Status: Equatable {
+        case connecting
+        case waitingForApproval
+        case connected
+        case reconnecting(attempt: Int)
+        case ended(String)
+    }
+
+    private static let maxReconnectAttempts = 3
+
+    @Published private(set) var status: Status = .connecting
+    @Published private(set) var displays: [DisplayInfo] = []
+    @Published private(set) var activeDisplayID: UInt32?
+    @Published private(set) var videoTrack: RTCVideoTrack?
+    @Published var mode: InputMode = .trackpad
+    @Published var isKeyboardVisible = false
+    /// Modifiers tapped in the special-keys bar, applied to the next key.
+    @Published var stickyModifiers: KeyModifiers = []
+
+    /// Magnification of the remote screen (1 = fit).
+    @Published private(set) var zoom: CGFloat = 1
+    /// Normalized point the zoomed viewport is centered on.
+    @Published private(set) var viewportFocus = CGPoint(x: 0.5, y: 0.5)
+    @Published var showsStats = false
+    @Published private(set) var stats = ConnectionStats()
+
+    /// Cursor position, normalized to the active display.
+    private(set) var cursor = CGPoint(x: 0.5, y: 0.5)
+    private var statsTimer: Timer?
+
+    let host: DiscoveredHost
+    private var channel: FramedConnection?
+    private var session: PeerSession?
+    private var lastClick: (time: Date, location: CGPoint, count: Int)?
+    private var reconnectAttempts = 0
+    /// Set when the user left on purpose; no automatic reconnect then.
+    private var userDisconnected = false
+
+    init(host: DiscoveredHost) {
+        self.host = host
+    }
+
+    /// Stable ID of this installation, so a Mac can remember it as trusted.
+    private static var deviceID: String {
+        let key = "deviceID"
+        if let id = UserDefaults.standard.string(forKey: key) { return id }
+        let id = UUID().uuidString
+        UserDefaults.standard.set(id, forKey: key)
+        return id
+    }
+
+    var activeDisplay: DisplayInfo? {
+        displays.first { $0.id == activeDisplayID } ?? displays.first
+    }
+
+    func connect() {
+        guard channel == nil else { return }
+        let channel = FramedConnection(endpoint: host.endpoint)
+        let session = PeerSession(role: .client, signaling: channel)
+        session.delegate = self
+        // Callbacks of a replaced connection must not touch the new one.
+        channel.onMessage = { [weak self, weak channel] message in
+            guard let self, self.channel === channel else { return }
+            self.handleSignal(message)
+        }
+        channel.onClose = { [weak self, weak channel] in
+            // The host keeps the signaling connection open for the whole session,
+            // so losing it means the session is gone (e.g. the Mac app restarted).
+            guard let self, self.channel === channel else { return }
+            self.end("Verbindung zum Mac verloren.", retry: true)
+        }
+        self.channel = channel
+        self.session = session
+        channel.start()
+        channel.send(.hello(deviceName: UIDevice.current.name, deviceID: Self.deviceID))
+        if case .reconnecting = status { return }
+        status = .waitingForApproval
+    }
+
+    func disconnect() {
+        userDisconnected = true
+        channel?.send(.bye)
+        end("Getrennt.")
+    }
+
+    /// Called when the app comes back to the foreground.
+    func resumeIfNeeded() {
+        guard !userDisconnected, case .ended = status else { return }
+        reconnectAttempts = 0
+        connect()
+    }
+
+    func selectDisplay(_ id: UInt32) {
+        session?.send(.selectDisplay(id))
+    }
+
+    // MARK: Pointer
+
+    func moveCursor(to point: CGPoint) {
+        cursor = CGPoint(x: min(max(point.x, 0), 1), y: min(max(point.y, 0), 1))
+        session?.send(.pointerMove(x: cursor.x, y: cursor.y))
+        // In trackpad mode the zoomed view follows the cursor. In direct mode it must
+        // stay put, otherwise the content would slide away under the finger.
+        if mode == .trackpad, zoom > 1 { viewportFocus = cursor }
+    }
+
+    // MARK: Zoom
+
+    func setZoom(_ value: CGFloat, focus: CGPoint) {
+        zoom = min(max(value, 1), 5)
+        viewportFocus = CGPoint(x: min(max(focus.x, 0), 1), y: min(max(focus.y, 0), 1))
+    }
+
+    func resetZoom() {
+        zoom = 1
+        viewportFocus = CGPoint(x: 0.5, y: 0.5)
+    }
+
+    // MARK: Stats
+
+    func setStatsVisible(_ visible: Bool) {
+        showsStats = visible
+        statsTimer?.invalidate()
+        statsTimer = nil
+        guard visible else { return }
+        statsTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.session?.fetchStats { stats in self?.stats = stats }
+            }
+        }
+    }
+
+    func moveCursor(by delta: CGPoint) {
+        moveCursor(to: CGPoint(x: cursor.x + delta.x, y: cursor.y + delta.y))
+    }
+
+    func click(_ button: MouseButton = .left) {
+        var count = 1
+        if button == .left, let last = lastClick,
+           Date().timeIntervalSince(last.time) < 0.4,
+           hypot(last.location.x - cursor.x, last.location.y - cursor.y) < 0.02 {
+            count = min(last.count + 1, 3)
+        }
+        lastClick = button == .left ? (Date(), cursor, count) : nil
+        session?.send(.click(button, count: count))
+    }
+
+    func setButton(_ button: MouseButton, down: Bool) {
+        session?.send(.mouseButton(button, isDown: down))
+    }
+
+    func scroll(dx: Double, dy: Double) {
+        session?.send(.scroll(dx: dx, dy: dy))
+    }
+
+    // MARK: Keyboard
+
+    func sendKey(_ code: UInt16, modifiers: KeyModifiers = []) {
+        let all = modifiers.union(stickyModifiers)
+        stickyModifiers = []
+        session?.send(.key(code: code, isDown: true, modifiers: all))
+        session?.send(.key(code: code, isDown: false, modifiers: all))
+    }
+
+    func sendKey(_ code: UInt16, isDown: Bool, modifiers: KeyModifiers) {
+        session?.send(.key(code: code, isDown: isDown, modifiers: modifiers))
+    }
+
+    func typeText(_ text: String) {
+        if text == "\n" {
+            sendKey(MacKeyCode.returnKey)
+        } else if !stickyModifiers.isEmpty, text.count == 1, let code = MacKeyCode.forCharacter(Character(text)) {
+            // ⌘C & co. need key codes; plain text would ignore the modifiers.
+            sendKey(code)
+        } else {
+            session?.send(.text(text))
+        }
+    }
+
+    func toggleSticky(_ modifier: KeyModifiers) {
+        stickyModifiers.formSymmetricDifference(modifier)
+    }
+
+    // MARK: Private
+
+    private func handleSignal(_ message: SignalMessage) {
+        switch message {
+        case .accepted:
+            status = .connecting
+        case .rejected:
+            end("Der Mac hat die Verbindung abgelehnt.")
+        case .bye:
+            end("Der Mac hat die Verbindung beendet.")
+        default:
+            session?.handle(message)
+        }
+    }
+
+    private func end(_ reason: String, retry: Bool = false) {
+        let wasShowingStats = showsStats
+        statsTimer?.invalidate()
+        statsTimer = nil
+        session?.delegate = nil
+        session?.close()
+        channel?.close()
+        session = nil
+        channel = nil
+        videoTrack = nil
+
+        guard retry, !userDisconnected, reconnectAttempts < Self.maxReconnectAttempts else {
+            status = .ended(reason)
+            return
+        }
+        reconnectAttempts += 1
+        status = .reconnecting(attempt: reconnectAttempts)
+        let delay = pow(2, Double(reconnectAttempts - 1))
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+            guard let self, case .reconnecting = self.status else { return }
+            self.connect()
+            if wasShowingStats { self.setStatsVisible(true) }
+        }
+    }
+}
+
+extension SessionController: PeerSessionDelegate {
+    func peerSession(_ session: PeerSession, didChangeState state: PeerSession.State) {
+        switch state {
+        case .connecting: break
+        case .connected:
+            status = .connected
+            reconnectAttempts = 0
+        case .disconnected: end("Verbindung beendet.", retry: true)
+        case .failed: end("Verbindung fehlgeschlagen.", retry: true)
+        }
+    }
+
+    func peerSession(_ session: PeerSession, didReceive message: ControlMessage) {
+        switch message {
+        case let .displays(displays, activeID):
+            self.displays = displays
+            activeDisplayID = activeID
+        case let .cursorPosition(x, y):
+            cursor = CGPoint(x: x, y: y)
+            if mode == .trackpad, zoom > 1 { viewportFocus = cursor }
+        default:
+            break
+        }
+    }
+
+    func peerSession(_ session: PeerSession, didReceiveRemoteVideoTrack track: RTCVideoTrack) {
+        videoTrack = track
+    }
+}

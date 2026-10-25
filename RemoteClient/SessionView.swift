@@ -1,0 +1,251 @@
+import AVFoundation
+import MacRemoteKit
+import SwiftUI
+import WebRTC
+
+struct SessionView: View {
+    @StateObject private var controller: SessionController
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
+
+    init(host: DiscoveredHost) {
+        _controller = StateObject(wrappedValue: SessionController(host: host))
+    }
+
+    var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+            GeometryReader { geometry in
+                ZStack {
+                    RemoteVideoView(track: controller.videoTrack)
+                    InputSurface(controller: controller, isKeyboardVisible: controller.isKeyboardVisible)
+                }
+                .frame(width: geometry.size.width, height: geometry.size.height)
+                .scaleEffect(controller.zoom, anchor: .topLeading)
+                .offset(viewportOffset(in: geometry.size))
+            }
+            .clipped()
+            statusOverlay
+        }
+        .overlay(alignment: .topLeading) {
+            if controller.showsStats, controller.status == .connected {
+                StatsOverlay(stats: controller.stats).padding(8)
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if controller.isKeyboardVisible {
+                SpecialKeysBar(controller: controller)
+            }
+        }
+        .navigationTitle(controller.host.name)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(.visible, for: .navigationBar)
+        .toolbar { toolbarContent }
+        .onAppear(perform: controller.connect)
+        .onDisappear(perform: controller.disconnect)
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { controller.resumeIfNeeded() }
+        }
+    }
+
+    /// Shifts the zoomed content so `viewportFocus` is centered, without showing empty space.
+    private func viewportOffset(in size: CGSize) -> CGSize {
+        let zoom = controller.zoom
+        guard zoom > 1 else { return .zero }
+        let ratio = controller.activeDisplay?.aspectRatio ?? 16.0 / 9.0
+        let content = AVMakeRect(aspectRatio: CGSize(width: ratio, height: 1), insideRect: CGRect(origin: .zero, size: size))
+        let focus = CGPoint(x: content.minX + controller.viewportFocus.x * content.width,
+                            y: content.minY + controller.viewportFocus.y * content.height)
+        // Clamp against the video itself, not the view: letterbox bars must not scroll in.
+        func offset(focus: CGFloat, contentMin: CGFloat, contentLength: CGFloat, viewLength: CGFloat) -> CGFloat {
+            let scaledLength = contentLength * zoom
+            guard scaledLength > viewLength else {
+                return viewLength / 2 - (contentMin + contentLength / 2) * zoom
+            }
+            let wanted = viewLength / 2 - focus * zoom
+            return min(max(wanted, viewLength - (contentMin + contentLength) * zoom), -contentMin * zoom)
+        }
+        return CGSize(width: offset(focus: focus.x, contentMin: content.minX, contentLength: content.width, viewLength: size.width),
+                      height: offset(focus: focus.y, contentMin: content.minY, contentLength: content.height, viewLength: size.height))
+    }
+
+    @ViewBuilder
+    private var statusOverlay: some View {
+        switch controller.status {
+        case .connected:
+            if controller.videoTrack == nil { ProgressView().tint(.white) }
+        case .connecting:
+            StatusCard(icon: "hourglass", text: "Verbinde …", showsProgress: true)
+        case .waitingForApproval:
+            StatusCard(icon: "lock.shield", text: "Bitte die Verbindung am Mac bestätigen.", showsProgress: true)
+        case let .reconnecting(attempt):
+            StatusCard(icon: "arrow.triangle.2.circlepath", text: "Verbindung unterbrochen – neuer Versuch (\(attempt)) …", showsProgress: true)
+        case let .ended(reason):
+            VStack(spacing: 16) {
+                StatusCard(icon: "xmark.circle", text: reason, showsProgress: false)
+                Button("Zurück") { dismiss() }.buttonStyle(.borderedProminent)
+            }
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var toolbarContent: some ToolbarContent {
+        // .principal and navigationTitle stay hidden next to a trailing group on iPadOS 26.
+        ToolbarItem(placement: .topBarLeading) {
+            Text(controller.host.name).font(.headline).lineLimit(1).fixedSize()
+        }
+        ToolbarItemGroup(placement: .topBarTrailing) {
+            if controller.zoom > 1 {
+                Button(action: controller.resetZoom) {
+                    Image(systemName: "arrow.down.right.and.arrow.up.left")
+                }
+            }
+            Button {
+                controller.setStatsVisible(!controller.showsStats)
+            } label: {
+                Image(systemName: controller.showsStats ? "gauge.with.dots.needle.67percent" : "gauge.with.dots.needle.33percent")
+            }
+            if controller.displays.count > 1 {
+                Menu {
+                    ForEach(controller.displays) { display in
+                        Button {
+                            controller.selectDisplay(display.id)
+                        } label: {
+                            if display.id == controller.activeDisplayID {
+                                Label(display.name, systemImage: "checkmark")
+                            } else {
+                                Text(display.name)
+                            }
+                        }
+                    }
+                } label: {
+                    Image(systemName: "display.2")
+                }
+            }
+            Picker("Eingabe", selection: $controller.mode) {
+                ForEach(InputMode.allCases) { mode in
+                    Label(mode.title, systemImage: mode.icon).tag(mode)
+                }
+            }
+            .pickerStyle(.menu)
+            Button {
+                controller.isKeyboardVisible.toggle()
+            } label: {
+                Image(systemName: controller.isKeyboardVisible ? "keyboard.chevron.compact.down" : "keyboard")
+            }
+        }
+    }
+}
+
+private struct StatusCard: View {
+    let icon: String
+    let text: String
+    let showsProgress: Bool
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Image(systemName: icon).font(.largeTitle)
+            Text(text).multilineTextAlignment(.center)
+            if showsProgress { ProgressView() }
+        }
+        .padding(24)
+        .frame(maxWidth: 320)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+    }
+}
+
+private struct StatsOverlay: View {
+    let stats: ConnectionStats
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("RTT  \(format(stats.roundTripMs, "%.0f ms"))")
+            Text("FPS  \(format(stats.framesPerSecond, "%.0f"))")
+            Text("Rate \(format(stats.bitrateKbps.map { $0 / 1000 }, "%.1f Mbit/s"))")
+            Text("Weg  \(routeName)")
+        }
+        .font(.caption.monospaced())
+        .foregroundStyle(.white)
+        .padding(8)
+        .background(.black.opacity(0.6), in: RoundedRectangle(cornerRadius: 8))
+        .allowsHitTesting(false)
+    }
+
+    private var routeName: String {
+        switch stats.route {
+        case "host": return "LAN direkt"
+        case "srflx", "prflx": return "Internet P2P"
+        case "relay": return "Relay (TURN)"
+        default: return "–"
+        }
+    }
+
+    private func format(_ value: Double?, _ pattern: String) -> String {
+        value.map { String(format: pattern, $0) } ?? "–"
+    }
+}
+
+/// Keys the iOS software keyboard lacks. Modifiers are sticky for the next key.
+private struct SpecialKeysBar: View {
+    @ObservedObject var controller: SessionController
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                key("esc") { controller.sendKey(MacKeyCode.escape) }
+                key("⇥") { controller.sendKey(MacKeyCode.tab) }
+                modifier("⌃", .control)
+                modifier("⌥", .option)
+                modifier("⇧", .shift)
+                modifier("⌘", .command)
+                key("←") { controller.sendKey(MacKeyCode.leftArrow) }
+                key("↑") { controller.sendKey(MacKeyCode.upArrow) }
+                key("↓") { controller.sendKey(MacKeyCode.downArrow) }
+                key("→") { controller.sendKey(MacKeyCode.rightArrow) }
+                key("⌦") { controller.sendKey(MacKeyCode.forwardDelete) }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+        }
+        .background(.bar)
+    }
+
+    private func key(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(title, action: action)
+            .buttonStyle(.bordered)
+            .font(.body.monospaced())
+    }
+
+    private func modifier(_ title: String, _ modifier: KeyModifiers) -> some View {
+        let active = controller.stickyModifiers.contains(modifier)
+        return Button(title) { controller.toggleSticky(modifier) }
+            .buttonStyle(.bordered)
+            .tint(active ? .accentColor : .secondary)
+            .font(.body.monospaced())
+    }
+}
+
+struct RemoteVideoView: UIViewRepresentable {
+    let track: RTCVideoTrack?
+
+    func makeUIView(context: Context) -> RTCMTLVideoView {
+        let view = RTCMTLVideoView()
+        view.videoContentMode = .scaleAspectFit
+        view.backgroundColor = .black
+        view.isUserInteractionEnabled = false
+        return view
+    }
+
+    func updateUIView(_ view: RTCMTLVideoView, context: Context) {
+        guard context.coordinator.track !== track else { return }
+        context.coordinator.track?.remove(view)
+        track?.add(view)
+        context.coordinator.track = track
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    final class Coordinator {
+        var track: RTCVideoTrack?
+    }
+}

@@ -1,0 +1,32 @@
+# Ziele
+
+## Vision
+Einen Mac vom iPad oder iPhone aus steuern – wie TeamViewer, aber Apple-nativ, schnell und sicher. Funktioniert überall: im WLAN, über Mobilfunk, in fremden Netzen und auch dann, wenn der Mac in einem VPN hängt.
+
+## Produktziele
+1. **Steuerung**: flüssiges Live-Bild (≥ 30 fps, scharfer Text), Maus per Touch (Trackpad- und Direkt-Modus), Tastatur (Soft- und Hardware), Scrollen, Drag.
+2. **Mehrere Monitore**: Umschalten zwischen allen Displays des Macs.
+3. **Zwischenablage & Dateien**: Text/Bilder synchronisieren, Dateien in beide Richtungen.
+4. **Überall erreichbar**: P2P via WebRTC/ICE, Fallback über TURN (TLS 443) für VPN/Firmennetze.
+5. **Kein eigener Server**: Signaling über CloudKit, STUN öffentlich, TURN als gemieteter Dienst.
+6. **Sicher**: Ende-zu-Ende-verschlüsselt (DTLS-SRTP), jede Verbindung am Mac freigegeben bzw. nur eigene Apple-ID.
+7. **Vertrieb**: iOS-App im App Store, Mac-Host per Developer ID + Notarisierung (nicht Mac App Store, siehe DECISIONS).
+
+## Qualitätsziele
+- Eingabe-Latenz im LAN < 50 ms, über Internet < 150 ms.
+- Verbindungsaufbau < 5 s.
+- Keine Abstürze beim Trennen/Wiederverbinden.
+
+## Nicht-Ziele (vorerst)
+- Steuerung des Login-/Sperrbildschirms (braucht privilegierten Helper).
+- Windows/Android.
+- Audio-Streaming.
+
+## Meilensteine
+| # | Meilenstein | Status |
+|---|---|---|
+| M1 | Gerüst + LAN-Prototyp (Bonjour, Bild, Maus/Tastatur) | in Arbeit |
+| M2 | Internet: CloudKit-Signaling, STUN, Geräteliste | offen |
+| M3 | Barrieren: TURN-Fallback, VPN/Mobilfunk-Tests | offen |
+| M4 | Mehrere Monitore (fertig), Clipboard, Dateien | offen |
+| M5 | Produktreife: Onboarding, Reconnect, Notarisierung, TestFlight | offen |
