@@ -16,7 +16,9 @@
 - [ ] Test mit echtem iPhone über Mobilfunk (WLAN aus) → Overlay zeigt „Internet P2P“
 
 ## Blocker
-- Der Test-Simulator **iPad Pro 13-inch (M5)** (`459F99B2…`) ist nicht bei iCloud angemeldet (Account-Status 3 = `noAccount`; Einstellungen zeigen „Melde dich an“). Nutzer muss sich dort mit derselben Apple-ID wie am Mac anmelden. Die laufende App merkt das von selbst.
+- Simulator und Mac waren mit **verschiedenen Apple-IDs** bei iCloud (CloudKit-User `_12ca…` vs `_34a2…`). Private DB → beide brauchen dieselbe Apple-ID. Nutzer stellt den Simulator auf die Mac-ID um. Prüfen: Log-Zeile „iCloud user: …“ muss auf beiden Seiten gleich sein.
+- Client-Abruf scheitert mit `Permission Failure (2007) – Invalid bundle ID for container`. App-ID des Clients war nie mit dem Container verknüpft (Simulator-Builds legen kein Profil an) → per Geräte-Build (`-destination 'generic/platform=iOS'`) nachgeholt; Profil enthält den Container jetzt. Wartet auf Verteilung bei Apple.
+- Developer-Team (felix@baumannheim.de) muss NICHT der iCloud-Account sein – egal für CloudKit.
 
 ## Hinweise
 - Signierte Builds: `xcodebuild … -allowProvisioningUpdates build`.

@@ -134,6 +134,10 @@ public final class CloudKitMailbox {
                 update(.unavailable(account == .noAccount ? "Kein iCloud-Account angemeldet." : "iCloud gerade nicht verfügbar."))
                 return retrySetUpLater()
             }
+            // Same value on two devices = same Apple ID, i.e. same private database.
+            if let user = try? await container.userRecordID() {
+                Log.signaling.info("iCloud user: \(user.recordName, privacy: .public)")
+            }
             _ = try await database.modifyRecordZones(saving: [CKRecordZone(zoneID: zoneID)], deleting: [])
             let subscription = CKDatabaseSubscription(subscriptionID: "macremote-changes")
             let info = CKSubscription.NotificationInfo()
@@ -234,7 +238,7 @@ public final class CloudKitMailbox {
             Task { await setUp() }
             return
         } catch {
-            Log.signaling.error("CloudKit fetch failed: \(error.localizedDescription, privacy: .public)")
+            Log.signaling.error("CloudKit fetch failed: \(String(describing: error), privacy: .public)")
         }
 
         if devicesChanged { onDevicesChange?(Array(devices.values)) }
