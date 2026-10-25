@@ -2,6 +2,11 @@
 
 Neueste Einträge oben.
 
+## 2026-10-25 – M2: erste Verbindung über iCloud
+- Ursachen der Verzögerung: (1) Client-App-ID war nie mit dem Container verknüpft (Simulator-Builds legen kein Profil an) → Geräte-Build nachgeholt, danach ~5 min Verteilung bei Apple; (2) Simulator und Mac hatten verschiedene Apple-IDs (CloudKit-User `_12ca…` vs `_34a2…`).
+- Nach Umstellung des Simulators auf die Mac-ID: Mac in der Liste mit iCloud-Symbol, „Über iCloud verbinden“ → hello nach ~2 s, Bild nach ~7 s.
+- Erkenntnis: „gleiche Apple-ID auf beiden Geräten“ ist für Betrieb ungeeignet (Firmen-Mac + privates iPad, Fremdhilfe) → Umbau auf Kopplung per Code (D13).
+
 ## 2026-10-25 – M2: signierter Build, Host in iCloud online
 - Nach PLA-Zustimmung: Mac musste als Entwicklungsgerät registriert werden (`-allowProvisioningDeviceRegistration`), dann Build mit iCloud-/Push-Entitlements ok (Host und Client).
 - Host: „Couldn't get container configuration“ direkt nach Container-Erstellung → automatische Wiederholung eingebaut, nach ~1 min `ready`.

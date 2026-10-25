@@ -12,7 +12,7 @@
 - [x] Signierter Build mit Provisioning-Profil (Mac als Gerät registriert: `-allowProvisioningDeviceRegistration`)
 - [x] Host meldet sich in iCloud an – nach ~1 min, weil der neue Container erst verteilt werden musste (automatische Wiederholung alle 30 s)
 - [x] Client reagiert auf iCloud-Anmeldung/-Abmeldung (`CKAccountChanged`) und prüft ohne Account alle 30 s neu
-- [ ] Test im Simulator: Mac erscheint mit iCloud-Symbol, „Über iCloud verbinden“ → Bild
+- [x] Test im Simulator: Mac mit WLAN- + iCloud-Symbol in der Liste, „Über iCloud verbinden“ → Bild. hello nach ~2 s am Mac, verbunden nach ~7 s (15:08, zalaris-Apple-ID auf beiden Seiten)
 - [ ] Test mit echtem iPhone über Mobilfunk (WLAN aus) → Overlay zeigt „Internet P2P“
 
 ## Blocker
