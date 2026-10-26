@@ -8,6 +8,7 @@ struct SessionView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @State private var picksFiles = false
+    @State private var showsHelp = false
 
     init(target: SessionTarget, relay: RelayMailbox) {
         _controller = StateObject(wrappedValue: SessionController(target: target, relay: relay))
@@ -31,6 +32,13 @@ struct SessionView: View {
             }
             .clipped()
             statusOverlay
+        }
+        .sheet(isPresented: $showsHelp) { GestureHelpView() }
+        .onChange(of: controller.status) { _, status in
+            // First successful session: explain the gestures once.
+            if status == .connected, !UserDefaults.standard.bool(forKey: GestureHelpView.seenKey) {
+                showsHelp = true
+            }
         }
         .fileImporter(isPresented: $picksFiles, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
             if case let .success(urls) = result { controller.sendFiles(urls) }
@@ -181,11 +189,12 @@ struct SessionView: View {
                     Image(systemName: "display.2")
                 }
             }
+            Button { showsHelp = true } label: { Image(systemName: "questionmark.circle") }
             Button { picksFiles = true } label: { Image(systemName: "doc.badge.arrow.up") }
                 .disabled(controller.status != .connected)
             // PasteButton reads the clipboard without iOS asking for permission each time.
-            PasteButton(payloadType: String.self) { strings in
-                controller.sendClipboard(strings.joined(separator: "\n"))
+            PasteButton(supportedContentTypes: [.image, .plainText]) { providers in
+                controller.sendClipboard(providers)
             }
             .labelStyle(.iconOnly)
             .disabled(controller.status != .connected)

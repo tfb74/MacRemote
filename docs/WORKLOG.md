@@ -2,6 +2,13 @@
 
 Neueste Einträge oben.
 
+## 2026-10-26 – Zoom-Folgen verifiziert, Gesten-Hilfe, Bilder in der Zwischenablage
+- Direkt-Modus + Zoom: Finger an den rechten Rand → Ansicht läuft mit (Screenshot). Native Auflösung sichtbar schärfer.
+- iPad: Gesten-Hilfe beim ersten verbundenen Mal und über „?“ (verifiziert).
+- Zwischenablage-Bilder über den Dateikanal (`purpose: clipboard`, eigener Callback statt Speichern; Kit-Test erweitert). Einfügen-Knopf nimmt Text oder Bild.
+- **Wichtig für Tests:** Der Simulator gleicht seine Zwischenablage selbst mit der des Macs ab. Clipboard-Tests sind nur über die neuen Logzeilen („Clipboard: … to/from …“) beweiskräftig. Mit Logs belegt: Text und Bild in beide Richtungen.
+- Nutzer-Zwischenablage gesichert und wiederhergestellt.
+
 ## 2026-10-26 – Zoom-Folgen, native Auflösung, Mac-Onboarding
 - Direkt-Modus beim Zoomen: Ansicht folgt, wenn der Finger in die äußeren 15 % des sichtbaren Bereichs kommt (keine Drei-Finger-Geste – iPadOS nutzt die für Rückgängig). Nicht im Simulator geprüft (Simulator war mit Apple-Account-Anmeldung des Nutzers belegt).
 - Stream-Grenze 2560 → 3840 px, Bitrate max. 12 → 20 Mbit/s. Retina-MacBooks und der Ultrawide (3440×1440) laufen jetzt nativ – verifiziert im Log: „Capturing display 2 at 3440x1440“. `sourceRect`-Zuschnitt bringt erst bei 5K/6K etwas, zurückgestellt.

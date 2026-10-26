@@ -112,7 +112,7 @@ final class HostController: ObservableObject {
         panel.message = "Diese Dateien an \(clientName) senden"
         panel.prompt = "Senden"
         guard panel.runModal() == .OK else { return }
-        panel.urls.forEach(session.files.send(fileAt:))
+        for url in panel.urls { session.files.send(fileAt: url) }
     }
 
     private func setUpFileTransfers(_ session: PeerSession) {
@@ -131,6 +131,10 @@ final class HostController: ObservableObject {
             }
         }
         session.files.onFailed = { [weak self] message in self?.transferStatus = message }
+        session.files.onClipboardFile = { [weak self] url in
+            if let png = try? Data(contentsOf: url) { self?.clipboard.applyImage(png) }
+            try? FileManager.default.removeItem(at: url.deletingLastPathComponent())
+        }
     }
 
     // MARK: Authenticator (D13)
@@ -448,6 +452,12 @@ extension HostController: PeerSessionDelegate {
             sendDisplays()
             if let captureNotice { session.send(.notice(captureNotice)) }
             clipboard.onLocalCopy = { [weak session] text in session?.send(.clipboard(text)) }
+            clipboard.onLocalImage = { [weak session] png in
+                let url = FileManager.default.temporaryDirectory
+                    .appendingPathComponent(UUID().uuidString).appendingPathExtension("png")
+                guard (try? png.write(to: url)) != nil else { return }
+                session?.files.send(fileAt: url, purpose: FileTransferManager.clipboardPurpose)
+            }
             clipboard.start()
             startCursorWatch()
         case .disconnected, .failed:

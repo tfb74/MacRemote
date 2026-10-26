@@ -225,6 +225,37 @@ final class SessionController: ObservableObject {
             self?.transfer = nil
             self?.notice = message
         }
+        session.files.onClipboardFile = { [weak self] url in
+            if let image = UIImage(contentsOfFile: url.path) {
+                Log.session.info("Clipboard: image from Mac")
+                UIPasteboard.general.image = image
+                self?.info = "Bild aus der Mac-Zwischenablage übernommen"
+            }
+            try? FileManager.default.removeItem(at: url.deletingLastPathComponent())
+        }
+    }
+
+    /// From the paste button: images go over the file channel, text over the control channel.
+    func sendClipboard(_ providers: [NSItemProvider]) {
+        guard let provider = providers.first else { return }
+        if provider.canLoadObject(ofClass: UIImage.self) {
+            provider.loadObject(ofClass: UIImage.self) { object, _ in
+                guard let png = (object as? UIImage)?.pngData() else { return }
+                DispatchQueue.main.async { self.sendClipboardImage(png) }
+            }
+        } else if provider.canLoadObject(ofClass: String.self) {
+            _ = provider.loadObject(ofClass: String.self) { text, _ in
+                guard let text else { return }
+                DispatchQueue.main.async { self.sendClipboard(text) }
+            }
+        }
+    }
+
+    private func sendClipboardImage(_ png: Data) {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString).appendingPathExtension("png")
+        guard (try? png.write(to: url)) != nil else { return }
+        session?.files.send(fileAt: url, purpose: FileTransferManager.clipboardPurpose)
     }
 
     func sendClipboard(_ text: String) {
@@ -233,6 +264,7 @@ final class SessionController: ObservableObject {
             notice = "Text zu lang für die Zwischenablage (max. 100.000 Zeichen)."
             return
         }
+        Log.session.info("Clipboard: text to Mac (\(text.count) chars)")
         session?.send(.clipboard(text))
     }
 
@@ -440,6 +472,7 @@ extension SessionController: PeerSessionDelegate {
             info = text
         case let .clipboard(text):
             // Copied on the Mac → available for pasting on the iPad.
+            Log.session.info("Clipboard: text from Mac (\(text.count) chars)")
             UIPasteboard.general.string = text
         case let .cursorPosition(x, y):
             cursor = CGPoint(x: x, y: y)

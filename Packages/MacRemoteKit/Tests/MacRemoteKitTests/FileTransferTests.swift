@@ -87,6 +87,18 @@ final class FileTransferTests: XCTestCase {
         XCTAssertEqual(hostGot?.1, "klein.txt")
         XCTAssertEqual(try Data(contentsOf: XCTUnwrap(hostGot?.0)), small)
 
+        // Clipboard content is routed to its own callback instead of being saved.
+        let clipboard = expectation(description: "clipboard file")
+        let pngURL = dir.appendingPathComponent("Zwischenablage.png")
+        try Data([0x89, 0x50, 0x4E, 0x47] + Array(repeating: 1, count: 70_000)).write(to: pngURL)
+        host.files.onReceived = { _, _ in XCTFail("clipboard image must not be saved as a file") }
+        host.files.onClipboardFile = { url in
+            XCTAssertEqual(try? Data(contentsOf: url), try? Data(contentsOf: pngURL))
+            clipboard.fulfill()
+        }
+        client.files.send(fileAt: pngURL, purpose: FileTransferManager.clipboardPurpose)
+        wait(for: [clipboard], timeout: 10)
+
         host.close()
         client.close()
     }

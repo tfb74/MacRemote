@@ -17,10 +17,9 @@ Reihenfolge = Priorität. Oberster Punkt wird nach Abschluss von CURRENT_TASK do
 10. ICE-Policy: TURN über TCP/TLS 443 als Fallback; Tests: Mobilfunk, Hotspot, Full-Tunnel-VPN.
 
 ## M4 – Features
-11. Clipboard-Sync für Bilder (Text ist fertig) – Bilder > 256 KiB brauchen den Datei-Kanal aus 12.
 12. Dateiübertragung: Abbrechen-Knopf, mehrere parallele Anzeigen, Ordner (heute nur einzelne Dateien nacheinander).
 
 ## M5 – Produktreife
-13. iOS-Onboarding (erste Schritte, Erklärung der Gesten); Mac-Einstellungsfenster bündeln.
+13. Mac-Einstellungsfenster bündeln (heute alles im Menü).
 14. Developer-ID-Signatur + Notarisierung (Mac), TestFlight (iOS).
 15. Pairing fremder Macs (Public DB + Einmal-PIN), Monetarisierung.

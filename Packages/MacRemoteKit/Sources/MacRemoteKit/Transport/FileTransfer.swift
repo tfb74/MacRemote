@@ -17,7 +17,8 @@ public struct FileTransferProgress: Identifiable, Equatable, Sendable {
 
 /// Control frames (text) on the "files" channel; chunks are binary frames: 16-byte ID + data.
 enum FileControl: Codable, Equatable {
-    case offer(id: UUID, name: String, size: Int64)
+    /// `purpose` "clipboard": put the content on the receiver's clipboard instead of saving it.
+    case offer(id: UUID, name: String, size: Int64, purpose: String?)
     case complete(id: UUID, sha256: String)
     case cancel(id: UUID)
 }
@@ -33,25 +34,31 @@ public final class FileTransferManager: NSObject {
     /// A completed, checksum-verified file in `receiveDirectory`, plus its original name.
     public var onReceived: ((URL, String) -> Void)?
     public var onFailed: ((String) -> Void)?
+    /// A verified file that was sent for the clipboard (`send(fileAt:purpose: .clipboard)`).
+    public var onClipboardFile: ((URL) -> Void)?
+
+    public static let clipboardPurpose = "clipboard"
     public var receiveDirectory = FileManager.default.temporaryDirectory.appendingPathComponent("MacRemoteIncoming")
 
     private let queue = DispatchQueue(label: "macremote.files")
     private var channel: RTCDataChannel?
-    private var pending: [URL] = []
+    private var pending: [(url: URL, purpose: String?)] = []
     private var current: Outgoing?
     private var incoming: [UUID: Incoming] = [:]
 
     private final class Outgoing {
         let id = UUID()
         let url: URL
+        let purpose: String?
         let handle: FileHandle
         let size: Int64
         var sent: Int64 = 0
         var hasher = SHA256()
         var lastReport: Int64 = 0
 
-        init(url: URL) throws {
+        init(url: URL, purpose: String?) throws {
             self.url = url
+            self.purpose = purpose
             handle = try FileHandle(forReadingFrom: url)
             size = Int64((try FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.int64Value ?? 0)
         }
@@ -59,6 +66,7 @@ public final class FileTransferManager: NSObject {
 
     private final class Incoming {
         let name: String
+        let purpose: String?
         let size: Int64
         let url: URL
         let handle: FileHandle
@@ -66,8 +74,9 @@ public final class FileTransferManager: NSObject {
         var hasher = SHA256()
         var lastReport: Int64 = 0
 
-        init(name: String, size: Int64, url: URL, handle: FileHandle) {
+        init(name: String, purpose: String?, size: Int64, url: URL, handle: FileHandle) {
             self.name = name
+            self.purpose = purpose
             self.size = size
             self.url = url
             self.handle = handle
@@ -82,9 +91,9 @@ public final class FileTransferManager: NSObject {
         }
     }
 
-    public func send(fileAt url: URL) {
+    public func send(fileAt url: URL, purpose: String? = nil) {
         queue.async {
-            self.pending.append(url)
+            self.pending.append((url, purpose))
             self.pump()
         }
     }
@@ -110,7 +119,8 @@ public final class FileTransferManager: NSObject {
         while true {
             if current == nil {
                 guard !pending.isEmpty else { return }
-                start(pending.removeFirst())
+                let next = pending.removeFirst()
+                start(next.url, purpose: next.purpose)
                 continue
             }
             guard let job = current else { return }
@@ -136,11 +146,11 @@ public final class FileTransferManager: NSObject {
         }
     }
 
-    private func start(_ url: URL) {
+    private func start(_ url: URL, purpose: String?) {
         do {
-            let job = try Outgoing(url: url)
+            let job = try Outgoing(url: url, purpose: purpose)
             current = job
-            sendControl(.offer(id: job.id, name: url.lastPathComponent, size: job.size))
+            sendControl(.offer(id: job.id, name: url.lastPathComponent, size: job.size, purpose: purpose))
             Log.session.info("Sending file \(url.lastPathComponent, privacy: .public) (\(job.size) bytes)")
         } catch {
             notifyFailure("\(url.lastPathComponent) konnte nicht geöffnet werden.")
@@ -179,7 +189,7 @@ public final class FileTransferManager: NSObject {
 
     private func receiveControl(_ control: FileControl) {
         switch control {
-        case let .offer(id, name, size):
+        case let .offer(id, name, size, purpose):
             // Never trust the sender's name as a path.
             let safeName = (name as NSString).lastPathComponent.replacingOccurrences(of: ":", with: "_")
             let folder = receiveDirectory.appendingPathComponent(id.uuidString)
@@ -187,7 +197,8 @@ public final class FileTransferManager: NSObject {
             do {
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                 FileManager.default.createFile(atPath: url.path, contents: nil)
-                incoming[id] = Incoming(name: safeName, size: size, url: url, handle: try FileHandle(forWritingTo: url))
+                incoming[id] = Incoming(name: safeName, purpose: purpose, size: size, url: url,
+                                        handle: try FileHandle(forWritingTo: url))
             } catch {
                 notifyFailure("\(safeName) konnte nicht gespeichert werden.")
             }
@@ -199,7 +210,11 @@ public final class FileTransferManager: NSObject {
                 report(id, name: transfer.name, size: transfer.size, done: transfer.size, last: &last, direction: .incoming)
                 Log.session.info("Received file \(transfer.name, privacy: .public) (\(transfer.size) bytes), checksum ok")
                 let url = transfer.url
-                DispatchQueue.main.async { self.onReceived?(url, transfer.name) }
+                if transfer.purpose == Self.clipboardPurpose {
+                    DispatchQueue.main.async { self.onClipboardFile?(url) }
+                } else {
+                    DispatchQueue.main.async { self.onReceived?(url, transfer.name) }
+                }
             } else {
                 try? FileManager.default.removeItem(at: transfer.url)
                 notifyFailure("\(transfer.name) kam beschädigt an.")
