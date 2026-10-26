@@ -6,8 +6,9 @@ import WebRTC
 
 /// Captures one display with ScreenCaptureKit and feeds the frames into a WebRTC video source.
 final class ScreenCapturer: NSObject {
-    /// Longest edge of the stream in pixels; keeps 5K/6K displays within encoder limits.
-    var maxDimension = 2560
+    /// Longest edge of the stream in pixels. Retina MacBooks (≤ 3456 px) stream natively, so
+    /// zooming in shows real detail; 5K/6K displays are scaled to stay within encoder limits.
+    var maxDimension = 3840
     var framesPerSecond: Int32 = 30
 
     private let source: RTCVideoSource

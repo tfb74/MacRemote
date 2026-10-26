@@ -245,9 +245,28 @@ final class SessionController: ObservableObject {
     func moveCursor(to point: CGPoint) {
         cursor = CGPoint(x: min(max(point.x, 0), 1), y: min(max(point.y, 0), 1))
         session?.send(.pointerMove(x: cursor.x, y: cursor.y))
-        // In trackpad mode the zoomed view follows the cursor. In direct mode it must
-        // stay put, otherwise the content would slide away under the finger.
-        if mode == .trackpad, zoom > 1 { viewportFocus = cursor }
+        // In trackpad mode the zoomed view follows the cursor. In direct mode it only
+        // scrolls when the finger reaches the edge, otherwise the content would slide
+        // away under the finger.
+        guard zoom > 1 else { return }
+        if mode == .trackpad {
+            viewportFocus = cursor
+        } else {
+            followEdge()
+        }
+    }
+
+    /// Direct mode: keep the cursor out of the outer 15 % of the visible area.
+    private func followEdge() {
+        let half = 0.5 / zoom
+        let margin = half * 0.3
+        func follow(_ focus: CGFloat, _ position: CGFloat) -> CGFloat {
+            var focus = focus
+            if position > focus + half - margin { focus = position - half + margin }
+            if position < focus - half + margin { focus = position + half - margin }
+            return min(max(focus, half), 1 - half)
+        }
+        viewportFocus = CGPoint(x: follow(viewportFocus.x, cursor.x), y: follow(viewportFocus.y, cursor.y))
     }
 
     // MARK: Zoom

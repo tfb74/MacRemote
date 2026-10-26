@@ -2,6 +2,12 @@
 
 Neueste Einträge oben.
 
+## 2026-10-26 – Zoom-Folgen, native Auflösung, Mac-Onboarding
+- Direkt-Modus beim Zoomen: Ansicht folgt, wenn der Finger in die äußeren 15 % des sichtbaren Bereichs kommt (keine Drei-Finger-Geste – iPadOS nutzt die für Rückgängig). Nicht im Simulator geprüft (Simulator war mit Apple-Account-Anmeldung des Nutzers belegt).
+- Stream-Grenze 2560 → 3840 px, Bitrate max. 12 → 20 Mbit/s. Retina-MacBooks und der Ultrawide (3440×1440) laufen jetzt nativ – verifiziert im Log: „Capturing display 2 at 3440x1440“. `sourceRect`-Zuschnitt bringt erst bei 5K/6K etwas, zurückgestellt.
+- Mac: Willkommensfenster beim ersten Start oder bei fehlenden Rechten (Rechte mit Live-Status, Verbindungswege, MacRemote-ID, Authenticator, Autostart); wieder aufrufbar über „Einführung …“. Autostart per `SMAppService.mainApp` (nicht selbst umgeschaltet). Verifiziert: Fenster „Willkommen bei MacRemote“ erscheint.
+- `HostController.shared` für MenuBar-Szene und AppKit-Fenster.
+
 ## 2026-10-25 – Dateiübertragung (D15)
 - Kit: `FileTransferManager` auf eigenem Kanal „files“, 64-KB-Stücke, Gegendruck, SHA-256-Prüfung.
 - Integrationstest mit zwei echten WebRTC-Sitzungen im Testprozess: 3 MB Mac→iPad + 300 KB iPad→Mac, Bytes identisch; Verbindung 0,57 s, Übertragung 1,1 s. (Löst am Mac einen Firewall-Dialog für „xctest“ aus – „Nicht erlauben“ reicht.)

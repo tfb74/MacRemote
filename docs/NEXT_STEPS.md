@@ -3,8 +3,7 @@
 Reihenfolge = Priorität. Oberster Punkt wird nach Abschluss von CURRENT_TASK dorthin verschoben.
 
 ## M1 – Abrundung
-3. Direkt-Modus bei Zoom: Ansicht verschieben (z. B. Drei-Finger-Wischen oder Rand-Folgen).
-3a. Schärfe beim Zoomen: Stream ist auf 2560 px begrenzt – bei Zoom > 1 ggf. nur den sichtbaren Ausschnitt in voller Auflösung streamen (`SCStreamConfiguration.sourceRect`).
+3a. Schärfe bei 5K/6K-Displays: bei Zoom nur den sichtbaren Ausschnitt streamen (`sourceRect`) – erst sinnvoll, wenn der Stream unter der nativen Auflösung liegt.
 3c. Kontrollierter Test von Tastatur/Rechtsklick/Drag/Scrollen, z. B. gegen ein eigenes Test-Fenster auf dem Mac.
 
 
@@ -22,6 +21,6 @@ Reihenfolge = Priorität. Oberster Punkt wird nach Abschluss von CURRENT_TASK do
 12. Dateiübertragung: Abbrechen-Knopf, mehrere parallele Anzeigen, Ordner (heute nur einzelne Dateien nacheinander).
 
 ## M5 – Produktreife
-13. Onboarding für Rechte, Autostart (SMAppService), Einstellungen.
+13. iOS-Onboarding (erste Schritte, Erklärung der Gesten); Mac-Einstellungsfenster bündeln.
 14. Developer-ID-Signatur + Notarisierung (Mac), TestFlight (iOS).
 15. Pairing fremder Macs (Public DB + Einmal-PIN), Monetarisierung.

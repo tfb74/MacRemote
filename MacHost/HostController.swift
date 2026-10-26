@@ -2,10 +2,14 @@ import AppKit
 import ApplicationServices
 import Foundation
 import MacRemoteKit
+import ServiceManagement
 import WebRTC
 
 @MainActor
 final class HostController: ObservableObject {
+    /// One instance for the menu bar scene and the AppKit welcome window.
+    static let shared = HostController()
+
     enum Status: Equatable {
         case starting
         case waiting
@@ -75,6 +79,23 @@ final class HostController: ObservableObject {
         AppDelegate.onTerminate = { [weak self] in await self?.relay.goOffline() }
         pairedDevices = relay.peers
         relay.start()
+    }
+
+    // MARK: Launch at login
+
+    @Published private(set) var launchesAtLogin = SMAppService.mainApp.status == .enabled
+
+    func setLaunchesAtLogin(_ enabled: Bool) {
+        do {
+            if enabled {
+                try SMAppService.mainApp.register()
+            } else {
+                try SMAppService.mainApp.unregister()
+            }
+        } catch {
+            Log.session.error("Launch at login: \(error.localizedDescription, privacy: .public)")
+        }
+        launchesAtLogin = SMAppService.mainApp.status == .enabled
     }
 
     // MARK: Files

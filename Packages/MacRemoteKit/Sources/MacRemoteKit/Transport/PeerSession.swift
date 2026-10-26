@@ -104,7 +104,7 @@ public final class PeerSession: NSObject {
         if let sender = videoSender {
             let parameters = sender.parameters
             for encoding in parameters.encodings {
-                encoding.maxBitrateBps = NSNumber(value: 12_000_000)
+                encoding.maxBitrateBps = NSNumber(value: 20_000_000)
                 encoding.maxFramerate = NSNumber(value: 60)
             }
             // Sharp text matters more than smooth motion for remote desktop use.

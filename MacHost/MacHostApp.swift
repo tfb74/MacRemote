@@ -26,6 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.registerForRemoteNotifications()
+        MainActor.assumeIsolated { WelcomeWindow.showIfNeeded(controller: .shared) }
     }
 
     func application(_ application: NSApplication, didReceiveRemoteNotification userInfo: [String: Any]) {
@@ -40,7 +41,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 @main
 struct MacHostApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @StateObject private var controller = HostController()
+    @StateObject private var controller = HostController.shared
 
     var body: some Scene {
         MenuBarExtra {
@@ -81,6 +82,9 @@ struct HostMenuView: View {
                 openWindow(id: "authenticator")
             }
             Toggle("Code bei jeder Verbindung", isOn: $controller.requiresCodeEachSession)
+            Toggle("Beim Anmelden starten", isOn: Binding(
+                get: { controller.launchesAtLogin },
+                set: { controller.setLaunchesAtLogin($0) }))
             if !controller.pairedDevices.isEmpty {
                 Menu("Gekoppelte Geräte (\(controller.pairedDevices.count))") {
                     ForEach(controller.pairedDevices) { peer in
@@ -113,6 +117,7 @@ struct HostMenuView: View {
                 if controller.isConnected {
                     Button("Trennen", role: .destructive, action: controller.disconnect)
                 }
+                Button("Einführung …") { WelcomeWindow.show(controller: controller) }
                 Spacer()
                 Button("Beenden") { NSApp.terminate(nil) }
             }
