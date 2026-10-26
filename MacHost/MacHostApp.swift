@@ -51,6 +51,10 @@ struct MacHostApp: App {
         }
         .menuBarExtraStyle(.window)
 
+        Settings {
+            SettingsView(controller: controller)
+        }
+
         Window("Authenticator einrichten", id: "authenticator") {
             AuthenticatorSetupView(controller: controller)
         }
@@ -60,7 +64,6 @@ struct MacHostApp: App {
 
 struct HostMenuView: View {
     @ObservedObject var controller: HostController
-    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -69,43 +72,24 @@ struct HostMenuView: View {
             Label(controller.cloudStatusText, systemImage: "icloud")
                 .font(.caption)
                 .foregroundStyle(.secondary)
-
-            Divider()
-
             HStack {
-                Text("MacRemote-ID")
+                Text("MacRemote-ID").foregroundStyle(.secondary)
                 Spacer()
                 Text(controller.macID).font(.body.monospaced()).textSelection(.enabled)
             }
-            Button("Authenticator einrichten …") {
-                NSApp.activate(ignoringOtherApps: true)
-                openWindow(id: "authenticator")
-            }
-            Toggle("Code bei jeder Verbindung", isOn: $controller.requiresCodeEachSession)
-            Toggle("Beim Anmelden starten", isOn: Binding(
-                get: { controller.launchesAtLogin },
-                set: { controller.setLaunchesAtLogin($0) }))
-            if !controller.pairedDevices.isEmpty {
-                Menu("Gekoppelte Geräte (\(controller.pairedDevices.count))") {
-                    ForEach(controller.pairedDevices) { peer in
-                        Button("\(peer.name) entkoppeln") { controller.unpair(peer) }
-                    }
-                }
+
+            // Only what blocks remote control belongs here; the rest is in the settings.
+            if !controller.hasScreenPermission || !controller.hasAccessibilityPermission {
+                Divider()
+                PermissionRow(title: "Bildschirmaufnahme", granted: controller.hasScreenPermission,
+                              action: controller.requestScreenPermission)
+                PermissionRow(title: "Bedienungshilfen", granted: controller.hasAccessibilityPermission,
+                              action: controller.requestAccessibilityPermission)
             }
 
-            Divider()
-
-            PermissionRow(title: "Bildschirmaufnahme", granted: controller.hasScreenPermission,
-                          action: controller.requestScreenPermission)
-            PermissionRow(title: "Bedienungshilfen", granted: controller.hasAccessibilityPermission,
-                          action: controller.requestAccessibilityPermission)
-
-            if controller.hasTrustedDevices {
-                Button("Vertrauten Geräten nicht mehr vertrauen", action: controller.forgetTrustedDevices)
+            if controller.canSendFiles || controller.transferStatus != nil {
+                Divider()
             }
-
-            Divider()
-
             if controller.canSendFiles {
                 Button("Datei an iPad senden …", action: controller.chooseFilesToSend)
             }
@@ -113,11 +97,14 @@ struct HostMenuView: View {
                 Text(transfer).font(.caption).foregroundStyle(.secondary).lineLimit(2)
             }
 
+            Divider()
+
             HStack {
                 if controller.isConnected {
                     Button("Trennen", role: .destructive, action: controller.disconnect)
                 }
-                Button("Einführung …") { WelcomeWindow.show(controller: controller) }
+                SettingsLink { Text("Einstellungen …") }
+                    .simultaneousGesture(TapGesture().onEnded { NSApp.activate(ignoringOtherApps: true) })
                 Spacer()
                 Button("Beenden") { NSApp.terminate(nil) }
             }

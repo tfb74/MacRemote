@@ -102,6 +102,11 @@ final class HostController: ObservableObject {
 
     var canSendFiles: Bool { isConnected }
 
+    func revealDownloadFolder() {
+        try? FileManager.default.createDirectory(at: Self.downloadFolder, withIntermediateDirectories: true)
+        NSWorkspace.shared.activateFileViewerSelecting([Self.downloadFolder])
+    }
+
     /// Lets the person at the Mac – or the remote user via the menu bar – pick files for the iPad.
     func chooseFilesToSend() {
         guard let session else { return }

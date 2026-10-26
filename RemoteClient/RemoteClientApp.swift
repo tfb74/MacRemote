@@ -42,13 +42,6 @@ enum ConnectionRoute: Hashable {
         if case .cloud = self { return true }
         return false
     }
-
-    var title: String {
-        switch self {
-        case .lan: return "Lokal"
-        case .cloud: return "Über iCloud"
-        }
-    }
 }
 
 struct SessionTarget: Hashable {

@@ -25,8 +25,8 @@ Einen Mac vom iPad oder iPhone aus steuern – wie TeamViewer, aber Apple-nativ,
 ## Meilensteine
 | # | Meilenstein | Status |
 |---|---|---|
-| M1 | Gerüst + LAN-Prototyp (Bonjour, Bild, Maus/Tastatur) | in Arbeit |
-| M2 | Internet: CloudKit-Signaling, STUN, Geräteliste | offen |
-| M3 | Barrieren: TURN-Fallback, VPN/Mobilfunk-Tests | offen |
-| M4 | Mehrere Monitore (fertig), Clipboard, Dateien | offen |
-| M5 | Produktreife: Onboarding, Reconnect, Notarisierung, TestFlight | offen |
+| M1 | LAN: Bild, Maus/Tastatur, Zoom, Reconnect | fertig |
+| M2 | Internet ohne eigenen Server: Relay in der Public DB, Kopplung (Zahlenvergleich/Authenticator), Sitzungs-Token | fertig (Mobilfunk-Test mit echtem iPhone offen) |
+| M3 | Barrieren: TURN-Fallback für VPN/Firmennetze | offen – braucht Cloudflare-Account |
+| M4 | Mehrere Monitore, Zwischenablage (Text + Bild), Dateien | fertig |
+| M5 | Produktreife: Onboarding, Einstellungen, Notarisierung, TestFlight, CloudKit-Schema Production | Onboarding/Einstellungen fertig, Rest offen |

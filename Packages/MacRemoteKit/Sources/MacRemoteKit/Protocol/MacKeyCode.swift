@@ -23,9 +23,6 @@ public enum MacKeyCode {
     public static let downArrow: UInt16 = 125
     public static let upArrow: UInt16 = 126
 
-    /// Key codes of the modifier keys themselves.
-    public static let modifierKeys: Set<UInt16> = [54, 55, 56, 57, 58, 59, 60, 61, 62]
-
     /// USB HID usage (as reported by `UIKey.keyCode`) to macOS virtual key code.
     public static func fromHIDUsage(_ usage: Int) -> UInt16? {
         hidTable[usage]

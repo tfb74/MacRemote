@@ -12,6 +12,10 @@ final class ProtocolTests: XCTestCase {
             .scroll(dx: 0, dy: -12.5),
             .key(code: MacKeyCode.returnKey, isDown: true, modifiers: [.command, .shift]),
             .text("Grüße 👋"),
+            .cursorPosition(x: 0.1, y: 0.9),
+            .notice("Bildschirmaufnahme fehlgeschlagen"),
+            .info("„a.pdf“ liegt am Mac"),
+            .clipboard("Zeile 1\nZeile 2 – €"),
         ]
         for message in messages {
             let data = try MessageCoder.encode(message)
@@ -26,6 +30,12 @@ final class ProtocolTests: XCTestCase {
             .offer(sdp: "v=0"),
             .candidate(sdp: "candidate:1", sdpMLineIndex: 0, sdpMid: nil),
             .bye,
+            .hello(deviceName: "iPhone", deviceID: "X", code: nil),
+            .codeRequired,
+            .sessionToken("abc"),
+            .pairRequest(deviceName: "iPad", deviceID: "A", publicKey: Data([1, 2, 3])),
+            .pairInfo(deviceID: "M", name: "Mac", publicKey: Data([4]), macID: "ABCD2345"),
+            .pairConfirmed,
         ]
         for message in messages {
             let data = try MessageCoder.encode(message)

@@ -2,6 +2,12 @@
 
 Neueste Einträge oben.
 
+## 2026-10-26 – Einstellungsfenster, Aufräumen, Tests
+- Mac: Einstellungen (⌘, / „Einstellungen …“ im Menü) mit Allgemein (Autostart, Download-Ordner, Rechte, Einführung), Sicherheit (MacRemote-ID kopieren, Authenticator-QR, Code-Pflicht), Geräte (gekoppelte Geräte entkoppeln, WLAN-Vertrauen zurücksetzen). Menü zeigt nur noch Status, ID, fehlende Rechte, Dateien, Trennen. Öffnen des Fensters nicht selbst geklickt (Menüleiste am Mac des Nutzers).
+- Aufräumen: einzige zwei Warnungen behoben (fehlender `Combine`-Import), ungenutzter Code entfernt (`RelayMailbox.requiresCode`, `MacKeyCode.modifierKeys`, `ConnectionRoute.title`). Projekt baut warnungsfrei.
+- Doku: `ARCHITECTURE.md` neu (Ist-Stand statt ursprünglichem Plan), Meilensteine in `GOALS.md` aktualisiert.
+- Tests 11 → 17: alle Nachrichtentypen, `FileNames.moveUnique`, Datei-Angebot ohne `purpose`, Host-Record-Abbildung inkl. Offline.
+
 ## 2026-10-26 – Zoom-Folgen verifiziert, Gesten-Hilfe, Bilder in der Zwischenablage
 - Direkt-Modus + Zoom: Finger an den rechten Rand → Ansicht läuft mit (Screenshot). Native Auflösung sichtbar schärfer.
 - iPad: Gesten-Hilfe beim ersten verbundenen Mal und über „?“ (verifiziert).

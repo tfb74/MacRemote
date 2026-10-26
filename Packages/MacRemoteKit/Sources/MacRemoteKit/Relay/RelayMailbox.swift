@@ -66,7 +66,6 @@ public final class RelayMailbox {
     public private(set) lazy var macID: String = Self.storedMacID()
     /// Name shown to the other side (Mac name or iPad name).
     public var deviceName = "Gerät"
-    public var requiresCode = true
 
     private let identity = PeerStore.identityKey()
     private let container = CKContainer(identifier: RelayMailbox.containerIdentifier)

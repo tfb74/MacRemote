@@ -20,6 +20,6 @@ Reihenfolge = Priorität. Oberster Punkt wird nach Abschluss von CURRENT_TASK do
 12. Dateiübertragung: Abbrechen-Knopf, mehrere parallele Anzeigen, Ordner (heute nur einzelne Dateien nacheinander).
 
 ## M5 – Produktreife
-13. Mac-Einstellungsfenster bündeln (heute alles im Menü).
+13. (Einstellungsfenster fertig.) Sprache: UI-Texte in Localizable.strings auslagern (Englisch für App Store).
 14. Developer-ID-Signatur + Notarisierung (Mac), TestFlight (iOS).
 15. Pairing fremder Macs (Public DB + Einmal-PIN), Monetarisierung.
