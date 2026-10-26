@@ -59,5 +59,11 @@ Wunsch des Nutzers: so einfach wie „Gerät zeigt Zahl, anderes bestätigt“. 
 Zweiter, geordneter und zuverlässiger Kanal „files“ neben „control“, damit große Dateien nie Eingaben verzögern. Steuerframes als Text (offer/complete/cancel), Daten als Binärframes (16-Byte-ID + 64 KB). Gegendruck über `bufferedAmount` (Pause ab 4 MB, weiter bei `didChangeBufferedAmount`). SHA-256 Ende-zu-Ende geprüft. Dateinamen werden auf den letzten Pfadteil reduziert (kein Pfad-Trick). Ablage: Mac `~/Downloads/MacRemote`, iPad Dokumente „Vom Mac“ (in der Dateien-App sichtbar).
 *Gemessen*: 3,3 MB in 1,1 s über Loopback.
 
+### D16 – TURN über Cloudflare, Zugangsdaten vom Mac (2026-10-26)
+Für Netze ohne direkte Verbindung (Full-Tunnel-VPN, strenge Firmen-Firewalls) nutzt WebRTC Cloudflare Realtime TURN, inkl. TURNS auf TCP 443. Der langlebige API-Token liegt **nur im Schlüsselbund des Macs** (Einstellungen › Verbindung). Pro Sitzung holt der Mac kurzlebige Zugangsdaten (`POST rtc.live.cloudflare.com/v1/turn/keys/<id>/credentials/generate-ice-servers`, TTL 24 h) und schickt sie als `SignalMessage.iceConfig` vor dem Offer ans iPad (über verschlüsseltes Relay bzw. LAN). Port-53-Adressen werden verworfen. Ohne Konfiguration oder bei Fehler läuft die Sitzung wie bisher ohne TURN. Testschalter „Nur über Relay verbinden“ setzt `iceTransportPolicy = .relay` auf beiden Seiten.
+Kosten laut Cloudflare: 1.000 GB/Monat frei (geteilt mit SFU), danach 0,05 $/GB Egress; STUN kostenlos.
+*Später*: Für App-Store-Kunden ohne eigenen Cloudflare-Account muss ein kleiner Cloudflare Worker die Zugangsdaten ausgeben (Token dann dort statt am Mac).
+*Verworfen*: Token in der iOS-App (wäre auslesbar), eigener coturn-Server (Betrieb), öffentliche Gratis-TURN-Server (unzuverlässig, Vertrauen).
+
 ### D7 – Swift 5 Sprachmodus (2026-10-25)
 WebRTC-ObjC-API ist nicht `Sendable`-annotiert; Swift-6-Strict-Concurrency würde viel Rauschen erzeugen. Wechsel später möglich.

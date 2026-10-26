@@ -1,0 +1,76 @@
+import Foundation
+import WebRTC
+
+/// One ICE server as it travels in signaling (D16).
+public struct IceServerConfig: Codable, Equatable, Sendable {
+    public let urls: [String]
+    public let username: String?
+    public let credential: String?
+
+    public init(urls: [String], username: String? = nil, credential: String? = nil) {
+        self.urls = urls
+        self.username = username
+        self.credential = credential
+    }
+
+    var rtcServer: RTCIceServer {
+        RTCIceServer(urlStrings: urls, username: username, credential: credential)
+    }
+}
+
+/// Fetches short-lived TURN credentials from Cloudflare Realtime TURN. Runs on the Mac only:
+/// the API token is a long-term secret and must never reach the iPad (D16).
+public enum CloudflareTurn {
+    public enum TurnError: LocalizedError {
+        case missingCredentials
+        case http(Int, String)
+        case unexpectedResponse
+
+        public var errorDescription: String? {
+            switch self {
+            case .missingCredentials: return "Key-ID oder API-Token fehlt."
+            case let .http(code, body): return "Cloudflare antwortet mit \(code): \(body.prefix(200))"
+            case .unexpectedResponse: return "Unerwartete Antwort von Cloudflare."
+            }
+        }
+    }
+
+    /// Longer than any session; the credentials die with it anyway.
+    public static let ttl = 24 * 60 * 60
+
+    public static func fetch(keyID: String, apiToken: String, session: URLSession = .shared) async throws -> [IceServerConfig] {
+        let keyID = keyID.trimmingCharacters(in: .whitespacesAndNewlines)
+        let apiToken = apiToken.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !keyID.isEmpty, !apiToken.isEmpty,
+              let url = URL(string: "https://rtc.live.cloudflare.com/v1/turn/keys/\(keyID)/credentials/generate-ice-servers")
+        else { throw TurnError.missingCredentials }
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("Bearer \(apiToken)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONSerialization.data(withJSONObject: ["ttl": ttl])
+        request.timeoutInterval = 10
+
+        let (data, response) = try await session.data(for: request)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200..<300).contains(status) else {
+            throw TurnError.http(status, String(decoding: data, as: UTF8.self))
+        }
+        return try parse(data)
+    }
+
+    /// Port 53 is listed by Cloudflare as an alternative but tends to time out; we bundle
+    /// candidates and would wait for it, so it is dropped.
+    static func parse(_ data: Data) throws -> [IceServerConfig] {
+        struct Response: Decodable { let iceServers: [IceServerConfig] }
+        guard let servers = try? JSONDecoder().decode(Response.self, from: data).iceServers, !servers.isEmpty else {
+            throw TurnError.unexpectedResponse
+        }
+        return servers.map { server in
+            IceServerConfig(urls: server.urls.filter { !$0.contains(":53?") && !$0.hasSuffix(":53") },
+                            username: server.username, credential: server.credential)
+        }
+        .filter { !$0.urls.isEmpty }
+    }
+}

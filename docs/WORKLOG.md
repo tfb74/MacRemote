@@ -2,6 +2,13 @@
 
 Neueste Einträge oben.
 
+## 2026-10-26 – TURN-Relay vorbereitet (D16), Querformat
+- Cloudflare-Doku geprüft (Endpunkt, Antwortformat, Ports, Kosten).
+- Kit: `CloudflareTurn.fetch`, `IceServerConfig`, `SignalMessage.iceConfig`, `PeerSession.applyIceConfig` (inkl. Relay-Pflicht). Tests 17 → 19 (Antwort-Parsing inkl. Port-53-Filter, Nachricht).
+- Host: Einstellungen › Verbindung (Key-ID, Token im Schlüsselbund, „Speichern & testen“, „Nur über Relay verbinden“); Zugangsdaten pro Sitzung vor dem Offer.
+- Verifiziert: WLAN-Sitzung ohne TURN-Konfiguration unverändert. TURN selbst ungetestet – braucht Cloudflare-Key des Nutzers.
+- Simulator auf Wunsch ins Querformat gedreht. Hinweis: Screenshots kommen dann hochkant; Tipp-Koordinaten in Landscape umrechnen (Screenshot (sx, sy) → Tipp (sy, 1032 − sx)).
+
 ## 2026-10-26 – Einstellungsfenster, Aufräumen, Tests
 - Mac: Einstellungen (⌘, / „Einstellungen …“ im Menü) mit Allgemein (Autostart, Download-Ordner, Rechte, Einführung), Sicherheit (MacRemote-ID kopieren, Authenticator-QR, Code-Pflicht), Geräte (gekoppelte Geräte entkoppeln, WLAN-Vertrauen zurücksetzen). Menü zeigt nur noch Status, ID, fehlende Rechte, Dateien, Trennen. Öffnen des Fensters nicht selbst geklickt (Menüleiste am Mac des Nutzers).
 - Aufräumen: einzige zwei Warnungen behoben (fehlender `Combine`-Import), ungenutzter Code entfernt (`RelayMailbox.requiresCode`, `MacKeyCode.modifierKeys`, `ConnectionRoute.title`). Projekt baut warnungsfrei.

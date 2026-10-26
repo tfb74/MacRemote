@@ -376,15 +376,80 @@ final class HostController: ObservableObject {
         Log.session.info("Session start for \(self.clientName, privacy: .public); screen: \(self.hasScreenPermission), accessibility: \(self.hasAccessibilityPermission)")
         status = .connecting(clientName)
 
-        let session = PeerSession(role: .host, signaling: channel,
-                                  bundlesCandidates: channel is RelaySignalingChannel)
-        session.delegate = self
-        setUpFileTransfers(session)
-        let capturer = ScreenCapturer(source: session.makeVideoSource())
-        self.session = session
-        self.capturer = capturer
-        session.startAsOfferer()
-        startCapture(displayID: activeDisplayID)
+        Task {
+            // TURN first: the client must know the servers before the offer arrives (D16).
+            let turn = await turnServers()
+            guard self.channel === channel else { return } // replaced while waiting
+            let session = PeerSession(role: .host, signaling: channel,
+                                      bundlesCandidates: channel is RelaySignalingChannel)
+            session.delegate = self
+            setUpFileTransfers(session)
+            if !turn.isEmpty {
+                let relayOnly = forcesRelay
+                session.applyIceConfig(servers: turn, relayOnly: relayOnly)
+                channel.send(.iceConfig(servers: turn, relayOnly: relayOnly))
+            }
+            let capturer = ScreenCapturer(source: session.makeVideoSource())
+            self.session = session
+            self.capturer = capturer
+            session.startAsOfferer()
+            startCapture(displayID: activeDisplayID)
+        }
+    }
+
+    // MARK: TURN relay (D16)
+
+    @Published var turnKeyID = PeerStore.secret("turnKeyID") ?? ""
+    @Published private(set) var turnStatus: String?
+    /// Testing aid: route everything through TURN, as a strict VPN or firewall would force.
+    @Published var forcesRelay = UserDefaults.standard.bool(forKey: "forcesRelay") {
+        didSet { UserDefaults.standard.set(forcesRelay, forKey: "forcesRelay") }
+    }
+    var hasTurnToken: Bool { PeerStore.secret("turnToken") != nil }
+
+    /// Saves Key-ID and (if given) token, then proves them with a real credential request.
+    func saveTurnSettings(keyID: String, token: String) async {
+        PeerStore.setSecret(keyID.trimmingCharacters(in: .whitespacesAndNewlines), for: "turnKeyID")
+        if !token.isEmpty { PeerStore.setSecret(token.trimmingCharacters(in: .whitespacesAndNewlines), for: "turnToken") }
+        turnKeyID = PeerStore.secret("turnKeyID") ?? ""
+        turnStatus = "Prüfe …"
+        do {
+            let servers = try await fetchTurn()
+            let count = servers.reduce(0) { $0 + $1.urls.count }
+            turnStatus = "Funktioniert – \(count) Relay-Adressen von Cloudflare."
+        } catch {
+            turnStatus = "Fehler: \(error.localizedDescription)"
+        }
+        objectWillChange.send()
+    }
+
+    func removeTurnSettings() {
+        PeerStore.setSecret("", for: "turnKeyID")
+        PeerStore.setSecret("", for: "turnToken")
+        turnKeyID = ""
+        turnStatus = nil
+        forcesRelay = false
+        objectWillChange.send()
+    }
+
+    private func fetchTurn() async throws -> [IceServerConfig] {
+        guard let keyID = PeerStore.secret("turnKeyID"), let token = PeerStore.secret("turnToken") else {
+            throw CloudflareTurn.TurnError.missingCredentials
+        }
+        return try await CloudflareTurn.fetch(keyID: keyID, apiToken: token)
+    }
+
+    /// Empty when not configured or Cloudflare is unreachable – then the session runs without TURN.
+    private func turnServers() async -> [IceServerConfig] {
+        guard PeerStore.secret("turnKeyID") != nil else { return [] }
+        do {
+            let servers = try await fetchTurn()
+            Log.session.info("TURN credentials fetched")
+            return servers
+        } catch {
+            Log.session.error("TURN unavailable: \(error.localizedDescription, privacy: .public)")
+            return []
+        }
     }
 
     private func startCapture(displayID: CGDirectDisplayID) {

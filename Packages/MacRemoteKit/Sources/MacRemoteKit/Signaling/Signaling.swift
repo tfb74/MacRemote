@@ -23,6 +23,8 @@ public enum SignalMessage: Codable, Equatable, Sendable {
     case pairRequest(deviceName: String, deviceID: String, publicKey: Data)
     case pairInfo(deviceID: String, name: String, publicKey: Data, macID: String)
     case pairConfirmed
+    /// Host → client before the offer: extra ICE servers (TURN) and whether to force the relay (D16).
+    case iceConfig(servers: [IceServerConfig], relayOnly: Bool)
 }
 
 /// Transport for `SignalMessage`s. Bonjour/TCP in the LAN today; CloudKit for

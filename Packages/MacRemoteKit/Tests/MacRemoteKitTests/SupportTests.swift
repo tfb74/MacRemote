@@ -51,3 +51,26 @@ final class SupportTests: XCTestCase {
         XCTAssertNil(RelayMailbox.host(from: record, macID: "ABCD2345"))
     }
 }
+
+final class TurnTests: XCTestCase {
+    /// Shape of Cloudflare's documented response; port 53 entries are dropped.
+    func testParsesCloudflareResponse() throws {
+        let json = """
+        {"iceServers":[{"urls":["stun:stun.cloudflare.com:3478"]},
+         {"urls":["turn:turn.cloudflare.com:3478?transport=udp","turn:turn.cloudflare.com:53?transport=udp",
+                  "turns:turn.cloudflare.com:443?transport=tcp"],"username":"u","credential":"c"}]}
+        """
+        let servers = try CloudflareTurn.parse(Data(json.utf8))
+        XCTAssertEqual(servers.count, 2)
+        XCTAssertEqual(servers[1].urls, ["turn:turn.cloudflare.com:3478?transport=udp",
+                                         "turns:turn.cloudflare.com:443?transport=tcp"])
+        XCTAssertEqual(servers[1].username, "u")
+        XCTAssertThrowsError(try CloudflareTurn.parse(Data("{}".utf8)))
+    }
+
+    func testIceConfigRoundTrip() throws {
+        let message = SignalMessage.iceConfig(servers: [IceServerConfig(urls: ["turns:x:443"], username: "u", credential: "c")],
+                                              relayOnly: true)
+        XCTAssertEqual(try MessageCoder.decode(SignalMessage.self, from: MessageCoder.encode(message)), message)
+    }
+}

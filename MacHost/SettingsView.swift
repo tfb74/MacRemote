@@ -14,6 +14,8 @@ struct SettingsView: View {
                 .tabItem { Label("Sicherheit", systemImage: "lock.shield") }
             DeviceSettings(controller: controller)
                 .tabItem { Label("Geräte", systemImage: "ipad.and.iphone") }
+            RelaySettings(controller: controller)
+                .tabItem { Label("Verbindung", systemImage: "network") }
         }
         .frame(width: 480)
         .onAppear(perform: controller.refreshPermissions)
@@ -107,6 +109,55 @@ private struct DeviceSettings: View {
             }
         }
         .formStyle(.grouped)
+    }
+}
+
+/// Cloudflare TURN for networks that block direct connections (VPN, company firewalls) – D16.
+private struct RelaySettings: View {
+    @ObservedObject var controller: HostController
+    @State private var keyID = ""
+    @State private var token = ""
+    @State private var isSaving = false
+
+    var body: some View {
+        Form {
+            Section {
+                TextField("TURN-Key-ID", text: $keyID)
+                    .font(.body.monospaced())
+                SecureField(controller.hasTurnToken ? "API-Token (gespeichert – leer lassen zum Behalten)" : "API-Token",
+                            text: $token)
+                HStack {
+                    if let status = controller.turnStatus {
+                        Text(status).font(.caption).foregroundStyle(status.hasPrefix("Fehler") ? .red : .secondary)
+                    }
+                    Spacer()
+                    if controller.hasTurnToken {
+                        Button("Entfernen", role: .destructive, action: controller.removeTurnSettings)
+                    }
+                    Button("Speichern & testen") {
+                        isSaving = true
+                        Task {
+                            await controller.saveTurnSettings(keyID: keyID, token: token)
+                            token = ""
+                            isSaving = false
+                        }
+                    }
+                    .disabled(keyID.isEmpty || (token.isEmpty && !controller.hasTurnToken) || isSaving)
+                }
+            } header: {
+                Text("Relay für VPN und Firmennetze (Cloudflare TURN)")
+            } footer: {
+                Text("Wenn keine direkte Verbindung möglich ist, laufen die Daten verschlüsselt über Cloudflare. Der Token bleibt im Schlüsselbund dieses Macs; das iPad bekommt pro Sitzung nur kurzlebige Zugangsdaten.")
+            }
+            Section {
+                Toggle("Nur über Relay verbinden (Test)", isOn: $controller.forcesRelay)
+                    .disabled(!controller.hasTurnToken)
+                Text("Erzwingt den Weg über Cloudflare, wie es ein strenges VPN tun würde. Die Verbindungsanzeige auf dem iPad zeigt dann „Relay (TURN)“.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+        .onAppear { keyID = controller.turnKeyID }
     }
 }
 

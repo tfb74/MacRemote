@@ -63,6 +63,19 @@ public enum PeerStore {
         return secret
     }
 
+    /// Small secrets such as the Cloudflare TURN token (D16). Empty string removes the value.
+    public static func secret(_ name: String) -> String? {
+        load("secret.\(name)").map { String(decoding: $0, as: UTF8.self) }
+    }
+
+    public static func setSecret(_ value: String, for name: String) {
+        if value.isEmpty {
+            SecItemDelete(query("secret.\(name)") as CFDictionary)
+        } else {
+            save(Data(value.utf8), as: "secret.\(name)")
+        }
+    }
+
     private static func store(_ peers: [PairedPeer]) {
         if let data = try? JSONEncoder().encode(peers) { save(data, as: "peers") }
     }

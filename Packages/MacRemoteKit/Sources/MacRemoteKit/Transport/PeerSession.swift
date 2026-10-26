@@ -162,9 +162,23 @@ public final class PeerSession: NSObject {
                     self.pendingCandidates.append(candidate)
                 }
             }
+        case let .iceConfig(servers, relayOnly):
+            // Client: must be applied before the offer, i.e. before gathering starts.
+            applyIceConfig(servers: servers, relayOnly: relayOnly)
         case .hello, .accepted, .rejected, .codeRequired, .denied, .sessionToken, .bye, .pairRequest, .pairInfo, .pairConfirmed:
             break
         }
+    }
+
+    /// Adds TURN servers and optionally forces all traffic through them (for testing VPN setups).
+    public func applyIceConfig(servers: [IceServerConfig], relayOnly: Bool) {
+        let config = peerConnection.configuration
+        config.iceServers = Self.defaultIceServers + servers.map(\.rtcServer)
+        config.iceTransportPolicy = relayOnly ? .relay : .all
+        if !peerConnection.setConfiguration(config) {
+            Log.peer.error("Could not apply ICE configuration")
+        }
+        Log.peer.info("ICE config: \(servers.count) extra server(s), relay only: \(relayOnly)")
     }
 
     @discardableResult

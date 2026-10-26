@@ -13,8 +13,9 @@ Reihenfolge = Priorität. Oberster Punkt wird nach Abschluss von CURRENT_TASK do
 7. Sitzungs-Token im Schlüsselbund statt nur im Speicher? (heute: Neustart der iPad-App → Code erneut)
 
 ## M3 – Barrieren
-9. TURN-Credentials (Cloudflare Realtime TURN) – kurzlebig; Ausgabe ohne eigenen Server klären (z. B. Cloudflare Worker oder CloudKit-Public-Record mit rotierendem Schlüssel → DECISIONS).
-10. ICE-Policy: TURN über TCP/TLS 443 als Fallback; Tests: Mobilfunk, Hotspot, Full-Tunnel-VPN.
+9. (TURN gebaut, D16.) Nutzer: Cloudflare-TURN-Key anlegen und in Einstellungen › Verbindung eintragen → Test mit „Nur über Relay verbinden“ (Overlay muss „Relay (TURN)“ zeigen).
+10. Tests: Mobilfunk, Hotspot, Mac im Full-Tunnel-VPN.
+10a. Für App-Store-Kunden: Cloudflare Worker gibt TURN-Zugangsdaten aus (Token nicht beim Kunden).
 
 ## M4 – Features
 12. Dateiübertragung: Abbrechen-Knopf, mehrere parallele Anzeigen, Ordner (heute nur einzelne Dateien nacheinander).
