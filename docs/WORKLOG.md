@@ -2,6 +2,11 @@
 
 Neueste Einträge oben.
 
+## 2026-10-30 – Echtes iPad über iCloud verbunden
+- 15:12:00 `hello` über das Relay (`remote: true`, mit Code), 15:12:05 verbunden – Aufbau ca. 5 s, Bild 3024×1964.
+- Automatische Tastatur auf echter Hardware belegt: 15:12:20 „Text focus: true“.
+- Offen: Weg laut Verbindungsanzeige (Internet P2P?) und ob dabei WLAN am iPad aus war.
+
 ## 2026-10-30 – Feedback vom echten iPad: Direkt-Modus, Pencil, Auto-Tastatur, Vollbild (D17)
 - Direkt-Modus (Finger = Zeiger) ist jetzt Standard, die Wahl wird gemerkt. Zoom folgt bei absoluten Bewegungen nur am Rand, bei Trackpad dem Zeiger.
 - Apple Pencil: immer absolut – Hover bewegt den Zeiger, Tippen klickt, Strich = Ziehen mit gedrückter Taste, Doppeltippen/Drücken = Rechtsklick. Handballen: Finger-Touches werden 0,8 s nach jedem Pencil-Ereignis ignoriert, danach große Kontakte (> 30 pt); mit „Nur Pencil“ in den iPad-Einstellungen zeigen einzelne Finger gar nicht mehr. iOS-Ziel dafür auf 17.5.
