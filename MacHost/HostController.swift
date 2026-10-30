@@ -42,6 +42,13 @@ final class HostController: ObservableObject {
     private var clientName = ""
     private var cursorTimer: Timer?
     private let textFocus = TextFocusWatcher()
+    let power = PowerManager()
+    private var lastLocked: Bool?
+    @Published var keepsAwake = true {
+        didSet { power.keepsAwake = keepsAwake }
+    }
+    /// „Bei Netzwerkzugriff aufwachen“; nil = unknown.
+    @Published private(set) var wakesForNetworkAccess: Bool?
     private let clipboard = ClipboardSync()
     private var sessionTokens = SessionTokens()
     /// Latest file transfer line for the menu, e.g. "Empfangen: Bericht.pdf".
@@ -52,6 +59,8 @@ final class HostController: ObservableObject {
     private var captureNotice: String?
 
     init() {
+        keepsAwake = power.keepsAwake
+        power.start()
         listener.onConnection = { [weak self] connection in self?.accept(connection) }
         listener.onStateChange = { [weak self] state in
             guard let self else { return }
@@ -375,6 +384,8 @@ final class HostController: ObservableObject {
         guard let channel else { return }
         refreshPermissions()
         Log.session.info("Session start for \(self.clientName, privacy: .public); screen: \(self.hasScreenPermission), accessibility: \(self.hasAccessibilityPermission)")
+        // Display on before capturing; a sleeping display has nothing to capture.
+        power.beginSession()
         status = .connecting(clientName)
 
         Task {
@@ -478,6 +489,7 @@ final class HostController: ObservableObject {
     private func startCursorWatch() {
         cursorTimer?.invalidate()
         textFocus.reset()
+        lastLocked = nil
         cursorTimer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
@@ -488,12 +500,24 @@ final class HostController: ObservableObject {
                     Log.session.info("Text focus: \(editable)")
                     self.session?.send(.textFocus(editable))
                 }
+                let locked = self.power.isScreenLocked
+                if locked != self.lastLocked {
+                    // The first check only reports a lock, not "unlocked".
+                    if locked {
+                        self.session?.send(.notice("Der Mac ist gesperrt. Den Sperrbildschirm kann MacRemote nicht zeigen – bitte am Mac entsperren."))
+                    } else if self.lastLocked == true {
+                        self.session?.send(.info("Mac entsperrt."))
+                    }
+                    Log.session.info("Screen locked: \(locked)")
+                    self.lastLocked = locked
+                }
             }
         }
     }
 
     private func endSession() {
         Log.session.info("Session end")
+        power.endSession()
         captureNotice = nil
         clipboard.stop()
         cursorTimer?.invalidate()
@@ -507,6 +531,10 @@ final class HostController: ObservableObject {
         capturer = nil
         channel = nil
         status = .waiting
+    }
+
+    func refreshWakeSetting() {
+        wakesForNetworkAccess = power.wakesForNetworkAccess
     }
 
     private func sendDisplays() {
@@ -529,6 +557,9 @@ extension HostController: PeerSessionDelegate {
         case .connected:
             status = .connected(clientName)
             sendDisplays()
+            let wake = power.wakeInfo()
+            Log.session.info("Wake info: \(wake.interfaces.count) interface(s)")
+            session.send(.wakeInfo(wake))
             if let captureNotice { session.send(.notice(captureNotice)) }
             clipboard.onLocalCopy = { [weak session] text in session?.send(.clipboard(text)) }
             clipboard.onLocalImage = { [weak session] png in

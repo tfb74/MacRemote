@@ -542,6 +542,8 @@ extension SessionController: PeerSessionDelegate {
             if mode == .trackpad, zoom > 1 { viewportFocus = cursor }
         case let .textFocus(editable):
             textFocusChanged(editable)
+        case let .wakeInfo(info):
+            WakeSender.store(info, for: target.name)
         default:
             break
         }

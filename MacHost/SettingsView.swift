@@ -30,6 +30,21 @@ private struct GeneralSettings: View {
             Toggle("Beim Anmelden automatisch starten", isOn: Binding(
                 get: { controller.launchesAtLogin },
                 set: { controller.setLaunchesAtLogin($0) }))
+            Section {
+                Toggle("Mac wach halten, solange am Strom", isOn: $controller.keepsAwake)
+                LabeledContent("Im WLAN aufwecken (Wake-on-LAN)") {
+                    switch controller.wakesForNetworkAccess {
+                    case true?: Label("An", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                    case false?: Label("Aus", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                    case nil: Text("Unbekannt").foregroundStyle(.secondary)
+                    }
+                }
+            } header: {
+                Text("Erreichbarkeit")
+            } footer: {
+                Text("Wach halten: Der Bildschirm darf ausgehen, der Mac schläft aber nicht ein – so erreichst du ihn auch von unterwegs. Schläft er doch, kann ihn das iPad im selben WLAN wecken; dafür muss in den Systemeinstellungen › Batterie (bzw. Energie) › Optionen „Bei Netzwerkzugriff aufwachen“ eingeschaltet sein. Ist der Mac gesperrt, kann MacRemote kein Bild zeigen.")
+            }
+            .onAppear(perform: controller.refreshWakeSetting)
             LabeledContent("Empfangene Dateien") {
                 Button("Im Finder zeigen", action: controller.revealDownloadFolder)
             }

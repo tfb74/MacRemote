@@ -79,5 +79,12 @@ Schätzung iPad Pro 11" (M4), WLAN, 50 % Helligkeit: ca. 7–10 %/h bei ruhigem 
 - Im Hintergrund wird das Video pausiert; `.inactive` nicht (Bild kann sichtbar bleiben). Auto-Sperre bleibt aktiv.
 *Verworfen*: Profil-Enum im Protokoll, drittes „Extrem“-Profil (Display dominiert), fps-Senkung bei Eingabepause (stilles Bild kostet kaum), Hysterese beim Akku (sinkt ohne Kabel nur).
 
+### D19 – Erreichbarkeit: wach halten + Wake-on-LAN (2026-10-30)
+Schläft der Mac, läuft der Host nicht und kann keine iCloud-Anfrage annehmen. Deshalb:
+- **Wach halten** (Standard an, nur am Netzteil): `IOPMAssertion PreventUserIdleSystemSleep`; der Bildschirm darf ausgehen. Bei Sitzungsstart schaltet `IOPMAssertionDeclareUserActivity` ihn ein, während der Sitzung bleibt er an.
+- **Wake-on-LAN im selben WLAN**: Der Mac schickt bei jeder Sitzung MAC/IPv4/Broadcast (`ControlMessage.wakeInfo`), das iPad speichert sie pro Mac-Name und sendet Magic Packets (Unicast an die letzte IP + Subnetz-Broadcast). Voraussetzung am Mac: „Bei Netzwerkzugriff aufwachen“ (`womp`). Broadcast kann iOS ohne Multicast-Entitlement verweigern – Unicast erreicht kabelgebundene Macs bzw. einen Bonjour-Sleep-Proxy (Apple TV/HomePod).
+- **Gesperrter Mac**: Den Sperrbildschirm darf ScreenCaptureKit nicht aufnehmen; der Host meldet „Mac ist gesperrt“. Entsperren aus der Ferne bräuchte einen Helper im LoginWindow-Kontext (wie TeamViewer) – zurückgestellt (D3).
+*Verworfen*: Wecken von unterwegs (bräuchte ein immer laufendes Gerät im Heimnetz, z. B. Router-WoL – widerspricht „ohne Server“), Power Nap (Apps laufen dort nicht).
+
 ### D7 – Swift 5 Sprachmodus (2026-10-25)
 WebRTC-ObjC-API ist nicht `Sendable`-annotiert; Swift-6-Strict-Concurrency würde viel Rauschen erzeugen. Wechsel später möglich.

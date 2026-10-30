@@ -98,6 +98,17 @@ final class HostBrowser: ObservableObject {
 
     func stop() { browser.stop() }
 
+    /// After a wake packet: look for the Mac a few times while it boots its network.
+    func lookAgainSoon() {
+        for delay in [5.0, 12, 25] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                self?.browser.stop()
+                self?.browser.start()
+                self?.relay.refresh()
+            }
+        }
+    }
+
     func forget(_ host: RemoteHost) {
         if let peer = host.paired { relay.removePeer(id: peer.id) }
     }
@@ -126,7 +137,7 @@ struct HostListView: View {
         List {
             Section {
                 ForEach(browser.hosts) { host in
-                    HostRow(host: host, onForget: { browser.forget(host) })
+                    HostRow(host: host, onForget: { browser.forget(host) }, onWake: browser.lookAgainSoon)
                 }
             } footer: {
                 Text(footerText)
@@ -170,16 +181,27 @@ struct HostListView: View {
 private struct HostRow: View {
     let host: RemoteHost
     let onForget: () -> Void
+    let onWake: () -> Void
+    @State private var wakeSentAt: Date?
+
+    private var wakeInfo: WakeInfo? { WakeSender.info(for: host.name) }
 
     var body: some View {
         Group {
             if let route = host.preferredRoute {
                 NavigationLink(value: SessionTarget(name: host.name, route: route, needsPairing: host.paired == nil)) { label }
+            } else if wakeInfo != nil {
+                // Offline but known: a tap sends a Wake-on-LAN packet (only works in the same network).
+                Button(action: wake) { label }
+                    .foregroundStyle(.primary)
             } else {
                 label.foregroundStyle(.secondary)
             }
         }
         .contextMenu {
+            if wakeInfo != nil {
+                Button("Aufwecken (im WLAN)", systemImage: "power", action: wake)
+            }
             if let endpoint = host.endpoint {
                 NavigationLink("Lokal verbinden", value: SessionTarget(name: host.name, route: .lan(endpoint),
                                                                        needsPairing: host.paired == nil))
@@ -199,8 +221,19 @@ private struct HostRow: View {
         case .lan where host.paired == nil: return "Im WLAN · zum Koppeln antippen"
         case .lan: return "Verbindet lokal im WLAN · lange drücken für iCloud"
         case .cloud: return "Verbindet über iCloud"
+        case nil where wakeSentAt.map({ Date().timeIntervalSince($0) < 60 }) == true:
+            return "Weckruf gesendet – Mac erscheint gleich, wenn er im selben WLAN ist"
+        case nil where wakeInfo != nil: return "Schläft oder offline · antippen zum Aufwecken (im WLAN)"
         case nil: return "Offline"
         }
+    }
+
+    private func wake() {
+        guard let info = wakeInfo else { return }
+        WakeSender.wake(info)
+        wakeSentAt = Date()
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        onWake()
     }
 
     private var label: some View {

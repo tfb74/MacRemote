@@ -32,6 +32,7 @@ struct GestureHelpView: View {
                     row("command", "Sondertasten (Griff unten)", "esc, ⇥, ⌃, ⌥, ⇧, ⌘, Pfeile – Sondertasten gelten für die nächste Taste.")
                     row("doc.on.clipboard", "Einfügen", "Schickt deine Zwischenablage an den Mac. Am Mac Kopiertes landet automatisch auf dem iPad.")
                     row("doc.badge.arrow.up", "Datei senden", "Landet am Mac in Downloads › MacRemote.")
+                    row("power", "Mac schläft?", "In der Liste antippen: Das iPad weckt ihn im selben WLAN auf. Am Mac „Wach halten“ (Einstellungen) macht ihn auch unterwegs erreichbar.")
                     row("leaf", "Bild (Blatt-Symbol)", "Automatisch spart Akku bei Stromsparmodus, Wärme, niedrigem Akku und mobilen Daten (15 fps, Auflösung des iPads). Oder fest: Beste Qualität / Energiesparen.")
                     row("gauge.with.dots.needle.33percent", "Verbindungsanzeige", "Antwortzeit, Bilder pro Sekunde, Datenrate, Weg (WLAN, Internet, Relay)")
                 }

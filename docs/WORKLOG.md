@@ -2,6 +2,12 @@
 
 Neueste Einträge oben.
 
+## 2026-10-30 – Mac erreichbar halten und aufwecken (D19)
+- Mac: „Mac wach halten, solange am Strom“ (Einstellungen › Allgemein, Standard an), Bildschirm bei Sitzungsstart ein, Hinweis an das iPad, wenn der Mac gesperrt ist; Anzeige, ob „Bei Netzwerkzugriff aufwachen“ an ist.
+- Wake-on-LAN: Mac sendet Netzwerkdaten pro Sitzung, iPad zeigt schlafende Macs mit „antippen zum Aufwecken“ und sucht danach mehrmals neu. 36 Tests grün, beide Builds ok, installiert.
+- Am Test-Mac: läuft gerade auf Akku (wach halten greift nur am Netzteil), `womp` = 0 → Wake-on-LAN muss der Nutzer in den Systemeinstellungen einschalten.
+- Offen: Test Sperren/Entsperren (Bild-Neustart, Sperr-Hinweis, ob Passwort-Tippen vom iPad durchkommt), Test Aufwecken im WLAN.
+
 ## 2026-10-30 – Energiesparen am iPad bestätigt, Aufnahme startet nach Abbruch neu
 - 15:40:17 Umschaltung auf Energiesparen kam an, Mac nahm sofort 2560×1662 bei 15 fps auf (`updateConfiguration`, kein Neustart).
 - Ungeklärt: davor zeigte das Menü „Energiesparen“, gesendet wurde aber „Voll“ – beim nächsten Verbinden prüfen, ob die gespeicherte Wahl sofort mit 15 fps ankommt.

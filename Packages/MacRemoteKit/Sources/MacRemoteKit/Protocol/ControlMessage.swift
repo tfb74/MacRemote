@@ -45,6 +45,8 @@ public enum ControlMessage: Codable, Equatable, Sendable {
     case info(String)
     /// Whether the focused element on the Mac takes text, so the client can show its keyboard.
     case textFocus(Bool)
+    /// Network data so the client can wake the Mac later with Wake-on-LAN.
+    case wakeInfo(WakeInfo)
 
     // Both directions
     /// Copied text; at most `ControlMessage.clipboardLimit` characters.

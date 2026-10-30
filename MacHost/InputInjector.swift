@@ -31,7 +31,7 @@ final class InputInjector {
             event?.post(tap: .cghidEventTap)
         case let .text(text):
             type(text)
-        case .displays, .selectDisplay, .cursorPosition, .notice, .info, .textFocus, .clipboard, .videoLimits:
+        case .displays, .selectDisplay, .cursorPosition, .notice, .info, .textFocus, .wakeInfo, .clipboard, .videoLimits:
             break
         }
     }
