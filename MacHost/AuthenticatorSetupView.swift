@@ -34,7 +34,7 @@ struct AuthenticatorSetupView: View {
                 .confirmationDialog("Neues Geheimnis erzeugen?", isPresented: $confirmsReset) {
                     Button("Erzeugen", role: .destructive, action: controller.resetAuthenticator)
                 } message: {
-                    Text("Bestehende Einträge in Authenticator-Apps funktionieren danach nicht mehr.")
+                    Text("Bestehende Einträge in Authenticator-Apps funktionieren danach nicht mehr. Alle gekoppelten Geräte werden entkoppelt und eine laufende Sitzung endet – für den Fall, dass Code oder Geheimnis in falsche Hände geraten sind.")
                 }
         }
         .padding(24)

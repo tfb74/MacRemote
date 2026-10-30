@@ -32,13 +32,23 @@ public enum RelayCrypto {
                                               sharedInfo: Data("relay-v1".utf8), outputByteCount: 32)
     }
 
-    /// The number both screens show during pairing (D14). Derived from both public keys, so a
-    /// man in the middle – who has to swap keys – produces different numbers on the two devices.
-    public static func comparisonCode(hostKey: Data, clientKey: Data) -> String {
-        let digest = SHA256.hash(data: Data("compare-v1".utf8) + hostKey + clientKey)
+    /// The number both screens show during pairing (D14). Derived from both public keys and fresh
+    /// nonces that no single party controls after seeing the other's input (D20), so a man in the
+    /// middle cannot search for keys that make both screens show the same number.
+    public static func comparisonCode(hostKey: Data, clientKey: Data, nonces: Data) -> String {
+        let digest = SHA256.hash(data: Data("compare-v2".utf8) + hostKey + clientKey + nonces)
         let value = digest.prefix(4).reduce(UInt32(0)) { $0 << 8 | UInt32($1) } % 1_000_000
         let digits = String(format: "%06d", value)
         return "\(digits.prefix(3)) \(digits.suffix(3))"
+    }
+
+    public static func pairingNonce() -> Data {
+        Data((0..<32).map { _ in UInt8.random(in: .min ... .max) })
+    }
+
+    /// Binds the host to its nonce before it sees the client's (commit-then-reveal, as in Bluetooth).
+    public static func commitment(hostKey: Data, clientKey: Data, nonce: Data) -> Data {
+        Data(SHA256.hash(data: Data("commit-v1".utf8) + hostKey + clientKey + nonce))
     }
 
     /// Secret, unguessable ID of the message stream a device writes to its peer.

@@ -23,7 +23,7 @@ final class SessionController: ObservableObject {
         case reconnecting(attempt: Int)
         /// The Mac wants the authenticator code; optional message from a failed attempt.
         case needsCode(String?)
-        /// LAN pairing: show this number and wait for the confirmation on the Mac (D14).
+        /// LAN pairing: both screens show this number; confirm here and on the Mac (D14, D20).
         case comparing(String)
         case ended(String)
     }
@@ -101,8 +101,14 @@ final class SessionController: ObservableObject {
     private let relay: RelayMailbox
     /// Sent with the next hello, then forgotten (codes are single-use).
     private var pendingCode: String?
-    private var pairInfo: (deviceID: String, name: String, publicKey: Data, macID: String)?
+    private var pairInfo: (deviceID: String, name: String, publicKey: Data, macID: String, commitment: Data)?
+    /// Our nonce for the number comparison, sent after the Mac committed to its own.
+    private var pairNonce: Data?
     private var didPair = false
+    /// The user confirmed on this device that both screens show the same number.
+    @Published private(set) var hasConfirmedComparison = false
+    /// ID of the Mac paired in this session (LAN pairing).
+    private var pairedMacID: String?
     private var channel: SignalingChannel?
     private var session: PeerSession?
     private var lastClick: (time: Date, location: CGPoint, count: Int)?
@@ -119,10 +125,10 @@ final class SessionController: ObservableObject {
         displays.first { $0.id == activeDisplayID } ?? displays.first
     }
 
-    /// Entry point of the view. Over iCloud the Mac asks for a code by default,
-    /// so ask right away instead of a round trip that only says "code required".
+    /// Entry point of the view. Pairing always needs the code, and over iCloud the Mac asks for
+    /// one by default, so ask right away instead of a slow round trip that only says "code required".
     func start() {
-        if target.route.isCloud, sessionToken == nil {
+        if target.needsPairing || (target.route.isCloud && sessionToken == nil) {
             status = .needsCode(nil)
         } else {
             connect()
@@ -135,14 +141,17 @@ final class SessionController: ObservableObject {
     private static var sessionTokens: [String: String] = [:]
     private var usedToken = false
 
-    private var cloudPeerID: String? {
-        if case let .cloud(deviceID) = target.route { return deviceID }
-        return nil
+    /// The Mac's device ID, for tokens: they are per Mac, on both routes.
+    private var macPeerID: String? {
+        switch target.route {
+        case let .cloud(deviceID): return deviceID
+        case let .lan(_, host): return host?.id ?? pairedMacID
+        }
     }
 
     private var sessionToken: String? {
-        get { cloudPeerID.flatMap { Self.sessionTokens[$0] } }
-        set { if let id = cloudPeerID { Self.sessionTokens[id] = newValue } }
+        get { macPeerID.flatMap { Self.sessionTokens[$0] } }
+        set { if let id = macPeerID { Self.sessionTokens[id] = newValue } }
     }
 
     func submit(code: String) {
@@ -160,8 +169,12 @@ final class SessionController: ObservableObject {
         let channel: SignalingChannel
         let isCloud: Bool
         switch target.route {
-        case let .lan(endpoint):
-            channel = FramedConnection(endpoint: endpoint)
+        case let .lan(endpoint, host):
+            // Encrypted, and the Mac must prove the paired key – also on reconnects right after
+            // pairing here. nil only while pairing (D20).
+            let hostKey = host?.publicKey ?? (didPair ? pairInfo?.publicKey : nil)
+            channel = SecureConnection(endpoint: endpoint, role: .client(identity: PeerStore.identityKey(),
+                                                                         expectedHostKey: hostKey))
             isCloud = false
         case let .cloud(deviceID):
             channel = RelaySignalingChannel(peerID: deviceID, mailbox: relay)
@@ -181,14 +194,22 @@ final class SessionController: ObservableObject {
             // losing it means the session is gone (e.g. the Mac app restarted). Relay
             // channels only close on purpose.
             guard let self, self.channel === channel else { return }
-            self.end("Verbindung zum Mac verloren.", retry: true)
+            if (channel as? SecureConnection)?.failure == .wrongHost {
+                self.end("Das Gerät im WLAN konnte sich nicht als „\(self.target.name)“ ausweisen. Verbindung aus Sicherheitsgründen abgebrochen.")
+            } else {
+                self.end("Verbindung zum Mac verloren.", retry: true)
+            }
         }
         self.channel = channel
         self.session = session
         channel.start()
         if target.needsPairing, !didPair, !target.route.isCloud {
+            hasConfirmedComparison = false
+            pairInfo = nil
+            pairNonce = nil
             channel.send(.pairRequest(deviceName: UIDevice.current.name, deviceID: DeviceIdentity.current,
-                                      publicKey: relay.publicKey))
+                                      publicKey: relay.publicKey, code: pendingCode ?? ""))
+            pendingCode = nil
             status = .waitingForApproval
             return
         }
@@ -446,15 +467,32 @@ final class SessionController: ObservableObject {
             status = .connecting
         case .rejected:
             end("Der Mac hat die Verbindung abgelehnt.")
-        case let .pairInfo(deviceID, name, publicKey, macID):
-            pairInfo = (deviceID, name, publicKey, macID)
-            status = .comparing(RelayCrypto.comparisonCode(hostKey: publicKey, clientKey: relay.publicKey))
-        case .pairConfirmed:
-            if let info = pairInfo {
-                // From now on this Mac is reachable over iCloud as well.
-                relay.addPairedPeer(PairedPeer(id: info.deviceID, name: info.name, publicKey: info.publicKey,
-                                               presenceRecord: "host-\(info.macID)", confirmed: true))
+        case let .pairInfo(deviceID, name, publicKey, macID, commitment):
+            // The key must be the one the encrypted connection was made with.
+            guard !didPair, pairNonce == nil, (channel as? SecureConnection)?.remoteKey == publicKey else {
+                return end("Der Mac konnte sich nicht ausweisen. Kopplung abgebrochen.")
             }
+            pairInfo = (deviceID, name, publicKey, macID, commitment)
+            let nonce = RelayCrypto.pairingNonce()
+            pairNonce = nonce
+            channel?.send(.pairNonce(nonce))
+        case let .pairReveal(hostNonce):
+            // The Mac fixed its nonce before it saw ours, so nobody can steer the number.
+            guard !didPair, let info = pairInfo, let nonce = pairNonce,
+                  RelayCrypto.commitment(hostKey: info.publicKey, clientKey: relay.publicKey, nonce: hostNonce) == info.commitment else {
+                return end("Der Mac konnte sich nicht ausweisen. Kopplung abgebrochen.")
+            }
+            status = .comparing(RelayCrypto.comparisonCode(hostKey: info.publicKey, clientKey: relay.publicKey,
+                                                           nonces: nonce + hostNonce))
+        case .pairConfirmed:
+            // Only counts after our own user confirmed the number, for the pairing we asked for.
+            guard !didPair, hasConfirmedComparison, let info = pairInfo else { return }
+            // From now on this Mac is reachable over iCloud as well.
+            guard relay.addPairedPeer(PairedPeer(id: info.deviceID, name: info.name, publicKey: info.publicKey,
+                                                 presenceRecord: "host-\(info.macID)", confirmed: true)) else {
+                return end("Ein anderer Mac mit derselben Kennung ist schon gekoppelt. Bitte ihn zuerst entfernen.")
+            }
+            pairedMacID = info.deviceID
             didPair = true
             status = .connecting
             sendHello()
@@ -477,6 +515,18 @@ final class SessionController: ObservableObject {
         default:
             session?.handle(message)
         }
+    }
+
+    /// The user compared the number with the Mac's. On a match the Mac learns it; it stores the
+    /// pairing only when its own user confirmed too.
+    func confirmComparison(_ matches: Bool) {
+        guard case .comparing = status, !hasConfirmedComparison else { return }
+        guard matches else {
+            userDisconnected = true
+            return end("Kopplung abgebrochen.")
+        }
+        hasConfirmedComparison = true
+        channel?.send(.pairConfirmed)
     }
 
     private func tearDown() {

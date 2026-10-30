@@ -99,13 +99,28 @@ public enum Base32 {
     }
 }
 
-/// Host-side check of entered codes: one-time use and a short lockout after repeated failures.
+/// Host-side check of entered codes: one-time use and a lockout that doubles with every round of
+/// failures (1 min, 2 min, 4 min … up to 1 h), so guessing 6 digits stays hopeless (D20).
+/// Pairing attempts – open to anyone who knows the MacRemote ID – count separately from session
+/// codes of paired devices, so strangers cannot lock the owner out of their sessions.
 public final class TOTPGuard {
+    public enum Purpose: Hashable {
+        case pairing
+        case session
+    }
+
     private let totp: TOTP
     private var lastUsedStep: UInt64 = 0
-    private var failures: [Date] = []
+    private var buckets: [Purpose: Bucket] = [:]
     public let maxFailures = 5
-    public let lockout: TimeInterval = 60
+    public let baseLockout: TimeInterval = 60
+    public let maxLockout: TimeInterval = 60 * 60
+
+    private struct Bucket {
+        var failures = 0
+        var lockouts = 0
+        var lockedUntil = Date.distantPast
+    }
 
     public init(totp: TOTP) {
         self.totp = totp
@@ -118,15 +133,27 @@ public final class TOTPGuard {
         case lockedOut
     }
 
-    public func check(_ code: String, at date: Date = Date()) -> Result {
-        failures.removeAll { date.timeIntervalSince($0) > lockout }
-        guard failures.count < maxFailures else { return .lockedOut }
+    public func check(_ code: String, for purpose: Purpose = .session, at date: Date = Date()) -> Result {
+        var bucket = buckets[purpose] ?? Bucket()
+        defer { buckets[purpose] = bucket }
+        guard date >= bucket.lockedUntil else { return .lockedOut }
         guard let step = totp.matchingStep(for: code.filter(\.isNumber), at: date) else {
-            failures.append(date)
+            bucket.failures += 1
+            if bucket.failures >= maxFailures {
+                bucket.lockedUntil = date.addingTimeInterval(min(baseLockout * pow(2, Double(bucket.lockouts)), maxLockout))
+                bucket.lockouts += 1
+                bucket.failures = 0
+            }
             return .wrongCode
         }
         guard step > lastUsedStep else { return .reused }
         lastUsedStep = step
+        bucket = Bucket()
         return .accepted
+    }
+
+    /// Seconds until codes for `purpose` are checked again; 0 when not locked.
+    public func lockoutRemaining(for purpose: Purpose, at date: Date = Date()) -> TimeInterval {
+        max(0, (buckets[purpose]?.lockedUntil ?? .distantPast).timeIntervalSince(date))
     }
 }

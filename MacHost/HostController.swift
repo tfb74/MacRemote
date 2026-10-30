@@ -21,7 +21,6 @@ final class HostController: ObservableObject {
     @Published private(set) var status: Status = .starting
     @Published private(set) var hasScreenPermission = CGPreflightScreenCaptureAccess()
     @Published private(set) var hasAccessibilityPermission = AXIsProcessTrusted()
-    @Published private(set) var hasTrustedDevices = !(UserDefaults.standard.stringArray(forKey: "trustedDevices") ?? []).isEmpty
 
     private let listener = BonjourHostListener()
     private let injector = InputInjector()
@@ -29,7 +28,8 @@ final class HostController: ObservableObject {
     let relay = RelayMailbox(role: .host)
     @Published private(set) var cloudStatus: RelayMailbox.Status = .starting
     @Published private(set) var pairedDevices: [PairedPeer] = []
-    /// Remote sessions need the authenticator code unless the user switched that off.
+    /// Sessions of paired devices need the authenticator code (or a recent session token) on every
+    /// route unless the user switched that off.
     @Published var requiresCodeEachSession = UserDefaults.standard.object(forKey: "requiresCode") as? Bool ?? true {
         didSet { UserDefaults.standard.set(requiresCodeEachSession, forKey: "requiresCode") }
     }
@@ -51,6 +51,8 @@ final class HostController: ObservableObject {
     @Published private(set) var wakesForNetworkAccess: Bool?
     private let clipboard = ClipboardSync()
     private var sessionTokens = SessionTokens()
+    /// The paired device of the running session.
+    private var activePeerID: String?
     /// Latest file transfer line for the menu, e.g. "Empfangen: Bericht.pdf".
     @Published private(set) var transferStatus: String?
     static let downloadFolder = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]
@@ -71,8 +73,10 @@ final class HostController: ObservableObject {
             }
         }
         let name = Host.current().localizedName ?? "Mac"
+        // "Always allow" by device ID is gone (D20); only paired keys count.
+        UserDefaults.standard.removeObject(forKey: "trustedDevices")
         do {
-            try listener.start(name: name, deviceID: relay.deviceID)
+            try listener.start(name: name, deviceID: relay.deviceID, identity: PeerStore.identityKey())
         } catch {
             status = .error(error.localizedDescription)
         }
@@ -160,38 +164,54 @@ final class HostController: ObservableObject {
         totp.provisioningURI(account: "\(relay.deviceName) (\(macID))")
     }
 
-    /// New secret: every authenticator entry for this Mac stops working.
+    /// New secret, for when a code or the secret may have leaked: every authenticator entry
+    /// stops working, and so does everything that was granted with a code – pairings, session
+    /// tokens and the running session.
     func resetAuthenticator() {
         totp = TOTP(secret: PeerStore.resetTOTPSecret())
         codeGuard = TOTPGuard(totp: totp)
+        sessionTokens = SessionTokens()
+        for peer in relay.peers { relay.removePeer(id: peer.id) }
+        if channel != nil { disconnect() }
         objectWillChange.send()
     }
 
     func unpair(_ peer: PairedPeer) {
         sessionTokens.revoke(for: peer.id)
         relay.removePeer(id: peer.id)
-        trustedDevices.remove(peer.id)
+        if activePeerID == peer.id { disconnect() }
     }
 
-    /// nil = accepted, otherwise the reason shown on the iPad.
+    /// Pairing needs both factors (D20): the current authenticator code, and someone at the Mac
+    /// confirming that both screens show the same number. The code is checked first, so strangers
+    /// cannot pop up dialogs on the Mac.
     private func checkPairing(_ request: PairRequest) -> String? {
-        if request.code.isEmpty {
-            guard confirmPairing(request.deviceName, comparisonCode: request.comparisonCode) else {
-                return "Am Mac abgelehnt."
-            }
-        } else if let reason = checkCode(request.code) {
-            return reason
-        }
-        trustedDevices.insert(request.deviceID)
+        // Busy first, so a valid code is not used up for nothing.
+        guard !isPairingDialogOpen else { return Self.pairingBusy }
+        if let reason = checkPairingCode(request.code) { return reason }
+        guard confirmPairing(request.deviceName, comparisonCode: request.comparisonCode) else { return "Am Mac abgelehnt." }
         return nil
     }
 
+    private func checkPairingCode(_ code: String) -> String? {
+        guard !code.isEmpty else { return "Zum Koppeln bitte den Code aus der Authenticator-App eingeben." }
+        return checkCode(code, for: .pairing)
+    }
+
+    private static let pairingBusy = "Am Mac wartet schon eine Kopplung. Bitte gleich noch einmal versuchen."
+    private static let pairingTimeout: TimeInterval = 180
+
+    /// Only one pairing dialog at a time.
+    private var isPairingDialogOpen = false
+
     /// Number comparison (D14): both screens show the same number unless someone sits in between.
     private func confirmPairing(_ deviceName: String, comparisonCode: String) -> Bool {
+        isPairingDialogOpen = true
+        defer { isPairingDialogOpen = false }
         NSApp.activate(ignoringOtherApps: true)
         let alert = NSAlert()
-        alert.messageText = "„\(deviceName)“ möchte sich mit diesem Mac koppeln"
-        alert.informativeText = "Zeigt das Gerät dieselbe Zahl? Danach kann es diesen Mac auch von unterwegs steuern."
+        alert.messageText = "Ein Gerät möchte sich mit diesem Mac koppeln"
+        alert.informativeText = "Es nennt sich „\(deviceName)“ und hat den richtigen Authenticator-Code. Zeigt es genau dieselbe Zahl? Nur dann bestätigen – danach kann es diesen Mac auch von unterwegs steuern."
         let number = NSTextField(labelWithString: comparisonCode)
         number.font = .monospacedDigitSystemFont(ofSize: 34, weight: .semibold)
         number.alignment = .center
@@ -202,29 +222,91 @@ final class HostController: ObservableObject {
         return alert.runModal() == .alertFirstButtonReturn
     }
 
-    /// LAN pairing: the client sent its key over Bonjour; answer with ours, then ask on the Mac.
-    private func handlePairRequest(deviceName: String, deviceID: String, publicKey: Data, from connection: SignalingChannel) {
-        connection.send(.pairInfo(deviceID: relay.deviceID, name: relay.deviceName,
-                                  publicKey: relay.publicKey, macID: relay.macID))
-        let code = RelayCrypto.comparisonCode(hostKey: relay.publicKey, clientKey: publicKey)
-        guard confirmPairing(deviceName, comparisonCode: code) else {
-            connection.send(.rejected)
-            connection.close()
-            return
+    /// A LAN pairing in progress; stored only when both people confirmed the number.
+    private final class LANPairing {
+        let peer: PairedPeer
+        /// Committed in `pairInfo`, revealed only after the iPad sent its own nonce.
+        let nonce = RelayCrypto.pairingNonce()
+        var revealed = false
+        var macConfirmed = false
+        var deviceConfirmed = false
+        init(peer: PairedPeer) { self.peer = peer }
+    }
+
+    private var lanPairings: [ObjectIdentifier: LANPairing] = [:]
+    /// Connections whose pairing just proved code and approval; their first hello needs no code.
+    private var pairedConnections: Set<ObjectIdentifier> = []
+
+    /// LAN pairing over the encrypted connection: the key is the one proven by the handshake.
+    /// Nothing about this Mac goes out before the code is accepted.
+    private func handlePairRequest(deviceName: String, deviceID: String, code: String, from connection: SecureConnection) {
+        let id = ObjectIdentifier(connection)
+        guard let key = connection.remoteKey, lanPairings[id] == nil else { return refuse(connection) }
+        guard !relay.conflicts(id: deviceID, publicKey: key) else {
+            return refuse(connection, reason: "Diese Geräte-ID ist am Mac schon mit einem anderen Gerät gekoppelt.")
         }
-        relay.addPairedPeer(PairedPeer(id: deviceID, name: deviceName, publicKey: publicKey,
-                                       presenceRecord: "", confirmed: true))
-        trustedDevices.insert(deviceID)
-        Log.signaling.info("Paired in LAN with \(deviceName, privacy: .public)")
+        guard !isPairingDialogOpen else { return refuse(connection, reason: Self.pairingBusy) }
+        if let reason = checkPairingCode(code) { return refuse(connection, reason: reason) }
+
+        let pairing = LANPairing(peer: PairedPeer(id: deviceID, name: deviceName, publicKey: key,
+                                                  presenceRecord: "", confirmed: true))
+        lanPairings[id] = pairing
+        connection.send(.pairInfo(deviceID: relay.deviceID, name: relay.deviceName, publicKey: relay.publicKey,
+                                  macID: relay.macID,
+                                  commitment: RelayCrypto.commitment(hostKey: relay.publicKey, clientKey: key, nonce: pairing.nonce)))
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.pairingTimeout) { [weak self, weak connection] in
+            guard let self, let connection, self.lanPairings[id] === pairing else { return }
+            self.lanPairings[id] = nil
+            self.refuse(connection, reason: "Zeit für die Kopplung abgelaufen.")
+        }
+    }
+
+    /// The iPad's nonce arrived after our commitment: reveal ours, then both screens show the number.
+    private func handlePairNonce(_ clientNonce: Data, from connection: SignalingChannel) {
+        let id = ObjectIdentifier(connection)
+        guard let pairing = lanPairings[id], !pairing.revealed, clientNonce.count == 32 else { return refuse(connection) }
+        pairing.revealed = true
+        connection.send(.pairReveal(pairing.nonce))
+        guard !isPairingDialogOpen else {
+            lanPairings[id] = nil
+            return refuse(connection, reason: Self.pairingBusy)
+        }
+        let comparison = RelayCrypto.comparisonCode(hostKey: relay.publicKey, clientKey: pairing.peer.publicKey,
+                                                    nonces: clientNonce + pairing.nonce)
+        let confirmed = confirmPairing(pairing.peer.name, comparisonCode: comparison)
+        // The connection may have closed while the dialog was open.
+        guard lanPairings[id] === pairing else { return }
+        guard confirmed else {
+            lanPairings[id] = nil
+            return refuse(connection, reason: "Am Mac abgelehnt.")
+        }
+        pairing.macConfirmed = true
+        finishPairingIfConfirmed(on: connection)
+    }
+
+    private func finishPairingIfConfirmed(on connection: SignalingChannel) {
+        let id = ObjectIdentifier(connection)
+        guard let pairing = lanPairings[id], pairing.macConfirmed, pairing.deviceConfirmed else { return }
+        lanPairings[id] = nil
+        guard relay.addPairedPeer(pairing.peer) else { return refuse(connection) }
+        pairedConnections.insert(id)
+        Log.signaling.info("Paired in LAN with \(pairing.peer.name, privacy: .public)")
         connection.send(.pairConfirmed)
     }
 
-    private func checkCode(_ code: String) -> String? {
-        switch codeGuard.check(code) {
+    private func refuse(_ connection: SignalingChannel, reason: String? = nil) {
+        connection.send(reason.map { .denied(reason: $0) } ?? .rejected)
+        connection.close()
+    }
+
+    private func checkCode(_ code: String, for purpose: TOTPGuard.Purpose) -> String? {
+        switch codeGuard.check(code, for: purpose) {
         case .accepted: return nil
         case .wrongCode: return "Falscher Code."
         case .reused: return "Dieser Code wurde schon benutzt. Bitte den nächsten abwarten."
-        case .lockedOut: return "Zu viele Fehlversuche. Bitte eine Minute warten."
+        case .lockedOut:
+            let minutes = Int((codeGuard.lockoutRemaining(for: purpose) / 60).rounded(.up))
+            return "Zu viele Fehlversuche. Bitte \(minutes) Minute\(minutes == 1 ? "" : "n") warten."
         }
     }
 
@@ -256,42 +338,86 @@ final class HostController: ObservableObject {
     /// New connections wait here until their `hello` is approved. An approved one replaces
     /// the current session, so a client that lost its network can reconnect immediately.
     private var pendingConnections: [ObjectIdentifier: SignalingChannel] = [:]
+    private var pendingSince: [ObjectIdentifier: Date] = [:]
+    /// Anyone in the LAN can open connections; these limits keep them from piling up.
+    private static let maxPendingLANConnections = 4
+    private static let pendingTimeout: TimeInterval = 20
 
     private func accept(_ connection: SignalingChannel) {
         let id = ObjectIdentifier(connection)
+        if connection is SecureConnection {
+            let waiting = pendingConnections.filter { $0.value is SecureConnection && lanPairings[$0.key] == nil }
+            if waiting.count >= Self.maxPendingLANConnections,
+               let oldest = waiting.min(by: { pendingSince[$0.key, default: .distantPast] < pendingSince[$1.key, default: .distantPast] }) {
+                // Make room for the newcomer: a real client sends its hello within a second.
+                Log.signaling.error("Too many pending LAN connections, closing the oldest")
+                pendingConnections[oldest.key] = nil
+                oldest.value.close()
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.pendingTimeout) { [weak self, weak connection] in
+                guard let self, let connection, self.pendingConnections[id] != nil, self.lanPairings[id] == nil else { return }
+                connection.close()
+            }
+        }
         pendingConnections[id] = connection
+        pendingSince[id] = Date()
         connection.onMessage = { [weak self, unowned connection] message in
             self?.handleSignal(message, from: connection)
         }
         connection.onClose = { [weak self] in
             guard let self else { return }
             self.pendingConnections[id] = nil
+            self.pendingSince[id] = nil
+            self.lanPairings[id] = nil
+            self.pairedConnections.remove(id)
             if self.channel === connection { self.endSession() }
         }
         connection.start()
     }
 
+    /// The paired device behind a connection, as proven by its key – never by the claimed ID.
+    private func authenticatedPeer(of connection: SignalingChannel, claimedID: String) -> PairedPeer? {
+        guard let peer = relay.peers.first(where: { $0.id == claimedID }) else { return nil }
+        if let remote = connection as? RelaySignalingChannel {
+            return remote.peerID == peer.id ? peer : nil
+        }
+        if let lan = connection as? SecureConnection, let key = lan.remoteKey {
+            return key == peer.publicKey ? peer : nil
+        }
+        return nil
+    }
+
     private func handleSignal(_ message: SignalMessage, from connection: SignalingChannel) {
-        if case let .pairRequest(deviceName, deviceID, publicKey) = message {
+        if case let .pairRequest(deviceName, deviceID, publicKey, code) = message {
             // Over the relay, pairing runs through pairing records instead.
-            guard !(connection is RelaySignalingChannel) else { return }
-            handlePairRequest(deviceName: deviceName, deviceID: deviceID, publicKey: publicKey, from: connection)
+            guard let lan = connection as? SecureConnection, lan.remoteKey == publicKey else { return refuse(connection) }
+            handlePairRequest(deviceName: deviceName, deviceID: deviceID, code: code, from: lan)
             return
         }
-        if case let .hello(deviceName, deviceID, code) = message {
-            pendingConnections[ObjectIdentifier(connection)] = nil
-            // Over iCloud the sender is known from the decryption key; it must match the claim.
-            let remote = connection as? RelaySignalingChannel
-            if let remote, remote.peerID != deviceID {
-                Log.signaling.error("hello with mismatching device ID from \(remote.peerID, privacy: .public)")
-                connection.send(.rejected)
-                connection.close()
-                return
+        if case let .pairNonce(nonce) = message {
+            return handlePairNonce(nonce, from: connection)
+        }
+        if case .pairConfirmed = message, let pairing = lanPairings[ObjectIdentifier(connection)] {
+            // Only counts once the iPad could show the number.
+            guard pairing.revealed else { return refuse(connection) }
+            pairing.deviceConfirmed = true
+            finishPairingIfConfirmed(on: connection)
+            return
+        }
+        if case let .hello(_, deviceID, code) = message {
+            let id = ObjectIdentifier(connection)
+            guard pendingConnections.removeValue(forKey: id) != nil else { return }
+            guard let peer = authenticatedPeer(of: connection, claimedID: deviceID) else {
+                Log.signaling.error("hello from an unpaired device")
+                return refuse(connection, reason: "Dieses Gerät ist nicht (mehr) mit dem Mac gekoppelt.")
             }
-            let trusted = trustedDevices.contains(deviceID)
-            Log.signaling.info("hello from \(deviceName, privacy: .public), trusted: \(trusted), remote: \(remote != nil), code: \(code != nil)")
+            let justPaired = pairedConnections.remove(id) != nil
+            Log.signaling.info("hello from \(peer.name, privacy: .public), remote: \(connection is RelaySignalingChannel), code: \(code != nil), just paired: \(justPaired)")
             var issueToken = false
-            if let code, code.hasPrefix("t:") {
+            if justPaired {
+                // The pairing on this very connection proved code and approval.
+                issueToken = true
+            } else if let code, code.hasPrefix("t:") {
                 // Session token from an earlier code-authorized session of this very device.
                 guard sessionTokens.isValid(String(code.dropFirst(2)), for: deviceID) else {
                     connection.send(.denied(reason: "Sitzung abgelaufen. Bitte den Code neu eingeben."))
@@ -300,32 +426,20 @@ final class HostController: ObservableObject {
                 }
             } else if let code {
                 issueToken = true
-                // A valid authenticator code authorizes the session on any route.
-                if let reason = checkCode(code) {
-                    Log.signaling.info("Denied \(deviceName, privacy: .public): \(reason, privacy: .public)")
-                    connection.send(.denied(reason: reason))
-                    connection.close()
-                    return
+                // The paired key is the first factor, the code the second.
+                if let reason = checkCode(code, for: .session) {
+                    Log.signaling.info("Denied \(peer.name, privacy: .public): \(reason, privacy: .public)")
+                    return refuse(connection, reason: reason)
                 }
-            } else if remote != nil {
-                // Only paired devices can reach us over the relay; the code is the second factor.
-                guard !requiresCodeEachSession else {
-                    connection.send(.codeRequired)
-                    connection.close()
-                    return
-                }
-            } else {
-                // LAN without code: someone is near the Mac, so ask there.
-                guard trusted || confirm(deviceName, deviceID: deviceID) else {
-                    Log.signaling.info("Rejected \(deviceName, privacy: .public)")
-                    connection.send(.rejected)
-                    connection.close()
-                    return
-                }
+            } else if requiresCodeEachSession {
+                connection.send(.codeRequired)
+                connection.close()
+                return
             }
             if channel != nil { endSession() }
             channel = connection
-            clientName = deviceName
+            activePeerID = peer.id
+            clientName = peer.name
             connection.send(.accepted)
             if issueToken {
                 connection.send(.sessionToken(sessionTokens.issue(for: deviceID)))
@@ -340,44 +454,6 @@ final class HostController: ObservableObject {
         } else {
             session?.handle(message)
         }
-    }
-
-    /// Nobody controls this Mac without an explicit OK on the Mac itself.
-    private func confirm(_ deviceName: String, deviceID: String) -> Bool {
-        NSApp.activate(ignoringOtherApps: true)
-        let alert = NSAlert()
-        alert.messageText = "„\(deviceName)“ möchte diesen Mac steuern"
-        alert.informativeText = "Das Gerät sieht deinen Bildschirm und kann Maus und Tastatur bedienen."
-        alert.addButton(withTitle: "Erlauben")
-        alert.addButton(withTitle: "Ablehnen")
-        alert.addButton(withTitle: "Immer erlauben")
-        switch alert.runModal() {
-        case .alertFirstButtonReturn:
-            return true
-        case .alertThirdButtonReturn:
-            trustedDevices.insert(deviceID)
-            return true
-        default:
-            return false
-        }
-    }
-
-    // MARK: Trusted devices
-
-    private static let trustedDevicesKey = "trustedDevices"
-
-    /// Devices allowed to connect without asking. LAN-only for now (see DECISIONS D8).
-    private var trustedDevices: Set<String> {
-        get { Set(UserDefaults.standard.stringArray(forKey: Self.trustedDevicesKey) ?? []) }
-        set {
-            UserDefaults.standard.set(Array(newValue), forKey: Self.trustedDevicesKey)
-            hasTrustedDevices = !newValue.isEmpty
-        }
-    }
-
-    func forgetTrustedDevices() {
-        Log.session.info("Trusted devices cleared by user")
-        trustedDevices = []
     }
 
     private func startSession() {
@@ -525,6 +601,7 @@ final class HostController: ObservableObject {
         session = nil
         capturer = nil
         channel = nil
+        activePeerID = nil
         status = .waiting
     }
 

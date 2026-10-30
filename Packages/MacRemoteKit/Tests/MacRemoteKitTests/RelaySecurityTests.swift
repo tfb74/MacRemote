@@ -56,10 +56,12 @@ final class RelaySecurityTests: XCTestCase {
         let host = Curve25519.KeyAgreement.PrivateKey().publicKey.rawRepresentation
         let client = Curve25519.KeyAgreement.PrivateKey().publicKey.rawRepresentation
         let attacker = Curve25519.KeyAgreement.PrivateKey().publicKey.rawRepresentation
-        let code = RelayCrypto.comparisonCode(hostKey: host, clientKey: client)
-        XCTAssertEqual(code, RelayCrypto.comparisonCode(hostKey: host, clientKey: client))
+        let nonces = RelayCrypto.pairingNonce()
+        let code = RelayCrypto.comparisonCode(hostKey: host, clientKey: client, nonces: nonces)
+        XCTAssertEqual(code, RelayCrypto.comparisonCode(hostKey: host, clientKey: client, nonces: nonces))
+        XCTAssertNotEqual(code, RelayCrypto.comparisonCode(hostKey: host, clientKey: client, nonces: RelayCrypto.pairingNonce()))
         XCTAssertEqual(code.count, 7) // "123 456"
-        XCTAssertNotEqual(code, RelayCrypto.comparisonCode(hostKey: attacker, clientKey: client))
+        XCTAssertNotEqual(code, RelayCrypto.comparisonCode(hostKey: attacker, clientKey: client, nonces: nonces))
     }
 
     func testSessionTokensAreDeviceBoundAndExpire() {

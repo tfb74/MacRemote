@@ -20,7 +20,7 @@ public struct PairRequest: Sendable {
     public let deviceID: String
     public let deviceName: String
     public let publicKey: Data
-    /// Authenticator code; empty = confirm on the Mac by number comparison (D14).
+    /// Authenticator code; required together with the number comparison on the Mac (D20).
     public let code: String
     /// The number the requesting device shows.
     public let comparisonCode: String
@@ -59,7 +59,8 @@ public final class RelayMailbox {
     /// Host: a session hello from a paired device. Set handlers and `start()` the channel;
     /// the hello is delivered right after.
     public var onIncomingSession: ((RelaySignalingChannel) -> Void)?
-    /// Host: decide about a pairing request (check the code) and return nil to accept or a reason to deny.
+    /// Host: decide about a pairing request (check code, confirm on the Mac) and return nil to
+    /// accept or a reason to deny. The device is only stored once accepted.
     public var onPairRequest: ((PairRequest) -> String?)?
 
     /// Host: the ID shown to users, e.g. "K7QMR4XP".
@@ -72,7 +73,7 @@ public final class RelayMailbox {
     private var database: CKDatabase { container.publicCloudDatabase }
     private var links: [String: Link] = [:]
     private var channels: [String: RelaySignalingChannel] = [:]
-    private var pairingWaiters: [String: CheckedContinuation<Void, Error>] = [:]
+    private var pairingWaiters: [String: PairingWaiter] = [:]
     private var pollTimer: Timer?
     private var fastPollUntil = Date.distantPast
     private var lastPoll = Date.distantPast
@@ -97,6 +98,13 @@ public final class RelayMailbox {
         let session: String
         let message: SignalMessage
         let sent: Date
+    }
+
+    /// A client's pairing in progress, waiting for the Mac's nonce and decision.
+    private struct PairingWaiter {
+        let attempt: UUID
+        let continuation: CheckedContinuation<Void, Error>
+        let onNonce: (Data) -> Void
     }
 
     private struct PairPayload: Codable {
@@ -143,15 +151,18 @@ public final class RelayMailbox {
         }
     }
 
-    /// Pairs with the Mac `macID`, either with the current authenticator `code` or – with an
-    /// empty code – by number comparison: `onComparisonCode` gets the number to show while
-    /// someone confirms it on the Mac (D14).
+    /// Pairs with the Mac `macID` using the current authenticator `code`; the Mac then shows a
+    /// number that someone there compares with `onComparisonCode`'s and confirms (D14, D20).
+    /// The number includes a nonce the Mac picks after receiving our key, so a requesting device
+    /// cannot search for a key that yields a chosen number. The Mac itself is identified by its
+    /// `host-<MacID>` record, which only its creator can write.
     public func pair(macID: String, code: String,
                      onComparisonCode: ((String) -> Void)? = nil) async throws -> PairedPeer {
         guard status == .ready else { throw PairingError.unavailable }
         guard let host = try await fetchHost(macID: macID) else { throw PairingError.unknownMac }
-        if code.isEmpty {
-            onComparisonCode?(RelayCrypto.comparisonCode(hostKey: host.publicKey, clientKey: publicKey))
+        let existing = peers.first { $0.id == host.deviceID }
+        if let existing, existing.publicKey != host.publicKey {
+            throw PairingError.denied("Ein anderer Mac mit derselben Kennung ist schon gekoppelt. Bitte ihn zuerst entfernen.")
         }
 
         let key = try RelayCrypto.sharedKey(myKey: identity, theirPublicKey: host.publicKey)
@@ -175,26 +186,31 @@ public final class RelayMailbox {
 
         let peer = PairedPeer(id: host.deviceID, name: host.name, publicKey: host.publicKey,
                               presenceRecord: "host-\(macID)", confirmed: false)
-        addPeer(peer)
+        // The reply arrives over the pair's stream, which needs a link; an existing pairing stays as it is.
+        if existing == nil { addPeer(peer) }
         hosts[host.deviceID] = host
-        pollFast(for: code.isEmpty ? 180 : 90)
+        pollFast(for: 180)
 
+        let clientKey = publicKey
+        let attempt = UUID()
         do {
-            try await withThrowingTaskGroup(of: Void.self) { group in
-                group.addTask { @MainActor in
-                    try await withCheckedThrowingContinuation { self.pairingWaiters[peer.id] = $0 }
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+                // A newer attempt for the same Mac replaces an older one, which must not hang.
+                pairingWaiters[peer.id]?.continuation.resume(throwing: PairingError.timeout)
+                pairingWaiters[peer.id] = PairingWaiter(attempt: attempt, continuation: continuation) { nonce in
+                    onComparisonCode?(RelayCrypto.comparisonCode(hostKey: host.publicKey, clientKey: clientKey, nonces: nonce))
                 }
-                group.addTask {
-                    // A person confirming on the Mac needs longer than a code check.
-                    try await Task.sleep(nanoseconds: code.isEmpty ? 180_000_000_000 : 60_000_000_000)
-                    throw PairingError.timeout
+                // Someone at the Mac compares the numbers and confirms.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 180) { [weak self] in
+                    MainActor.assumeIsolated {
+                        guard let self, self.pairingWaiters[peer.id]?.attempt == attempt else { return }
+                        self.pairingWaiters.removeValue(forKey: peer.id)?.continuation.resume(throwing: PairingError.timeout)
+                    }
                 }
-                try await group.next()
-                group.cancelAll()
             }
         } catch {
             pairingWaiters[peer.id] = nil
-            removePeer(id: peer.id)
+            if existing == nil { removePeer(id: peer.id) }
             throw error
         }
         var confirmed = peer
@@ -206,10 +222,19 @@ public final class RelayMailbox {
     /// This device's public key, shared during pairing.
     public var publicKey: Data { identity.publicKey.rawRepresentation }
 
-    /// Stores a peer paired outside the relay, e.g. by number comparison in the LAN (D14).
-    public func addPairedPeer(_ peer: PairedPeer) {
+    /// Stores a peer paired outside the relay, e.g. in the LAN (D14). Refuses to replace a pairing
+    /// with the same ID but another key, so nobody can take over a paired device's slot.
+    @discardableResult
+    public func addPairedPeer(_ peer: PairedPeer) -> Bool {
+        guard !conflicts(id: peer.id, publicKey: peer.publicKey) else { return false }
         addPeer(peer)
         if role == .client { refresh() }
+        return true
+    }
+
+    /// True if `id` is already paired with a different key.
+    public func conflicts(id: String, publicKey: Data) -> Bool {
+        peers.contains { $0.id == id && $0.publicKey != publicKey }
     }
 
     public func removePeer(id: String) {
@@ -229,11 +254,14 @@ public final class RelayMailbox {
     }
 
     func send(_ message: SignalMessage, to peerID: String, session: String) {
-        Log.signaling.info("Relay send to \(peerID, privacy: .public), session \(session, privacy: .public)")
         guard let link = links[peerID] else {
-            Log.signaling.error("No pairing with \(peerID, privacy: .public)")
+            Log.signaling.error("Relay send without pairing")
             return
         }
+        send(message, over: link, session: session)
+    }
+
+    private func send(_ message: SignalMessage, over link: Link, session: String) {
         pollFast()
         let envelope = Envelope(session: session, message: message, sent: Date())
         let previous = sendChain
@@ -249,7 +277,7 @@ public final class RelayMailbox {
                 _ = try await database.modifyRecords(saving: [record], deleting: [])
                 UserDefaults.standard.set(seq + 1, forKey: seqKey)
                 scheduleDelete(record.recordID)
-                Log.signaling.info("Relay sent \(name, privacy: .public)")
+                Log.signaling.info("Relay sent message \(seq)")
             } catch {
                 Log.signaling.error("Relay send failed: \(String(describing: error), privacy: .public)")
             }
@@ -413,7 +441,7 @@ public final class RelayMailbox {
         while let record = records["m-\(link.inStream)-\(next)"] {
             next += 1
             UserDefaults.standard.set(next, forKey: key)
-            Log.signaling.info("Relay received \(record.recordID.recordName, privacy: .public)")
+            Log.signaling.info("Relay received message \(next - 1)")
             guard let box = record["box"] as? Data,
                   let data = try? RelayCrypto.open(box, key: link.key, recordName: record.recordID.recordName),
                   let envelope = try? MessageCoder.decode(Envelope.self, from: data),
@@ -424,11 +452,15 @@ public final class RelayMailbox {
 
     private func deliver(_ envelope: Envelope, from peer: PairedPeer) {
         if envelope.session == "pairing" {
-            let waiter = pairingWaiters.removeValue(forKey: peer.id)
-            if case let .denied(reason) = envelope.message {
-                waiter?.resume(throwing: PairingError.denied(reason))
-            } else {
-                waiter?.resume()
+            switch envelope.message {
+            case let .pairReveal(nonce):
+                pairingWaiters[peer.id]?.onNonce(nonce)
+            case let .denied(reason):
+                pairingWaiters.removeValue(forKey: peer.id)?.continuation.resume(throwing: PairingError.denied(reason))
+            case .accepted:
+                pairingWaiters.removeValue(forKey: peer.id)?.continuation.resume()
+            default:
+                break
             }
         } else if let channel = channels[envelope.session] {
             channel.deliver(envelope.message)
@@ -451,26 +483,32 @@ public final class RelayMailbox {
                   let payload = try? MessageCoder.decode(PairPayload.self, from: data),
                   Date().timeIntervalSince(record.creationDate ?? Date()) < Self.staleAge else { continue }
 
+            // A nonce picked only now, after the client's key is fixed, goes into the number.
+            let nonce = RelayCrypto.pairingNonce()
             let request = PairRequest(deviceID: payload.deviceID, deviceName: payload.deviceName,
                                       publicKey: clientKey, code: payload.code,
-                                      comparisonCode: RelayCrypto.comparisonCode(hostKey: publicKey, clientKey: clientKey))
+                                      comparisonCode: RelayCrypto.comparisonCode(hostKey: publicKey, clientKey: clientKey, nonces: nonce))
             let peer = PairedPeer(id: payload.deviceID, name: payload.deviceName, publicKey: clientKey,
                                   presenceRecord: "", confirmed: true)
-            // The reply needs a link even when the request is denied.
-            addPeer(peer)
-            if let reason = onPairRequest?(request) {
-                Log.signaling.info("Pairing denied for \(payload.deviceName, privacy: .public): \(reason, privacy: .public)")
-                send(.denied(reason: reason), to: peer.id, session: "pairing")
-                let peerID = peer.id
-                // Keep the link until the reply is out, then forget the device.
-                let chain = sendChain
-                Task {
-                    await chain?.value
-                    self.removePeer(id: peerID)
-                }
+            // The reply goes over a link of its own: the device is only stored once accepted,
+            // so a denied or undecided request never counts as paired.
+            let reply = makeLink(for: peer, key: key)
+            send(.pairReveal(nonce), over: reply, session: "pairing")
+            let reason: String?
+            if conflicts(id: peer.id, publicKey: clientKey) {
+                reason = "Diese Geräte-ID ist am Mac schon mit einem anderen Gerät gekoppelt."
+            } else if let decide = onPairRequest {
+                reason = decide(request)
+            } else {
+                reason = "Mac nicht bereit."
+            }
+            if let reason {
+                Log.signaling.info("Pairing denied: \(reason, privacy: .public)")
+                send(.denied(reason: reason), over: reply, session: "pairing")
             } else {
                 Log.signaling.info("Paired with \(payload.deviceName, privacy: .public)")
-                send(.accepted, to: peer.id, session: "pairing")
+                addPeer(peer)
+                send(.accepted, over: reply, session: "pairing")
             }
         }
         if announceNeeded { await announce() }
@@ -506,10 +544,14 @@ public final class RelayMailbox {
         links = [:]
         for peer in peers {
             guard let key = try? RelayCrypto.sharedKey(myKey: identity, theirPublicKey: peer.publicKey) else { continue }
-            links[peer.id] = Link(peer: peer, key: key,
-                                  outStream: RelayCrypto.streamID(key: key, senderID: deviceID),
-                                  inStream: RelayCrypto.streamID(key: key, senderID: peer.id))
+            links[peer.id] = makeLink(for: peer, key: key)
         }
+    }
+
+    private func makeLink(for peer: PairedPeer, key: SymmetricKey) -> Link {
+        Link(peer: peer, key: key,
+             outStream: RelayCrypto.streamID(key: key, senderID: deviceID),
+             inStream: RelayCrypto.streamID(key: key, senderID: peer.id))
     }
 
     // MARK: Cleanup

@@ -186,7 +186,7 @@ public final class PeerSession: NSObject {
         case let .iceConfig(servers, relayOnly):
             // Client: must be applied before the offer, i.e. before gathering starts.
             applyIceConfig(servers: servers, relayOnly: relayOnly)
-        case .hello, .accepted, .rejected, .codeRequired, .denied, .sessionToken, .bye, .pairRequest, .pairInfo, .pairConfirmed:
+        case .hello, .accepted, .rejected, .codeRequired, .denied, .sessionToken, .bye, .pairRequest, .pairInfo, .pairNonce, .pairReveal, .pairConfirmed:
             break
         }
     }

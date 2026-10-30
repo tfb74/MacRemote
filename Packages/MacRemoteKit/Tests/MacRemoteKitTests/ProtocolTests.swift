@@ -36,8 +36,10 @@ final class ProtocolTests: XCTestCase {
             .hello(deviceName: "iPhone", deviceID: "X", code: nil),
             .codeRequired,
             .sessionToken("abc"),
-            .pairRequest(deviceName: "iPad", deviceID: "A", publicKey: Data([1, 2, 3])),
-            .pairInfo(deviceID: "M", name: "Mac", publicKey: Data([4]), macID: "ABCD2345"),
+            .pairRequest(deviceName: "iPad", deviceID: "A", publicKey: Data([1, 2, 3]), code: "123456"),
+            .pairInfo(deviceID: "M", name: "Mac", publicKey: Data([4]), macID: "ABCD2345", commitment: Data([5])),
+            .pairNonce(Data([6])),
+            .pairReveal(Data([7])),
             .pairConfirmed,
         ]
         for message in messages {

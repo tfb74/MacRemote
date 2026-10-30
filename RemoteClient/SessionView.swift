@@ -183,14 +183,25 @@ struct SessionView: View {
             VStack(spacing: 12) {
                 Image(systemName: "link.badge.plus").font(.largeTitle)
                 Text(code).font(.system(size: 44, weight: .semibold, design: .monospaced))
-                Text("Bestätige am Mac, dass dort dieselbe Zahl steht.").multilineTextAlignment(.center)
-                ProgressView()
+                if controller.hasConfirmedComparison {
+                    Text("Jetzt am Mac bestätigen, dass dort dieselbe Zahl steht.").multilineTextAlignment(.center)
+                    ProgressView()
+                } else {
+                    Text("Steht am Mac genau dieselbe Zahl? Nur dann bestätigen.").multilineTextAlignment(.center)
+                    HStack {
+                        Button("Abbrechen", role: .cancel) { controller.confirmComparison(false) }
+                            .buttonStyle(.bordered)
+                        Button("Stimmt überein") { controller.confirmComparison(true) }
+                            .buttonStyle(.borderedProminent)
+                    }
+                }
             }
             .padding(24)
             .frame(maxWidth: 320)
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
         case let .needsCode(message):
-            CodeEntryCard(message: message, onSubmit: controller.submit(code:))
+            CodeEntryCard(message: message, isPairing: controller.target.needsPairing,
+                          onSubmit: controller.submit(code:))
         case let .reconnecting(attempt):
             StatusCard(icon: "arrow.triangle.2.circlepath", text: "Verbindung unterbrochen – neuer Versuch (\(attempt)) …", showsProgress: true)
         case let .ended(reason):
@@ -312,6 +323,7 @@ private struct BarHandle: View {
 /// Asks for the authenticator code; iOS can fill it from the Passwords app.
 private struct CodeEntryCard: View {
     let message: String?
+    let isPairing: Bool
     let onSubmit: (String) -> Void
     @State private var code = ""
     @FocusState private var focused: Bool
@@ -320,6 +332,10 @@ private struct CodeEntryCard: View {
         VStack(spacing: 12) {
             Image(systemName: "lock.rotation").font(.largeTitle)
             Text("Code aus deiner Authenticator-App").font(.headline)
+            if isPairing {
+                Text("Zum Koppeln mit diesem Mac. Danach bestätigst du hier und am Mac dieselbe Zahl.")
+                    .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            }
             if let message {
                 Text(message).foregroundStyle(.red).multilineTextAlignment(.center)
             }

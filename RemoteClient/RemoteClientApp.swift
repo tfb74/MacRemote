@@ -35,7 +35,8 @@ struct RemoteClientApp: App {
 
 /// How a session reaches the Mac.
 enum ConnectionRoute: Hashable {
-    case lan(NWEndpoint)
+    /// `host` is the paired Mac whose key the LAN handshake must prove; nil only for pairing.
+    case lan(NWEndpoint, host: PairedPeer?)
     case cloud(deviceID: String)
 
     var isCloud: Bool {
@@ -51,7 +52,7 @@ struct SessionTarget: Hashable {
     var needsPairing = false
 }
 
-/// A Mac found via Bonjour, paired over iCloud, or both (matched by name).
+/// A Mac found via Bonjour, paired over iCloud, or both (matched by the TXT device ID).
 struct RemoteHost: Identifiable {
     let name: String
     var endpoint: NWEndpoint?
@@ -63,7 +64,7 @@ struct RemoteHost: Identifiable {
 
     /// LAN when possible: Bonjour signaling is instant, the iCloud relay takes seconds.
     var preferredRoute: ConnectionRoute? {
-        if let endpoint { return .lan(endpoint) }
+        if let endpoint { return .lan(endpoint, host: paired) }
         if let paired, isCloudOnline { return .cloud(deviceID: paired.id) }
         return nil
     }
@@ -113,16 +114,15 @@ final class HostBrowser: ObservableObject {
         if let peer = host.paired { relay.removePeer(id: peer.id) }
     }
 
-    /// One row per Mac: matched by device ID (from the Bonjour TXT record), by name as fallback.
+    /// One row per Mac, matched by device ID (from the Bonjour TXT record). The ID is public, so a
+    /// match only picks the row; the connection itself checks the paired key (D20).
     private func merge() {
         var byKey: [String: RemoteHost] = [:]
         for peer in relay.peers where peer.confirmed {
             byKey[peer.id] = RemoteHost(name: peer.name, paired: peer, announcement: relay.hosts[peer.id])
         }
         for host in lanHosts {
-            let key = host.deviceID.flatMap { byKey[$0] != nil ? $0 : nil }
-                ?? byKey.first { $0.value.name == host.name }?.key
-                ?? host.deviceID ?? host.name
+            let key = host.deviceID ?? "lan:\(host.name)"
             byKey[key, default: RemoteHost(name: host.name)].endpoint = host.endpoint
         }
         hosts = byKey.values.sorted { $0.name < $1.name }
@@ -203,7 +203,7 @@ private struct HostRow: View {
                 Button("Aufwecken (im WLAN)", systemImage: "power", action: wake)
             }
             if let endpoint = host.endpoint {
-                NavigationLink("Lokal verbinden", value: SessionTarget(name: host.name, route: .lan(endpoint),
+                NavigationLink("Lokal verbinden", value: SessionTarget(name: host.name, route: .lan(endpoint, host: host.paired),
                                                                        needsPairing: host.paired == nil))
             }
             if let peer = host.paired, host.isCloudOnline {
@@ -269,8 +269,8 @@ private struct AddMacView: View {
 
     private var normalizedID: String? { PairingCode.normalize(macID) }
     private var digits: String { code.filter(\.isNumber) }
-    /// Without a code the pairing is confirmed on the Mac by number comparison (D14).
-    private var isValid: Bool { normalizedID != nil && (digits.isEmpty || digits.count == 6) }
+    /// Pairing needs the code and a confirmation of the number on the Mac (D20).
+    private var isValid: Bool { normalizedID != nil && digits.count == 6 }
 
     var body: some View {
         NavigationStack {
@@ -280,12 +280,12 @@ private struct AddMacView: View {
                         .textInputAutocapitalization(.characters)
                         .autocorrectionDisabled()
                         .font(.body.monospaced())
-                    TextField("Authenticator-Code (optional)", text: $code)
+                    TextField("Authenticator-Code", text: $code)
                         .keyboardType(.numberPad)
                         .textContentType(.oneTimeCode)
                         .font(.body.monospaced())
                 } footer: {
-                    Text("Die ID steht im Menü von MacRemote Host. Ohne Code bestätigst du die Kopplung am Mac – dort erscheint dieselbe Zahl wie hier. Mit Code aus deiner Authenticator-App geht es ohne jemanden am Mac.")
+                    Text("Die ID steht im Menü von MacRemote Host, der Code in deiner Authenticator-App. Danach erscheint am Mac dieselbe Zahl wie hier – dort bestätigen.")
                 }
                 if let comparisonCode {
                     Section {

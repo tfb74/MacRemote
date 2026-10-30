@@ -89,8 +89,8 @@ private struct SecuritySettings: View {
                     openWindow(id: "authenticator")
                 }
             }
-            Toggle("Code bei jeder Verbindung über iCloud verlangen", isOn: $controller.requiresCodeEachSession)
-            Text("Aus: gekoppelte Geräte verbinden sich von unterwegs ohne Code. Nach einem Code gilt die Sitzung 12 Stunden ohne erneute Abfrage.")
+            Toggle("Code bei jeder Verbindung verlangen", isOn: $controller.requiresCodeEachSession)
+            Text("Gilt im WLAN und über iCloud. Aus: gekoppelte Geräte verbinden sich ohne Code. Nach einem Code gilt die Sitzung 12 Stunden ohne erneute Abfrage. Fremde Geräte kommen nie herein – Koppeln braucht immer Code und Bestätigung am Mac.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -105,7 +105,7 @@ private struct DeviceSettings: View {
         Form {
             Section("Gekoppelte Geräte") {
                 if controller.pairedDevices.isEmpty {
-                    Text("Noch keine. Im WLAN: MacRemote auf dem iPad öffnen und diesen Mac antippen.")
+                    Text("Noch keine. Im WLAN: MacRemote auf dem iPad öffnen, diesen Mac antippen und den Authenticator-Code eingeben.")
                         .foregroundStyle(.secondary)
                 }
                 ForEach(controller.pairedDevices) { peer in
@@ -114,12 +114,6 @@ private struct DeviceSettings: View {
                         Spacer()
                         Button("Entkoppeln", role: .destructive) { controller.unpair(peer) }
                     }
-                }
-            }
-            if controller.hasTrustedDevices {
-                Section("Im WLAN ohne Rückfrage erlaubt") {
-                    Button("Allen vertrauten Geräten das Vertrauen entziehen", role: .destructive,
-                           action: controller.forgetTrustedDevices)
                 }
             }
         }
