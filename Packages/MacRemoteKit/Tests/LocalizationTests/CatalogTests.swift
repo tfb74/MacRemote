@@ -12,8 +12,6 @@ final class CatalogTests: XCTestCase {
         "MacHost/SessionIndicator.swift",
         "MacHost/SettingsView.swift",
         "MacHost/WelcomeWindow.swift",
-        "Packages/MacRemoteKit/Sources/MacRemoteKit/Relay/RelayMailbox.swift",
-        "Packages/MacRemoteKit/Sources/MacRemoteKit/Transport/FileTransfer.swift",
         "RemoteClient/GestureHelpView.swift",
         "RemoteClient/RemoteClientApp.swift",
         "RemoteClient/SessionController.swift",

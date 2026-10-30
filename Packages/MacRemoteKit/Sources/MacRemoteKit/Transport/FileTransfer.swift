@@ -129,7 +129,7 @@ public final class FileTransferManager: NSObject {
             do {
                 data = try job.handle.read(upToCount: Self.chunkSize) ?? Data()
             } catch {
-                fail(job, "Datei konnte nicht gelesen werden: \(error.localizedDescription)")
+                fail(job, String(localized: "The file could not be read: \(error.localizedDescription)", bundle: KitLocalization.bundle))
                 continue
             }
             if data.isEmpty {
@@ -153,7 +153,7 @@ public final class FileTransferManager: NSObject {
             sendControl(.offer(id: job.id, name: url.lastPathComponent, size: job.size, purpose: purpose))
             Log.session.info("Sending file \(url.lastPathComponent, privacy: .public) (\(job.size) bytes)")
         } catch {
-            notifyFailure("\(url.lastPathComponent) konnte nicht geöffnet werden.")
+            notifyFailure(String(localized: "\(url.lastPathComponent) could not be opened.", bundle: KitLocalization.bundle))
         }
     }
 
@@ -191,16 +191,16 @@ public final class FileTransferManager: NSObject {
         switch control {
         case let .offer(id, name, size, purpose):
             // Never trust the sender's name as a path.
-            let safeName = (name as NSString).lastPathComponent.replacingOccurrences(of: ":", with: "_")
+            let safeName = FileNames.safeIncomingName(name)
             let folder = receiveDirectory.appendingPathComponent(id.uuidString)
-            let url = folder.appendingPathComponent(safeName.isEmpty ? "Datei" : safeName)
+            let url = folder.appendingPathComponent(safeName)
             do {
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                 FileManager.default.createFile(atPath: url.path, contents: nil)
                 incoming[id] = Incoming(name: safeName, purpose: purpose, size: size, url: url,
                                         handle: try FileHandle(forWritingTo: url))
             } catch {
-                notifyFailure("\(safeName) konnte nicht gespeichert werden.")
+                notifyFailure(String(localized: "\(safeName) could not be saved.", bundle: KitLocalization.bundle))
             }
         case let .complete(id, sha256):
             guard let transfer = incoming.removeValue(forKey: id) else { return }
@@ -217,13 +217,13 @@ public final class FileTransferManager: NSObject {
                 }
             } else {
                 try? FileManager.default.removeItem(at: transfer.url)
-                notifyFailure("\(transfer.name) kam beschädigt an.")
+                notifyFailure(String(localized: "\(transfer.name) arrived damaged.", bundle: KitLocalization.bundle))
             }
         case let .cancel(id):
             guard let transfer = incoming.removeValue(forKey: id) else { return }
             try? transfer.handle.close()
             try? FileManager.default.removeItem(at: transfer.url)
-            notifyFailure("Übertragung von \(transfer.name) abgebrochen.")
+            notifyFailure(String(localized: "Transfer of \(transfer.name) was cancelled.", bundle: KitLocalization.bundle))
         }
     }
 
@@ -234,7 +234,7 @@ public final class FileTransferManager: NSObject {
             try transfer.handle.write(contentsOf: data)
         } catch {
             incoming[id] = nil
-            notifyFailure("\(transfer.name) konnte nicht geschrieben werden.")
+            notifyFailure(String(localized: "\(transfer.name) could not be written.", bundle: KitLocalization.bundle))
             return
         }
         transfer.hasher.update(data: data)

@@ -10,8 +10,9 @@ public enum SignalMessage: Codable, Equatable, Sendable {
     case rejected
     /// The Mac wants an authenticator code for this session.
     case codeRequired
-    /// Refused with a reason to show, e.g. a wrong code or a lockout.
-    case denied(reason: String)
+    /// Refused with a reason to show, e.g. a wrong code or a lockout. `reason` is in the Mac's
+    /// language (for older clients); `key` lets a newer client word it in its own (D23).
+    case denied(reason: String, key: DenialReason? = nil)
     /// After a session authorized by code: lets this device skip the code for a while.
     /// Sent back in `hello` as code `t:<token>`.
     case sessionToken(String)

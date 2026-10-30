@@ -1,6 +1,13 @@
 import Foundation
 
 public enum FileNames {
+    /// A file name offered by the peer, never trusted as a path; empty names get a localized placeholder.
+    public static func safeIncomingName(_ name: String) -> String {
+        let safe = (name as NSString).lastPathComponent.replacingOccurrences(of: ":", with: "_")
+        return safe.isEmpty ? String(localized: "File", bundle: KitLocalization.bundle,
+                                     comment: "Placeholder name for a received file without a name.") : safe
+    }
+
     /// Moves `source` into `folder` as `name`, adding " 2", " 3", … instead of overwriting.
     public static func moveUnique(_ source: URL, into folder: URL, name: String) throws -> URL {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

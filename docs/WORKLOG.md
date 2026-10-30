@@ -2,6 +2,12 @@
 
 Neueste Einträge oben.
 
+## 2026-10-30 – Lokalisierung T3/T4: Protokoll-Schlüssel (D23)
+- T3: `Protocol/RemoteText.swift` (`DenialReason`, `HostNotice`, tolerantes flaches `Codable`, `displayText(fallback:)`); `SignalMessage.denied(reason:key:)`, `ControlMessage.notice/.info(_:key:)` mit optionalem Schlüssel (kein neuer Case). Tests belegen beide Richtungen: Altformat-JSON decodiert mit `key == nil`, test-lokale Legacy-Enums lesen neue Nachrichten, `key == nil` wird nicht geschrieben; LAN-Loopback überträgt `.denied` mit Schlüssel. 11 Gründe + 3 Hinweise im Kit-Katalog (de wortgleich, es `needs_review`, Plural für Minuten).
+- T4: Mac sendet Text (Mac-Sprache) plus Schlüssel (`refuse`, `checkCode`, Pairing, Sitzung abgelaufen, Aufnahme-Hinweise, Datei-Info); iPad zeigt `key.displayText(fallback:)`; `onPairRequest` → `DenialReason?`, `PairingError.denied(DenialReason?, fallback:)`; übrige Kit-Texte (`PairingError`, `TurnError`, `FileTransfer`, Ersatzname „File“, `deviceName = "Device"`) im Katalog. `RelayMailbox.swift`/`FileTransfer.swift` von der Ausnahmeliste.
+- Geprüft: `swift test` 67 Tests grün, MacHost- und RemoteClient-Build ok.
+- Offen: Ende-zu-Ende (Mac Deutsch, Simulator `-AppleLanguages (es)`, falscher Code) nicht ausgeführt (Simulator-Liste kaputt). Test-Hinweis: der Testrechner läuft auf Deutsch, Sprachtests laden daher die `*.lproj` direkt.
+
 ## 2026-10-30 – Lokalisierung T2: Katalog-Prüfung als Test (D23)
 - Neu: Test-Target `LocalizationTests` im Kit (ohne Abhängigkeiten), `CatalogTests`: alle `*.xcstrings` (MacHost, RemoteClient, Kit) – `sourceLanguage == en`, de/es vorhanden und nicht leer (inkl. Plural-/Device-Varianten), kein `new`/`stale`, gleiche Formatplatzhalter; Info-Ausgabe der `needs_review`-Zahl je Sprache (aktuell de 0, es 3). `testNoGermanLiteralsInSources`: verbietet `äöüÄÖÜß„` in String-Literalen (ohne `Log.`-Zeilen und Kommentare), mit Ausnahmeliste (11 Dateien: AuthenticatorSetupView, HostController, SessionIndicator, SettingsView, WelcomeWindow, RelayMailbox, FileTransfer, GestureHelpView, RemoteClientApp, SessionController, SessionView); veraltete Einträge in der Liste lassen den Test fehlschlagen. Dazu ein Selbsttest des Lint-Scanners.
 - Gegenproben (temporär, zurückgenommen): fehlendes `es`, abweichender Platzhalter, Zustand `new`, Umlaut-Literal in `MacHostApp.swift`, überflüssiger Listeneintrag – jeweils rot.

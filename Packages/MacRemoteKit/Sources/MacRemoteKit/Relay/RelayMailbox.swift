@@ -61,12 +61,12 @@ public final class RelayMailbox {
     public var onIncomingSession: ((RelaySignalingChannel) -> Void)?
     /// Host: decide about a pairing request (check code, confirm on the Mac) and return nil to
     /// accept or a reason to deny. The device is only stored once accepted.
-    public var onPairRequest: ((PairRequest) -> String?)?
+    public var onPairRequest: ((PairRequest) -> DenialReason?)?
 
     /// Host: the ID shown to users, e.g. "K7QMR4XP".
     public private(set) lazy var macID: String = Self.storedMacID()
     /// Name shown to the other side (Mac name or iPad name).
-    public var deviceName = "Gerät"
+    public var deviceName = "Device"
 
     private let identity = PeerStore.identityKey()
     private let container = CKContainer(identifier: RelayMailbox.containerIdentifier)
@@ -137,16 +137,21 @@ public final class RelayMailbox {
 
     public enum PairingError: LocalizedError {
         case unknownMac
-        case denied(String)
+        /// `key` is the Mac's reason as a key (shown in this device's language); `fallback` is the
+        /// Mac's own text, used when the Mac is older or sent a key this version does not know.
+        case denied(DenialReason?, fallback: String)
         case timeout
         case unavailable
 
         public var errorDescription: String? {
             switch self {
-            case .unknownMac: return "Keinen Mac mit dieser MacRemote-ID gefunden."
-            case let .denied(reason): return reason
-            case .timeout: return "Der Mac hat nicht geantwortet. Läuft MacRemote Host dort?"
-            case .unavailable: return "iCloud ist auf diesem Gerät nicht verfügbar."
+            case .unknownMac:
+                return String(localized: "No Mac found with this MacRemote ID.", bundle: KitLocalization.bundle)
+            case let .denied(key, fallback): return key.displayText(fallback: fallback)
+            case .timeout:
+                return String(localized: "The Mac did not respond. Is MacRemote Host running there?", bundle: KitLocalization.bundle)
+            case .unavailable:
+                return String(localized: "iCloud is not available on this device.", bundle: KitLocalization.bundle)
             }
         }
     }
@@ -162,7 +167,8 @@ public final class RelayMailbox {
         guard let host = try await fetchHost(macID: macID) else { throw PairingError.unknownMac }
         let existing = peers.first { $0.id == host.deviceID }
         if let existing, existing.publicKey != host.publicKey {
-            throw PairingError.denied("Ein anderer Mac mit derselben Kennung ist schon gekoppelt. Bitte ihn zuerst entfernen.")
+            throw PairingError.denied(nil, fallback: String(localized: "Another Mac with the same ID is already paired. Please remove it first.",
+                                                            bundle: KitLocalization.bundle))
         }
 
         let key = try RelayCrypto.sharedKey(myKey: identity, theirPublicKey: host.publicKey)
@@ -455,8 +461,8 @@ public final class RelayMailbox {
             switch envelope.message {
             case let .pairReveal(nonce):
                 pairingWaiters[peer.id]?.onNonce(nonce)
-            case let .denied(reason):
-                pairingWaiters.removeValue(forKey: peer.id)?.continuation.resume(throwing: PairingError.denied(reason))
+            case let .denied(reason, key):
+                pairingWaiters.removeValue(forKey: peer.id)?.continuation.resume(throwing: PairingError.denied(key, fallback: reason))
             case .accepted:
                 pairingWaiters.removeValue(forKey: peer.id)?.continuation.resume()
             default:
@@ -494,17 +500,18 @@ public final class RelayMailbox {
             // so a denied or undecided request never counts as paired.
             let reply = makeLink(for: peer, key: key)
             send(.pairReveal(nonce), over: reply, session: "pairing")
-            let reason: String?
+            let reason: DenialReason?
             if conflicts(id: peer.id, publicKey: clientKey) {
-                reason = "Diese Geräte-ID ist am Mac schon mit einem anderen Gerät gekoppelt."
+                reason = .deviceIDTaken
             } else if let decide = onPairRequest {
                 reason = decide(request)
             } else {
-                reason = "Mac nicht bereit."
+                reason = .macNotReady
             }
             if let reason {
-                Log.signaling.info("Pairing denied: \(reason, privacy: .public)")
-                send(.denied(reason: reason), over: reply, session: "pairing")
+                // The text is in this Mac's language (older iPads show it); the key lets newer ones translate.
+                Log.signaling.info("Pairing denied: \(reason.text, privacy: .public)")
+                send(.denied(reason: reason.text, key: reason), over: reply, session: "pairing")
             } else {
                 Log.signaling.info("Paired with \(payload.deviceName, privacy: .public)")
                 addPeer(peer)

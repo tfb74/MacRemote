@@ -28,9 +28,9 @@ public enum CloudflareTurn {
 
         public var errorDescription: String? {
             switch self {
-            case .missingCredentials: return "Key-ID oder API-Token fehlt."
-            case let .http(code, body): return "Cloudflare antwortet mit \(code): \(body.prefix(200))"
-            case .unexpectedResponse: return "Unerwartete Antwort von Cloudflare."
+            case .missingCredentials: return String(localized: "Key ID or API token is missing.", bundle: KitLocalization.bundle)
+            case let .http(code, body): return String(localized: "Cloudflare responded with \(code): \(String(body.prefix(200)))", bundle: KitLocalization.bundle)
+            case .unexpectedResponse: return String(localized: "Unexpected response from Cloudflare.", bundle: KitLocalization.bundle)
             }
         }
     }

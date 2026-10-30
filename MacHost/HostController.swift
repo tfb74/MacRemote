@@ -73,7 +73,7 @@ final class HostController: ObservableObject {
     static let downloadFolder = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("MacRemote")
     /// Sent once the data channel is open if capture failed before.
-    private var captureNotice: String?
+    private var captureNotice: HostNotice?
 
     init() {
         keepsAwake = power.keepsAwake
@@ -101,7 +101,7 @@ final class HostController: ObservableObject {
         relay.onIncomingSession = { [weak self] channel in self?.accept(channel) }
         relay.onPairRequest = { [weak self] request in
             // nil means accepted, so it must not be replaced by a fallback.
-            guard let self else { return "Mac nicht bereit." }
+            guard let self else { return .macNotReady }
             return self.checkPairing(request)
         }
         AppDelegate.onRemoteNotification = { [weak self] in self?.relay.refresh() }
@@ -159,7 +159,8 @@ final class HostController: ObservableObject {
             do {
                 let saved = try FileNames.moveUnique(url, into: Self.downloadFolder, name: name)
                 self?.transferStatus = "Empfangen: \(saved.lastPathComponent)"
-                session?.send(.info("„\(saved.lastPathComponent)“ liegt am Mac in Downloads › MacRemote."))
+                let notice = HostNotice.fileSavedOnMac(name: saved.lastPathComponent)
+                session?.send(.info(notice.text, key: notice))
             } catch {
                 self?.transferStatus = "Speichern fehlgeschlagen: \(name)"
             }
@@ -200,27 +201,26 @@ final class HostController: ObservableObject {
     /// Pairing needs both factors (D20): the current authenticator code, and someone at the Mac
     /// confirming that both screens show the same number. The code is checked first, so strangers
     /// cannot pop up dialogs on the Mac.
-    private func checkPairing(_ request: PairRequest) -> String? {
+    private func checkPairing(_ request: PairRequest) -> DenialReason? {
         // Busy first, so a valid code is not used up for nothing.
-        guard !isPairingDialogOpen else { return Self.pairingBusy }
+        guard !isPairingDialogOpen else { return .pairingBusy }
         if let reason = checkPairingCode(request.code) {
-            securityLog.record(.refused, "Kopplung über iCloud („\(request.deviceName)“): \(reason)")
+            securityLog.record(.refused, "Kopplung über iCloud („\(request.deviceName)“): \(reason.text)")
             return reason
         }
         guard confirmPairing(request.deviceName, comparisonCode: request.comparisonCode) else {
             securityLog.record(.refused, "Kopplung über iCloud („\(request.deviceName)“) am Mac abgelehnt")
-            return "Am Mac abgelehnt."
+            return .rejectedOnMac
         }
         securityLog.record(.paired, "„\(request.deviceName)“ über iCloud gekoppelt", notify: "Neues Gerät gekoppelt")
         return nil
     }
 
-    private func checkPairingCode(_ code: String) -> String? {
-        guard !code.isEmpty else { return "Zum Koppeln bitte den Code aus der Authenticator-App eingeben." }
+    private func checkPairingCode(_ code: String) -> DenialReason? {
+        guard !code.isEmpty else { return .pairingCodeMissing }
         return checkCode(code, for: .pairing)
     }
 
-    private static let pairingBusy = "Am Mac wartet schon eine Kopplung. Bitte gleich noch einmal versuchen."
     private static let pairingTimeout: TimeInterval = 180
 
     /// Only one pairing dialog at a time.
@@ -265,11 +265,11 @@ final class HostController: ObservableObject {
         let id = ObjectIdentifier(connection)
         guard let key = connection.remoteKey, lanPairings[id] == nil else { return refuse(connection) }
         guard !relay.conflicts(id: deviceID, publicKey: key) else {
-            return refuse(connection, reason: "Diese Geräte-ID ist am Mac schon mit einem anderen Gerät gekoppelt.")
+            return refuse(connection, reason: .deviceIDTaken)
         }
-        guard !isPairingDialogOpen else { return refuse(connection, reason: Self.pairingBusy) }
+        guard !isPairingDialogOpen else { return refuse(connection, reason: .pairingBusy) }
         if let reason = checkPairingCode(code) {
-            securityLog.record(.refused, "Kopplung im WLAN („\(deviceName)“): \(reason)")
+            securityLog.record(.refused, "Kopplung im WLAN („\(deviceName)“): \(reason.text)")
             return refuse(connection, reason: reason)
         }
 
@@ -282,7 +282,7 @@ final class HostController: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.pairingTimeout) { [weak self, weak connection] in
             guard let self, let connection, self.lanPairings[id] === pairing else { return }
             self.lanPairings[id] = nil
-            self.refuse(connection, reason: "Zeit für die Kopplung abgelaufen.")
+            self.refuse(connection, reason: .pairingTimedOut)
         }
     }
 
@@ -294,7 +294,7 @@ final class HostController: ObservableObject {
         connection.send(.pairReveal(pairing.nonce))
         guard !isPairingDialogOpen else {
             lanPairings[id] = nil
-            return refuse(connection, reason: Self.pairingBusy)
+            return refuse(connection, reason: .pairingBusy)
         }
         let comparison = RelayCrypto.comparisonCode(hostKey: relay.publicKey, clientKey: pairing.peer.publicKey,
                                                     nonces: clientNonce + pairing.nonce)
@@ -304,7 +304,7 @@ final class HostController: ObservableObject {
         guard confirmed else {
             lanPairings[id] = nil
             securityLog.record(.refused, "Kopplung im WLAN („\(pairing.peer.name)“) am Mac abgelehnt")
-            return refuse(connection, reason: "Am Mac abgelehnt.")
+            return refuse(connection, reason: .rejectedOnMac)
         }
         pairing.macConfirmed = true
         finishPairingIfConfirmed(on: connection)
@@ -320,12 +320,13 @@ final class HostController: ObservableObject {
         connection.send(.pairConfirmed)
     }
 
-    private func refuse(_ connection: SignalingChannel, reason: String? = nil) {
-        connection.send(reason.map { .denied(reason: $0) } ?? .rejected)
+    /// The text goes along in the Mac's language for older iPads; the key lets newer ones translate it (D23).
+    private func refuse(_ connection: SignalingChannel, reason: DenialReason? = nil) {
+        connection.send(reason.map { .denied(reason: $0.text, key: $0) } ?? .rejected)
         connection.close()
     }
 
-    private func checkCode(_ code: String, for purpose: TOTPGuard.Purpose) -> String? {
+    private func checkCode(_ code: String, for purpose: TOTPGuard.Purpose) -> DenialReason? {
         switch codeGuard.check(code, for: purpose) {
         case .accepted: return nil
         case .wrongCode:
@@ -335,11 +336,11 @@ final class HostController: ObservableObject {
                 securityLog.record(.refused, "Mehrere falsche Codes – Eingabe für \(Int((lockout / 60).rounded(.up))) min gesperrt",
                                    notify: "Falsche Authenticator-Codes")
             }
-            return "Falscher Code."
-        case .reused: return "Dieser Code wurde schon benutzt. Bitte den nächsten abwarten."
+            return .wrongCode
+        case .reused: return .codeReused
         case .lockedOut:
             let minutes = Int((codeGuard.lockoutRemaining(for: purpose) / 60).rounded(.up))
-            return "Zu viele Fehlversuche. Bitte \(minutes) Minute\(minutes == 1 ? "" : "n") warten."
+            return .lockedOut(minutes: minutes)
         }
     }
 
@@ -443,7 +444,7 @@ final class HostController: ObservableObject {
             guard let peer = authenticatedPeer(of: connection, claimedID: deviceID) else {
                 Log.signaling.error("hello from an unpaired device")
                 securityLog.record(.refused, "Verbindung von einem nicht gekoppelten Gerät abgelehnt")
-                return refuse(connection, reason: "Dieses Gerät ist nicht (mehr) mit dem Mac gekoppelt.")
+                return refuse(connection, reason: .notPaired)
             }
             let justPaired = pairedConnections.remove(id) != nil
             Log.signaling.info("hello from \(peer.name, privacy: .public), remote: \(connection is RelaySignalingChannel), code: \(code != nil), just paired: \(justPaired)")
@@ -454,7 +455,7 @@ final class HostController: ObservableObject {
             } else if let code, code.hasPrefix("t:") {
                 // Session token from an earlier code-authorized session of this very device.
                 guard sessionTokens.isValid(String(code.dropFirst(2)), for: deviceID) else {
-                    connection.send(.denied(reason: "Sitzung abgelaufen. Bitte den Code neu eingeben."))
+                    connection.send(.denied(reason: DenialReason.sessionExpired.text, key: .sessionExpired))
                     connection.close()
                     return
                 }
@@ -462,7 +463,7 @@ final class HostController: ObservableObject {
                 issueToken = true
                 // The paired key is the first factor, the code the second.
                 if let reason = checkCode(code, for: .session) {
-                    securityLog.record(.refused, "„\(peer.name)“: \(reason)")
+                    securityLog.record(.refused, "„\(peer.name)“: \(reason.text)")
                     return refuse(connection, reason: reason)
                 }
             } else if requiresCodeEachSession {
@@ -591,11 +592,11 @@ final class HostController: ObservableObject {
                 Log.capture.error("Capture failed: \(error.localizedDescription, privacy: .public)")
                 status = .error("Bildschirmaufnahme fehlgeschlagen: \(error.localizedDescription)")
                 // Without this the client would only see a black screen.
-                let hint = hasScreenPermission
-                    ? "Bildschirmaufnahme am Mac fehlgeschlagen: \(error.localizedDescription)"
-                    : "Der Mac hat MacRemote noch keine Bildschirmaufnahme erlaubt (Systemeinstellungen → Datenschutz)."
+                let hint: HostNotice = hasScreenPermission
+                    ? .captureFailed(detail: error.localizedDescription)
+                    : .captureNotPermitted
                 captureNotice = hint
-                session?.send(.notice(hint))
+                session?.send(.notice(hint.text, key: hint))
             }
         }
     }
@@ -681,7 +682,7 @@ extension HostController: PeerSessionDelegate {
                 Log.session.info("Wake info: \(wake.interfaces.count) interface(s)")
                 session.send(.wakeInfo(wake))
             }
-            if let captureNotice { session.send(.notice(captureNotice)) }
+            if let captureNotice { session.send(.notice(captureNotice.text, key: captureNotice)) }
             clipboard.onLocalCopy = { [weak session] text in session?.send(.clipboard(text)) }
             clipboard.onLocalImage = { [weak session] png in
                 let url = FileManager.default.temporaryDirectory

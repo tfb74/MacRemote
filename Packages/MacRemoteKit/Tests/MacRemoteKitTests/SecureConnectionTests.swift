@@ -84,6 +84,28 @@ final class SecureConnectionTests: XCTestCase {
         wait(for: [denied, closed], timeout: 5, enforceOrder: true)
     }
 
+    /// A refusal carrying a localizable key travels over the encrypted LAN link without ending the handshake.
+    func testDeniedWithKeyArrivesOverLAN() throws {
+        let mac = Key()
+        let expected = SignalMessage.denied(reason: "Falscher Code.", key: .lockedOut(minutes: 3))
+        let endpoint = try startHost(identity: mac) { connection in
+            connection.onMessage = { _ in
+                connection.send(expected)
+                connection.close()
+            }
+        }
+        let denied = expectation(description: "denied with key arrives")
+        let client = SecureConnection(endpoint: endpoint, role: .client(identity: Key(), expectedHostKey: mac.publicKey.rawRepresentation))
+        client.onMessage = { message in
+            XCTAssertEqual(message, expected)
+            denied.fulfill()
+        }
+        client.start()
+        client.send(.hello(deviceName: "iPad", deviceID: "A", code: "000000"))
+        wait(for: [denied], timeout: 5)
+        XCTAssertNil(client.failure)
+    }
+
     func testClientRefusesHostWithAnotherKey() throws {
         let paired = Key(), rogue = Key()
         let hostGotNothing = expectation(description: "no message on host")

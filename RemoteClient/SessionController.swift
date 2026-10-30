@@ -501,14 +501,14 @@ final class SessionController: ObservableObject {
         case .codeRequired:
             tearDown()
             status = .needsCode(nil)
-        case let .denied(reason):
+        case let .denied(reason, key):
             tearDown()
             if usedToken {
                 // Expired or the Mac restarted: fall back to the code without an error message.
                 sessionToken = nil
                 status = .needsCode(nil)
             } else {
-                status = .needsCode(reason)
+                status = .needsCode(key.displayText(fallback: reason))
             }
         case .bye:
             end("Der Mac hat die Verbindung beendet.")
@@ -583,10 +583,10 @@ extension SessionController: PeerSessionDelegate {
         case let .displays(displays, activeID):
             self.displays = displays
             activeDisplayID = activeID
-        case let .notice(text):
-            notice = text
-        case let .info(text):
-            info = text
+        case let .notice(text, key):
+            notice = key.displayText(fallback: text)
+        case let .info(text, key):
+            info = key.displayText(fallback: text)
         case let .clipboard(text):
             // Copied on the Mac → available for pasting on the iPad.
             Log.session.info("Clipboard: text from Mac (\(text.count) chars)")

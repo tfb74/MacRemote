@@ -18,6 +18,8 @@ final class ProtocolTests: XCTestCase {
             .cursorPosition(x: 0.1, y: 0.9),
             .notice("Bildschirmaufnahme fehlgeschlagen"),
             .info("„a.pdf“ liegt am Mac"),
+            .notice("Capture failed", key: .captureFailed(detail: "x")),
+            .info("a.pdf is on the Mac", key: .fileSavedOnMac(name: "a.pdf")),
             .clipboard("Zeile 1\nZeile 2 – €"),
         ]
         for message in messages {
@@ -30,6 +32,8 @@ final class ProtocolTests: XCTestCase {
         let messages: [SignalMessage] = [
             .hello(deviceName: "iPad", deviceID: "A1B2", code: "123456"),
             .denied(reason: "Falscher Code"),
+            .denied(reason: "Wrong code.", key: .wrongCode),
+            .denied(reason: "Locked", key: .lockedOut(minutes: 5)),
             .offer(sdp: "v=0"),
             .candidate(sdp: "candidate:1", sdpMLineIndex: 0, sdpMid: nil),
             .bye,

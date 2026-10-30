@@ -40,9 +40,10 @@ public enum ControlMessage: Codable, Equatable, Sendable {
     /// The real cursor position, so the trackpad mode starts where the Mac cursor is.
     case cursorPosition(x: Double, y: Double)
     /// A problem on the Mac the user should know about, e.g. screen capture failed.
-    case notice(String)
-    /// Neutral information, e.g. where a received file was saved.
-    case info(String)
+    /// The text is in the Mac's language; `key` lets a newer client word it itself (D23).
+    case notice(String, key: HostNotice? = nil)
+    /// Neutral information, e.g. where a received file was saved. `key` as for `notice`.
+    case info(String, key: HostNotice? = nil)
     /// Whether the focused element on the Mac takes text, so the client can show its keyboard.
     case textFocus(Bool)
     /// Network data so the client can wake the Mac later with Wake-on-LAN.
