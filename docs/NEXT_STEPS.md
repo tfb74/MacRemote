@@ -27,7 +27,7 @@ Reihenfolge = Priorität. Oberster Punkt wird nach Abschluss von CURRENT_TASK do
 13. (Einstellungsfenster fertig.) Sprache: UI-Texte in Localizable.strings auslagern (Englisch für App Store).
 14. Developer-ID-Signatur + Notarisierung (Mac), TestFlight (iOS).
 15. Pairing fremder Macs (Public DB + Einmal-PIN), Monetarisierung.
-16. **Energiesparen auf dem iPad** (Spec: `~/.claude/own-specs/MacRemote/ipad-energy-saving.md`, freigegeben). Bildprofil „Automatisch / Beste Qualität / Energiesparen“ in der Sitzungsleiste; Hintergrund = Video pausieren. Erst nach Abschluss von „Test mit echtem iPad“ nach `CURRENT_TASK.md` ziehen, mit T1–T8 als Checkliste:
+16. **Energiesparen auf dem iPad** – umgesetzt (T0–T7, D18), offen nur die Akku-Messung (T8, Blocker in CURRENT_TASK). (Spec: `~/.claude/own-specs/MacRemote/ipad-energy-saving.md`, freigegeben). Bildprofil „Automatisch / Beste Qualität / Energiesparen“ in der Sitzungsleiste; Hintergrund = Video pausieren. Erst nach Abschluss von „Test mit echtem iPad“ nach `CURRENT_TASK.md` ziehen, mit T1–T8 als Checkliste:
     - T1 `VideoLimits` + Nachricht `videoLimits` (Kit, Host-Switch)
     - T2 `EnergyPolicy` (reine Funktion, Tests)
     - T3 `PeerSession.setVideoLimits` (Encoder: Bitrate/fps/Pause)

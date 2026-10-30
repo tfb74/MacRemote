@@ -10,6 +10,9 @@
 - [ ] WLAN am iPad aus → über iCloud verbinden (Code) → Verbindungsanzeige: „Internet P2P“
 - [ ] Ergebnisse und Auffälligkeiten ins WORKLOG
 
+## Blocker
+- Akku-Messung Energiesparen (Spec T8): je 30–60 min „Beste Qualität“ und „Energiesparen“, ruhiges Bild und Video in Schleife, Helligkeit fix 50 %, ohne Kabel – braucht dich am iPad.
+
 ## Zurückgestellt
 - TURN-Relay (D16): gebaut, braucht Cloudflare-Key – Nutzer will vorerst keinen. Ohne Relay klappt die Verbindung in den meisten Netzen; bei Full-Tunnel-VPN oder strenger Firmen-Firewall evtl. nicht.
 

@@ -37,5 +37,11 @@ iPad/iPhone (RemoteClient)                         Mac (MacHost, Menüleiste)
 | iCloud | nur wenn „Code bei jeder Verbindung“ aus | erlaubt, Token für 12 h | erlaubt |
 | Koppeln | Zahlenvergleich am Mac | erlaubt ohne Person am Mac | – |
 
+## Energiesparen (D18)
+- Das iPad wählt ein Bildprofil (`EnergyMode`: Automatisch / Beste Qualität / Energiesparen) und schickt dem Mac `ControlMessage.videoLimits` (fps, längste Kante in px, kbps, Pause).
+- `EnergyPolicy.decide` (Kit, getestet) entscheidet bei „Automatisch“: Stromsparmodus → Wärme (≥ serious) → Akku ≤ 20 % ohne Ladekabel → Mobilfunk/Hotspot/Datensparmodus → sonst voll. Gerätezustand liefert `DeviceConditionsMonitor` (nur während einer Sitzung).
+- Der Mac begrenzt die Werte (`clamped()`), setzt Bitrate/fps/Pause am Encoder (`PeerSession.setVideoLimits`) und Größe/fps an der Quelle (`SCStream.updateConfiguration`, alle Aufnahme-Änderungen seriell).
+- Hintergrund: Video pausiert, `RTCMTLVideoView` zeichnet nicht. Gesendet wird nur bei Änderung; nach jedem (Re-)Connect neu.
+
 ## Bauen und Testen
 Siehe `CLAUDE.md`. Wichtigster automatischer Test: `FileTransferTests` – zwei echte WebRTC-Sitzungen im Testprozess.

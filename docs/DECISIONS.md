@@ -70,5 +70,14 @@ Feedback vom echten iPad: Direkt-Modus als Standard (Trackpad bleibt wählbar). 
 Die Bedienleisten liegen eingeklappt hinter fingerbreiten Griffen, damit der Mac-Bildschirm das ganze Display nutzt.
 *Verworfen*: Tastatur nach jedem Klick öffnen (nervt), Textfeld-Erkennung im Videobild (unzuverlässig), Auto-Ausblenden der Leisten per Timer (unberechenbar).
 
+### D18 – Energiesparen: Client wünscht Grenzen, Host setzt sie um (2026-10-30)
+Schätzung iPad Pro 11" (M4), WLAN, 50 % Helligkeit: ca. 7–10 %/h bei ruhigem Bild, 9–13 %/h typisch, 11–16 %/h bei viel Bewegung; das Display ist der größte Posten. Der Mac sendet bei ruhigem Bild ohnehin nur ~2 fps (Wiederhol-Timer).
+- Zwei Profile: **Voll** (30 fps, bis 3840 px, 20 Mbit/s) und **Energiesparen** (15 fps, Pixelgröße des iPad-Fensters, 6 Mbit/s – bei Zoom 1 weiter scharf). „Automatisch“ (Standard) als reine Funktion im Kit, Reihenfolge siehe ARCHITECTURE.
+- Nachricht mit Zahlen statt Profilnamen (Host kennt die iPad-Größe nicht), vom Host begrenzt; Auflösung an der Quelle (ScreenCaptureKit) statt `scaleResolutionDownBy` (Mac würde sonst voll aufnehmen und in Software skalieren).
+- `PeerSession` bekommt dafür `setVideoLimits` – additiv, keine Signaling-Änderung (die CLAUDE.md-Regel betrifft neue Signaling-Wege).
+- Ausnahme zum Produktziel „≥ 30 fps“ vom Nutzer bestätigt (GOALS.md).
+- Im Hintergrund wird das Video pausiert; `.inactive` nicht (Bild kann sichtbar bleiben). Auto-Sperre bleibt aktiv.
+*Verworfen*: Profil-Enum im Protokoll, drittes „Extrem“-Profil (Display dominiert), fps-Senkung bei Eingabepause (stilles Bild kostet kaum), Hysterese beim Akku (sinkt ohne Kabel nur).
+
 ### D7 – Swift 5 Sprachmodus (2026-10-25)
 WebRTC-ObjC-API ist nicht `Sendable`-annotiert; Swift-6-Strict-Concurrency würde viel Rauschen erzeugen. Wechsel später möglich.

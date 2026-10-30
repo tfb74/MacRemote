@@ -2,6 +2,12 @@
 
 Neueste Einträge oben.
 
+## 2026-10-30 – Energiesparen (D18), Tastatur erst nach 2 s Halten, GitHub
+- Bildprofil „Automatisch / Beste Qualität / Energiesparen“ (Blatt-Symbol oben): `VideoLimits` + `videoLimits`-Nachricht, `EnergyPolicy` (Tabellentests), `PeerSession.setVideoLimits` (Test gegen echte Encoder-Parameter), Mac setzt Größe/fps per `updateConfiguration` (seriell), iPad beobachtet Stromsparmodus/Wärme/Akku/Netz, Video pausiert im Hintergrund. 32 Tests grün, beide Builds ok, aufs iPad installiert.
+- Tastatur: kommt nicht mehr bei jedem Textfeld-Fokus am Mac (öffnete sich auch beim Tippen am Mac selbst), sondern nur nach 2 s stillem Halten im Feld auf dem iPad (Vibration).
+- Repo auf GitHub angelegt: `tfb74/MacRemote` (privat), `master` und `m2-cloudkit` gepusht (HTTPS über `gh`, SSH-Schlüssel fehlt).
+- Offen: Akku-Messung (T8) mit dem Nutzer; Profilwechsel am iPad im Mac-Log prüfen.
+
 ## 2026-10-30 – Echtes iPad über iCloud verbunden
 - 15:12:00 `hello` über das Relay (`remote: true`, mit Code), 15:12:05 verbunden – Aufbau ca. 5 s, Bild 3024×1964.
 - Automatische Tastatur auf echter Hardware belegt: 15:12:20 „Text focus: true“.
