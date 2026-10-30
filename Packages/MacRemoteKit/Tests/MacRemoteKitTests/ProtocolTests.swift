@@ -13,6 +13,7 @@ final class ProtocolTests: XCTestCase {
             .key(code: MacKeyCode.returnKey, isDown: true, modifiers: [.command, .shift]),
             .text("Grüße 👋"),
             .videoLimits(.full),
+            .screenLocked(true),
             .videoLimits(.saver(screenLongEdge: 2420)),
             .cursorPosition(x: 0.1, y: 0.9),
             .notice("Bildschirmaufnahme fehlgeschlagen"),

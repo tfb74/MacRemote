@@ -65,6 +65,8 @@ final class SessionController: ObservableObject {
     @Published private(set) var energyDecision = EnergyDecision(usesSaver: false, reason: .none)
     /// True while the app is in the background: video paused, nothing drawn.
     @Published private(set) var isInBackground = false
+    /// The Mac shows its lock screen; a banner explains how to unlock.
+    @Published private(set) var isMacLocked = false
     private static let energyKey = "energyMode"
     private let conditionsMonitor = DeviceConditionsMonitor()
     private var conditions = DeviceConditions()
@@ -480,6 +482,8 @@ final class SessionController: ObservableObject {
     private func tearDown() {
         conditionsMonitor.stop()
         sentLimits = nil
+        // The next session reports the lock state again.
+        isMacLocked = false
         statsTimer?.invalidate()
         statsTimer = nil
         session?.delegate = nil
@@ -542,6 +546,8 @@ extension SessionController: PeerSessionDelegate {
             if mode == .trackpad, zoom > 1 { viewportFocus = cursor }
         case let .textFocus(editable):
             textFocusChanged(editable)
+        case let .screenLocked(locked):
+            isMacLocked = locked
         case let .wakeInfo(info):
             WakeSender.store(info, for: target.name)
         default:

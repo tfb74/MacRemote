@@ -85,6 +85,20 @@ struct SessionView: View {
                     .onTapGesture { controller.notice = nil }
             }
         }
+        .overlay(alignment: .bottom) {
+            if controller.isMacLocked, controller.status == .connected {
+                HStack(spacing: 12) {
+                    Label("Mac gesperrt – Passwort eingeben, dann Return", systemImage: "lock.fill")
+                    if !controller.isKeyboardVisible {
+                        Button("Tastatur") { controller.isKeyboardVisible = true }
+                            .buttonStyle(.borderedProminent)
+                    }
+                }
+                .padding(12)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+                .padding(.bottom, 40)
+            }
+        }
         .overlay(alignment: .topLeading) {
             if controller.showsStats, controller.status == .connected {
                 StatsOverlay(stats: controller.stats, profile: controller.energyDecision.summary).padding(8)

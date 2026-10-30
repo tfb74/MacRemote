@@ -47,6 +47,8 @@ public enum ControlMessage: Codable, Equatable, Sendable {
     case textFocus(Bool)
     /// Network data so the client can wake the Mac later with Wake-on-LAN.
     case wakeInfo(WakeInfo)
+    /// The Mac's screen got locked or unlocked; the client shows a banner while locked.
+    case screenLocked(Bool)
 
     // Both directions
     /// Copied text; at most `ControlMessage.clipboardLimit` characters.

@@ -502,12 +502,7 @@ final class HostController: ObservableObject {
                 }
                 let locked = self.power.isScreenLocked
                 if locked != self.lastLocked {
-                    // The first check only reports a lock, not "unlocked".
-                    if locked {
-                        self.session?.send(.info("Der Mac ist gesperrt – Passwort über die Tastatur eingeben und Return drücken."))
-                    } else if self.lastLocked == true {
-                        self.session?.send(.info("Mac entsperrt."))
-                    }
+                    self.session?.send(.screenLocked(locked))
                     Log.session.info("Screen locked: \(locked)")
                     self.lastLocked = locked
                 }
