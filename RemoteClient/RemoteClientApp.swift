@@ -111,7 +111,10 @@ final class HostBrowser: ObservableObject {
     }
 
     func forget(_ host: RemoteHost) {
-        if let peer = host.paired { relay.removePeer(id: peer.id) }
+        if let peer = host.paired {
+            relay.removePeer(id: peer.id)
+            WakeSender.remove(for: peer.id)
+        }
     }
 
     /// One row per Mac, matched by device ID (from the Bonjour TXT record). The ID is public, so a
@@ -184,7 +187,7 @@ private struct HostRow: View {
     let onWake: () -> Void
     @State private var wakeSentAt: Date?
 
-    private var wakeInfo: WakeInfo? { WakeSender.info(for: host.name) }
+    private var wakeInfo: WakeInfo? { host.paired.flatMap { WakeSender.info(for: $0.id) } }
 
     var body: some View {
         Group {

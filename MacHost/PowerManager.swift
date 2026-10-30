@@ -19,7 +19,8 @@ final class PowerManager {
     }
 
     private var systemAssertion: IOPMAssertionID = 0
-    private var displayAssertion: IOPMAssertionID = 0
+    private var activityAssertion: IOPMAssertionID = 0
+    private var lastActivity = Date.distantPast
     private var powerSource: CFRunLoopSource?
 
     func start() {
@@ -56,27 +57,32 @@ final class PowerManager {
         }
     }
 
-    /// Session start: turn the display on and keep it on until the session ends.
+    /// Session start: turn the display on.
     func beginSession() {
-        var activity: IOPMAssertionID = 0
-        IOPMAssertionDeclareUserActivity("MacRemote: Fernzugriff" as CFString, kIOPMUserActiveLocal, &activity)
-        if displayAssertion == 0 {
-            IOPMAssertionCreateWithName(kIOPMAssertPreventUserIdleDisplaySleep as CFString,
-                                        IOPMAssertionLevel(kIOPMAssertionLevelOn),
-                                        "MacRemote: Sitzung aktiv" as CFString, &displayAssertion)
-        }
+        declareActivity()
+    }
+
+    /// Remote input counts as the user being active, like local input. Nothing holds the display
+    /// on beyond that, so an idle or forgotten session lets the Mac dim, start the screen saver
+    /// and lock as configured (D22).
+    func noteRemoteInput() {
+        guard Date().timeIntervalSince(lastActivity) > 10 else { return }
+        declareActivity()
     }
 
     func endSession() {
-        if displayAssertion != 0 {
-            IOPMAssertionRelease(displayAssertion)
-            displayAssertion = 0
-        }
+        lastActivity = .distantPast
+    }
+
+    private func declareActivity() {
+        lastActivity = Date()
+        IOPMAssertionDeclareUserActivity("MacRemote: Fernzugriff" as CFString, kIOPMUserActiveLocal, &activityAssertion)
     }
 
     /// The login window cannot be captured; the iPad gets a hint instead of a black picture.
+    /// No session info (fast user switching, login window) counts as locked.
     var isScreenLocked: Bool {
-        guard let session = CGSessionCopyCurrentDictionary() as? [String: Any] else { return false }
+        guard let session = CGSessionCopyCurrentDictionary() as? [String: Any] else { return true }
         return session["CGSSessionScreenIsLocked"] as? Bool ?? false
     }
 

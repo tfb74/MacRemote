@@ -30,9 +30,24 @@ final class HostController: ObservableObject {
     @Published private(set) var pairedDevices: [PairedPeer] = []
     /// Sessions of paired devices need the authenticator code (or a recent session token) on every
     /// route unless the user switched that off.
-    @Published var requiresCodeEachSession = UserDefaults.standard.object(forKey: "requiresCode") as? Bool ?? true {
-        didSet { UserDefaults.standard.set(requiresCodeEachSession, forKey: "requiresCode") }
+    @Published var requiresCodeEachSession = HostController.loadRequiresCode() {
+        didSet { PeerStore.setSecret(requiresCodeEachSession ? "1" : "0", for: "requiresCode") }
     }
+
+    /// In the Keychain, not in UserDefaults: other programs of this user cannot switch the code
+    /// off with `defaults write` (D22).
+    private static func loadRequiresCode() -> Bool {
+        if let stored = PeerStore.secret("requiresCode") { return stored != "0" }
+        let legacy = UserDefaults.standard.object(forKey: "requiresCode") as? Bool ?? true
+        UserDefaults.standard.removeObject(forKey: "requiresCode")
+        PeerStore.setSecret(legacy ? "1" : "0", for: "requiresCode")
+        return legacy
+    }
+
+    /// Sessions, pairings and refused attempts, shown in the settings (D22).
+    let securityLog = SecurityLog()
+    private let indicator = SessionIndicator()
+    private var sessionStart: Date?
     private(set) var totp = TOTP(secret: PeerStore.totpSecret())
     private lazy var codeGuard = TOTPGuard(totp: totp)
     private var channel: SignalingChannel?
@@ -188,8 +203,15 @@ final class HostController: ObservableObject {
     private func checkPairing(_ request: PairRequest) -> String? {
         // Busy first, so a valid code is not used up for nothing.
         guard !isPairingDialogOpen else { return Self.pairingBusy }
-        if let reason = checkPairingCode(request.code) { return reason }
-        guard confirmPairing(request.deviceName, comparisonCode: request.comparisonCode) else { return "Am Mac abgelehnt." }
+        if let reason = checkPairingCode(request.code) {
+            securityLog.record(.refused, "Kopplung über iCloud („\(request.deviceName)“): \(reason)")
+            return reason
+        }
+        guard confirmPairing(request.deviceName, comparisonCode: request.comparisonCode) else {
+            securityLog.record(.refused, "Kopplung über iCloud („\(request.deviceName)“) am Mac abgelehnt")
+            return "Am Mac abgelehnt."
+        }
+        securityLog.record(.paired, "„\(request.deviceName)“ über iCloud gekoppelt", notify: "Neues Gerät gekoppelt")
         return nil
     }
 
@@ -246,7 +268,10 @@ final class HostController: ObservableObject {
             return refuse(connection, reason: "Diese Geräte-ID ist am Mac schon mit einem anderen Gerät gekoppelt.")
         }
         guard !isPairingDialogOpen else { return refuse(connection, reason: Self.pairingBusy) }
-        if let reason = checkPairingCode(code) { return refuse(connection, reason: reason) }
+        if let reason = checkPairingCode(code) {
+            securityLog.record(.refused, "Kopplung im WLAN („\(deviceName)“): \(reason)")
+            return refuse(connection, reason: reason)
+        }
 
         let pairing = LANPairing(peer: PairedPeer(id: deviceID, name: deviceName, publicKey: key,
                                                   presenceRecord: "", confirmed: true))
@@ -278,6 +303,7 @@ final class HostController: ObservableObject {
         guard lanPairings[id] === pairing else { return }
         guard confirmed else {
             lanPairings[id] = nil
+            securityLog.record(.refused, "Kopplung im WLAN („\(pairing.peer.name)“) am Mac abgelehnt")
             return refuse(connection, reason: "Am Mac abgelehnt.")
         }
         pairing.macConfirmed = true
@@ -290,7 +316,7 @@ final class HostController: ObservableObject {
         lanPairings[id] = nil
         guard relay.addPairedPeer(pairing.peer) else { return refuse(connection) }
         pairedConnections.insert(id)
-        Log.signaling.info("Paired in LAN with \(pairing.peer.name, privacy: .public)")
+        securityLog.record(.paired, "„\(pairing.peer.name)“ im WLAN gekoppelt", notify: "Neues Gerät gekoppelt")
         connection.send(.pairConfirmed)
     }
 
@@ -302,7 +328,14 @@ final class HostController: ObservableObject {
     private func checkCode(_ code: String, for purpose: TOTPGuard.Purpose) -> String? {
         switch codeGuard.check(code, for: purpose) {
         case .accepted: return nil
-        case .wrongCode: return "Falscher Code."
+        case .wrongCode:
+            // The fifth wrong code in a row starts a lockout: worth telling the person at the Mac.
+            let lockout = codeGuard.lockoutRemaining(for: purpose)
+            if lockout > 0 {
+                securityLog.record(.refused, "Mehrere falsche Codes – Eingabe für \(Int((lockout / 60).rounded(.up))) min gesperrt",
+                                   notify: "Falsche Authenticator-Codes")
+            }
+            return "Falscher Code."
         case .reused: return "Dieser Code wurde schon benutzt. Bitte den nächsten abwarten."
         case .lockedOut:
             let minutes = Int((codeGuard.lockoutRemaining(for: purpose) / 60).rounded(.up))
@@ -409,6 +442,7 @@ final class HostController: ObservableObject {
             guard pendingConnections.removeValue(forKey: id) != nil else { return }
             guard let peer = authenticatedPeer(of: connection, claimedID: deviceID) else {
                 Log.signaling.error("hello from an unpaired device")
+                securityLog.record(.refused, "Verbindung von einem nicht gekoppelten Gerät abgelehnt")
                 return refuse(connection, reason: "Dieses Gerät ist nicht (mehr) mit dem Mac gekoppelt.")
             }
             let justPaired = pairedConnections.remove(id) != nil
@@ -428,7 +462,7 @@ final class HostController: ObservableObject {
                 issueToken = true
                 // The paired key is the first factor, the code the second.
                 if let reason = checkCode(code, for: .session) {
-                    Log.signaling.info("Denied \(peer.name, privacy: .public): \(reason, privacy: .public)")
+                    securityLog.record(.refused, "„\(peer.name)“: \(reason)")
                     return refuse(connection, reason: reason)
                 }
             } else if requiresCodeEachSession {
@@ -441,6 +475,12 @@ final class HostController: ObservableObject {
             activePeerID = peer.id
             clientName = peer.name
             connection.send(.accepted)
+            let route = connection is RelaySignalingChannel ? "Über iCloud" : "Im WLAN"
+            let how = justPaired ? "direkt nach der Kopplung" : code == nil ? "ohne Code"
+                : code!.hasPrefix("t:") ? "mit Sitzungs-Token" : "mit Authenticator-Code"
+            sessionStart = Date()
+            securityLog.record(.sessionStarted, "„\(peer.name)“ – \(route.lowercased()), \(how)", notify: "Fernsteuerung gestartet")
+            indicator.show(deviceName: peer.name, route: "\(route) · \(how)") { [weak self] in self?.disconnect() }
             if issueToken {
                 connection.send(.sessionToken(sessionTokens.issue(for: deviceID)))
             }
@@ -588,6 +628,12 @@ final class HostController: ObservableObject {
 
     private func endSession() {
         Log.session.info("Session end")
+        indicator.hide()
+        if let start = sessionStart {
+            let minutes = max(1, Int((Date().timeIntervalSince(start) / 60).rounded()))
+            securityLog.record(.sessionEnded, "„\(clientName)“ getrennt nach \(minutes) min")
+            sessionStart = nil
+        }
         power.endSession()
         captureNotice = nil
         clipboard.stop()
@@ -629,9 +675,12 @@ extension HostController: PeerSessionDelegate {
         case .connected:
             status = .connected(clientName)
             sendDisplays()
-            let wake = power.wakeInfo()
-            Log.session.info("Wake info: \(wake.interfaces.count) interface(s)")
-            session.send(.wakeInfo(wake))
+            // Only useful in the same network, so MAC and IP addresses never leave it (D22).
+            if channel is SecureConnection {
+                let wake = power.wakeInfo()
+                Log.session.info("Wake info: \(wake.interfaces.count) interface(s)")
+                session.send(.wakeInfo(wake))
+            }
             if let captureNotice { session.send(.notice(captureNotice)) }
             clipboard.onLocalCopy = { [weak session] text in session?.send(.clipboard(text)) }
             clipboard.onLocalImage = { [weak session] png in
@@ -659,6 +708,7 @@ extension HostController: PeerSessionDelegate {
             session.setVideoLimits(limits)
             capturer?.apply(limits)
         } else {
+            power.noteRemoteInput()
             injector.handle(message)
         }
     }

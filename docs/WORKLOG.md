@@ -2,6 +2,12 @@
 
 Neueste Einträge oben.
 
+## 2026-10-30 – Fernzugriff sichtbar, Sperre respektiert, Wake-Daten geprüft (D22)
+- Review des neuen Codes (wach halten, Wake-on-LAN, Sperrbildschirm): kein Zugriff ohne Anmeldung, aber eine Sitzung hielt den Bildschirm dauerhaft wach (Mac sperrte nie), Wake-Daten waren pro Name gespeichert und ungeprüft, MAC/IP gingen auch über iCloud raus.
+- Umgesetzt: Schild „Ferngesteuert von …“ mit „Trennen“, Mitteilungen bei Sitzung/Kopplung/Code-Sperre, Protokoll in den Einstellungen; Display nur noch per Eingabe-Aktivität wach; „Code bei jeder Verbindung“ im Schlüsselbund; Wake-Daten nur im WLAN, pro Mac-ID, geprüft, beim Entkoppeln gelöscht.
+- 51 Tests grün, beide Builds ok. Hardened Runtime bleibt wie in D21 nur im Release.
+- Offen: am echten Mac prüfen – Schild erscheint und „Trennen“ wirkt, Mitteilungs-Erlaubnis wird beim ersten Start abgefragt, Mac sperrt bei untätiger Sitzung.
+
 ## 2026-10-30 – Release-Weg eingerichtet (D21)
 - `project.yml`: Hardened Runtime im Release-Build des Hosts, `ITSAppUsesNonExemptEncryption = false` im iOS-Client.
 - Neu: `scripts/release-mac.sh` (Developer ID, Notarisierung, DMG), `scripts/release-ios.sh` (Upload zu App Store Connect), ExportOptions für beide, `docs/RELEASE.md`.
