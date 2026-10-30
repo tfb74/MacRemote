@@ -2,6 +2,11 @@
 
 Neueste Einträge oben.
 
+## 2026-10-30 – Erster Release-Lauf
+- Mac-Host notarisiert (Cloud-Signierung über den Xcode-Account, `destination=upload`), gestapelt, `spctl`: „Notarized Developer ID“, DMG in `build/release/mac/`. Push production, CloudKit Production.
+- iOS: App-Eintrag „MacRemote – Mac-Fernsteuerung“ in App Store Connect angelegt („MacRemote“ war vergeben), SKU `macremote-ios`. App-Icon für beide Apps ergänzt (`scripts/make-icon.swift`), PATH-Fix gegen MacPorts-rsync.
+- Blocker: Upload abgelehnt – „Unsupported SDK or Xcode version“. Installiert ist Xcode 27.2 (27B52) aus dem App Store; Apple listet bisher nur 27.2 RC (27B48) und 27.1. Außerdem muss der Account Holder den aktualisierten Lizenzvertrag in developer.apple.com akzeptieren, bevor eingereicht werden kann.
+
 ## 2026-10-30 – Hinweis „Ferngesteuert von …“ nicht mehr im iPad-Bild
 - Wunsch des Nutzers: Das Hinweis-Fenster am Mac (D22) erschien im Stream auch auf dem iPad – doppelt. Jetzt nimmt die Bildschirmaufnahme das Fenster aus (`SCContentFilter … excludingWindows`, zusätzlich `sharingType = .none`); am Mac bleibt es sichtbar.
 - Vom Nutzer am iPad bestätigt: Hinweis erscheint dort nicht mehr.

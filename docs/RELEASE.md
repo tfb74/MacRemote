@@ -4,19 +4,20 @@ iOS/iPadOS-App → App Store (TestFlight zuerst). Mac-Host → Download-DMG mit 
 
 ## Einmalig einrichten (Nutzer)
 1. **Apple Developer Program** für Team `87G432SJNY` aktiv (bezahlt).
-2. **Developer-ID-Zertifikat** (nur Account Holder): Xcode › Settings › Accounts › Team › Manage Certificates › + › „Developer ID Application“. Muss mit privatem Schlüssel im Schlüsselbund liegen (`security find-identity -v -p codesigning` zeigt „Developer ID Application: … (87G432SJNY)“) – das Skript signiert damit auch das DMG.
-3. **Notarisierungs-Zugang**: App-spezifisches Passwort auf appleid.apple.com erzeugen, dann
-   `xcrun notarytool store-credentials macremote-notary --apple-id <Apple-ID> --team-id 87G432SJNY`
+2. Apple-Account in Xcode angemeldet: Signierung (Developer ID, Apple Distribution) und Notarisierung laufen darüber (Cloud-Signierung), kein lokales Zertifikat und kein notarytool-Profil nötig.
 4. **CloudKit-Schema** in der CloudKit Console von Development nach Production deployen (Container `iCloud.com.felixbaumann.macremote`). Release-Builds nutzen Production.
 5. **App Store Connect**: neue App mit Bundle-ID `com.felixbaumann.macremote.client` anlegen (Name, SKU, Sprache).
 
 ## Mac-Host bauen
 `scripts/release-mac.sh` → `build/release/mac/MacRemote-Host-<Version>-<Build>.dmg`
-Archiv (Release, Hardened Runtime) → Export Developer ID (CloudKit Production, Push production) → App notarisieren + stapeln → DMG signieren, notarisieren, stapeln → `spctl`-Prüfung.
-`SKIP_NOTARIZE=1` hält nach dem signierten Export an.
+Archiv (Release, Hardened Runtime) → Export Developer ID mit Upload zur Notarisierung (CloudKit Production, Push production) → notarisierte, gestapelte App abholen → `spctl`-Prüfung → DMG.
 
 ## iOS-App hochladen
 `scripts/release-ios.sh` → Archiv und Upload zu App Store Connect, danach in TestFlight. `EXPORT_ONLY=1` erzeugt nur die .ipa.
+
+## Stolpersteine
+- MacPorts/Homebrew-`rsync` vorne im PATH bricht den Export („Copy failed“) – die Skripte setzen `/usr/bin` nach vorn.
+- App Store Connect nimmt nur freigegebene Xcode-/SDK-Versionen an („Unsupported SDK or Xcode version“).
 
 ## Versionen
 - `MARKETING_VERSION` in `project.yml` (für beide Apps gleich) per Hand erhöhen.

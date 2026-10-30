@@ -6,6 +6,8 @@
 #   EXPORT_ONLY=1 write the .ipa to build/release/ios/export instead of uploading
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# Xcode's export breaks with a non-system rsync (e.g. MacPorts) earlier on PATH.
+export PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
 
 BUILD_NUMBER=${BUILD_NUMBER:-$(date +%Y%m%d%H%M)}
 OUT=build/release/ios
