@@ -2,6 +2,12 @@
 
 Neueste Einträge oben.
 
+## 2026-10-30 – Erster Lauf auf echtem iPad
+- Host lief nach Pause nicht mehr → neu gebaut und gestartet, Relay sofort `ready`.
+- iPad Pro 11" (M4) angeschlossen: Entwicklermodus war an, per `-allowProvisioningDeviceRegistration` registriert, mit `devicectl` installiert und gestartet.
+- Kopplung im WLAN per Zahlenvergleich auf echter Hardware: ok, Sitzung verbunden, natives Bild 3024×1964.
+- Offen: Bedienung auf echter Hardware, Verbindung über Mobilfunk.
+
 ## 2026-10-26 – TURN-Relay vorbereitet (D16), Querformat
 - Cloudflare-Doku geprüft (Endpunkt, Antwortformat, Ports, Kosten).
 - Kit: `CloudflareTurn.fetch`, `IceServerConfig`, `SignalMessage.iceConfig`, `PeerSession.applyIceConfig` (inkl. Relay-Pflicht). Tests 17 → 19 (Antwort-Parsing inkl. Port-53-Filter, Nachricht).
