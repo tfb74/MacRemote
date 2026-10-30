@@ -108,4 +108,15 @@ final class FileTransferTests: XCTestCase {
         XCTAssertEqual(FileTransferManager.uuid(FileTransferManager.idData(id)), id)
         XCTAssertNil(FileTransferManager.uuid(Data([1, 2, 3])))
     }
+
+    /// The other side cannot fill the disk or memory with oversized offers.
+    func testOffersBeyondLimitsAreRefused() {
+        let manager = FileTransferManager()
+        XCTAssertNil(manager.refusal(size: 1024, purpose: nil, isDuplicate: false))
+        XCTAssertNotNil(manager.refusal(size: -1, purpose: nil, isDuplicate: false))
+        XCTAssertNotNil(manager.refusal(size: 1024, purpose: nil, isDuplicate: true))
+        XCTAssertNotNil(manager.refusal(size: FileTransferManager.maxClipboardSize + 1, purpose: FileTransferManager.clipboardPurpose, isDuplicate: false))
+        XCTAssertNotNil(manager.refusal(size: FileTransferManager.maxFileSize + 1, purpose: nil, isDuplicate: false))
+        XCTAssertNotNil(manager.refusal(size: Int64.max / 2, purpose: nil, isDuplicate: false))
+    }
 }

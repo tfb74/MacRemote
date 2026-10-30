@@ -201,7 +201,7 @@ struct SessionView: View {
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
         case let .needsCode(message):
             CodeEntryCard(message: message, isPairing: controller.target.needsPairing,
-                          onSubmit: controller.submit(code:))
+                          onSubmit: controller.submit(code:), onSkip: controller.connectWithoutCode)
         case let .reconnecting(attempt):
             StatusCard(icon: "arrow.triangle.2.circlepath", text: "Verbindung unterbrochen – neuer Versuch (\(attempt)) …", showsProgress: true)
         case let .ended(reason):
@@ -325,6 +325,8 @@ private struct CodeEntryCard: View {
     let message: String?
     let isPairing: Bool
     let onSubmit: (String) -> Void
+    /// Offered when the Mac may not need a code („Code bei jeder Verbindung“ off there); never for pairing.
+    let onSkip: () -> Void
     @State private var code = ""
     @FocusState private var focused: Bool
 
@@ -351,6 +353,10 @@ private struct CodeEntryCard: View {
             Button("Verbinden", action: submit)
                 .buttonStyle(.borderedProminent)
                 .disabled(code.filter(\.isNumber).count != 6)
+            if !isPairing {
+                Button("Ohne Code versuchen", action: onSkip)
+                    .font(.footnote)
+            }
         }
         .padding(24)
         .frame(maxWidth: 320)

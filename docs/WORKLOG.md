@@ -2,6 +2,16 @@
 
 Neueste Einträge oben.
 
+## 2026-10-30 – Restliche Security-Punkte (D22, Nachträge)
+- Host: Scroll-/Klickwerte begrenzt (Absturz bei `1e300` weg), Tasten/Maustasten beim Sitzungsende gelöst, max. 2 offene WLAN-Verbindungen pro Adresse.
+- Dateien: Angebote über 20 GB, Zwischenablage über 50 MB, mehr als 4 gleichzeitig oder ohne Platz werden abgelehnt (Absender bricht ab); mehr Daten als angekündigt → verworfen.
+- Zwischenablage: Passwort-Manager-Inhalte bleiben am Mac; auf dem iPad nur lokal (kein Handoff) und 10 min gültig.
+- Relay: hängt nicht mehr an fehlenden Nachrichten (Lücke nach 10 s übersprungen, Kopf-Datensatz zum Aufholen), belegte Nummern und Kopplungsplätze werden erkannt (vorher als Erfolg gewertet).
+- iCloud ohne Code: iPad merkt sich, wenn der Mac keinen Code verlangt, und fragt dann nicht mehr; „Ohne Code versuchen“ im Code-Feld.
+- Review fand Logikfehler (Kopf-Sprung konnte frische Nachrichten überspringen, Lücken-Timer pro Kanal statt pro Nummer, Linksklick blieb bei Rechtsklick-Überlappung hängen, Speicherprüfung ignorierte laufende Übertragungen) → Empfangsreihenfolge als testbare `StreamCursor`, Rest behoben.
+- 59 Tests grün, beide Builds ok.
+- Offen: neuer Record-Typ `Head` vor dem Release ins CloudKit-Production-Schema; Test auf echten Geräten.
+
 ## 2026-10-30 – Fernzugriff sichtbar, Sperre respektiert, Wake-Daten geprüft (D22)
 - Review des neuen Codes (wach halten, Wake-on-LAN, Sperrbildschirm): kein Zugriff ohne Anmeldung, aber eine Sitzung hielt den Bildschirm dauerhaft wach (Mac sperrte nie), Wake-Daten waren pro Name gespeichert und ungeprüft, MAC/IP gingen auch über iCloud raus.
 - Umgesetzt: Schild „Ferngesteuert von …“ mit „Trennen“, Mitteilungen bei Sitzung/Kopplung/Code-Sperre, Protokoll in den Einstellungen; Display nur noch per Eingabe-Aktivität wach; „Code bei jeder Verbindung“ im Schlüsselbund; Wake-Daten nur im WLAN, pro Mac-ID, geprüft, beim Entkoppeln gelöscht.

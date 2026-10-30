@@ -47,6 +47,16 @@ public final class SecureConnection: SignalingChannel {
         self.role = role
     }
 
+    /// The other side's address, for per-sender limits. IPv6 counts per /64 network, as one
+    /// device can pick many addresses inside its own.
+    public var remoteHost: String? {
+        guard case let .hostPort(host, _) = connection.endpoint else { return nil }
+        if case let .ipv6(address) = host {
+            return address.rawValue.prefix(8).map { String(format: "%02x", $0) }.joined()
+        }
+        return "\(host)"
+    }
+
     public convenience init(endpoint: NWEndpoint, role: Role) {
         self.init(connection: NWConnection(to: endpoint, using: .tcp), role: role)
     }
