@@ -2,6 +2,12 @@
 
 Neueste Einträge oben.
 
+## 2026-10-30 – Sperren/Entsperren am echten iPad getestet
+- 15:51:58 Mac per ⌃⌘Q gesperrt → Host meldet „Screen locked: true“ (Hinweis aufs iPad).
+- 15:52:33 **vom iPad aus entsperrt**: Passwort über die iPad-Tastatur getippt, Return – kommt durch (Nutzer bestätigt, Log „Screen locked: false“). Entgegen der Erwartung in D19 ist Entsperren also möglich, solange der Nutzer angemeldet ist (nur Sperre, kein Abmelden/Neustart).
+- Die Aufnahme lief dabei durch (kein „Capture stopped“), der Neustart-Pfad wurde hier nicht gebraucht.
+- Gespeichertes Bildprofil kommt beim Verbinden sofort an (15:47:07 und 15:49:51: 15 fps, 2560 px) – Zweifel vom Vormittag erledigt.
+
 ## 2026-10-30 – Mac erreichbar halten und aufwecken (D19)
 - Mac: „Mac wach halten, solange am Strom“ (Einstellungen › Allgemein, Standard an), Bildschirm bei Sitzungsstart ein, Hinweis an das iPad, wenn der Mac gesperrt ist; Anzeige, ob „Bei Netzwerkzugriff aufwachen“ an ist.
 - Wake-on-LAN: Mac sendet Netzwerkdaten pro Sitzung, iPad zeigt schlafende Macs mit „antippen zum Aufwecken“ und sucht danach mehrmals neu. 36 Tests grün, beide Builds ok, installiert.
