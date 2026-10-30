@@ -32,12 +32,16 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.felixbaumann.macremote.host
         PRODUCT_NAME: MacRemote Host
         # Not sandboxed: posting input events needs the Accessibility permission,
-        # which the App Sandbox does not allow. Distributed via Developer ID later.
+        # which the App Sandbox does not allow. Distributed via Developer ID (D3, D21).
         ENABLE_APP_SANDBOX: NO
         ENABLE_HARDENED_RUNTIME: NO
         # Automatic signing: CloudKit and push need a provisioning profile (D10).
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_ENTITLEMENTS: MacHost/MacHost.entitlements
+      configs:
+        # Notarization requires the hardened runtime; Debug stays as it is.
+        Release:
+          ENABLE_HARDENED_RUNTIME: YES
   RemoteClient:
     type: application
     platform: iOS
@@ -49,6 +53,8 @@ targets:
       properties:
         CFBundleDisplayName: MacRemote
         UILaunchScreen: {}
+        # Only standard encryption (DTLS, ChaChaPoly) – no export documentation needed.
+        ITSAppUsesNonExemptEncryption: false
         UIBackgroundModes: [remote-notification]
         # Received files show up in the Files app.
         UIFileSharingEnabled: true

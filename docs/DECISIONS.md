@@ -98,3 +98,11 @@ Nach dem Security-Review: Niemand von außen darf herein. Einziges hingenommenes
 
 ### D7 – Swift 5 Sprachmodus (2026-10-25)
 WebRTC-ObjC-API ist nicht `Sendable`-annotiert; Swift-6-Strict-Concurrency würde viel Rauschen erzeugen. Wechsel später möglich.
+
+### D21 – Release-Weg: Skripte, Hardened Runtime nur im Release (2026-10-30)
+- Mac-Host: `scripts/release-mac.sh` (Archiv → Export Developer ID → Notarisierung + Stapeln der App → signiertes, notarisiertes DMG). iOS: `scripts/release-ios.sh` (Archiv → Upload zu App Store Connect). Ablauf und Einrichtung in `docs/RELEASE.md`.
+- Hardened Runtime nur in der Release-Konfiguration: Pflicht für die Notarisierung; Debug bleibt unverändert, damit laufende Tests und Rechte nicht gestört werden. WebRTC.framework wird beim Archivieren mit dem eigenen Team signiert, daher keine Ausnahme für Library Validation nötig.
+- Entitlements bleiben auf `development`: Der Export setzt Push auf `production` und CloudKit auf Production (`iCloudContainerEnvironment` in den ExportOptions). Eigene Release-Entitlements würden mit dem Entwicklungsprofil beim Archivieren kollidieren.
+- Build-Nummer aus Datum/Uhrzeit, damit jeder Upload höher ist, ohne Datei-Änderung.
+- `ITSAppUsesNonExemptEncryption = false`: nur Standardverschlüsselung (DTLS, ChaChaPoly, Curve25519).
+*Verworfen*: Fastlane (zusätzliche Ruby-Abhängigkeit für zwei Befehle), Mac App Store (D3).

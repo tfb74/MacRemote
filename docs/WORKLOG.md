@@ -2,6 +2,12 @@
 
 Neueste Einträge oben.
 
+## 2026-10-30 – Release-Weg eingerichtet (D21)
+- `project.yml`: Hardened Runtime im Release-Build des Hosts, `ITSAppUsesNonExemptEncryption = false` im iOS-Client.
+- Neu: `scripts/release-mac.sh` (Developer ID, Notarisierung, DMG), `scripts/release-ios.sh` (Upload zu App Store Connect), ExportOptions für beide, `docs/RELEASE.md`.
+- Geprüft: Release-Archiv des Hosts gebaut, Signatur `flags=0x10000(runtime)`, `codesign --verify --deep --strict` ok, WebRTC.framework mit Team 87G432SJNY signiert.
+- Offen: Im Schlüsselbund gibt es noch kein Developer-ID-Zertifikat → Export, Notarisierung und DMG ungetestet. Release-Build mit Hardened Runtime noch nicht gestartet (Debug-Host läuft parallel mit gleicher Bundle-ID). iOS-Archiv/Upload braucht den App-Eintrag in App Store Connect.
+
 ## 2026-10-30 – Security-Härtung nach Review (D20), Branch `security-hardening`
 - Review (Opus + Codex + Decider) fand 11 Punkte zum Beheben, u. a.: WLAN-Zugriff per abgehörter Geräte-ID ohne Code, falscher Bonjour-Mac fischt Code ab, Kopplung nur mit Code, TOTP ratbar, Kopplung vor Zustimmung gespeichert, Klartext-SDP/TURN im WLAN, 4-GiB-Frames.
 - Umgesetzt: `SecureConnection`/`LANHandshake` (verschlüsselt, gegenseitig authentifiziert), Identität nur per Schlüssel, „Immer erlauben“ entfernt, Code-Pflicht für WLAN und iCloud, Koppeln = Code + Zahlenvergleich (WLAN: auf beiden Geräten), wachsende Sperre mit getrennten Zählern, Relay speichert erst nach Zustimmung und schützt bestehende IDs, Limits für offene WLAN-Verbindungen, Authenticator-Reset entkoppelt alles.
