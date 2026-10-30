@@ -47,6 +47,22 @@ final class HostController: ObservableObject {
     /// Sessions, pairings and refused attempts, shown in the settings (D22).
     let securityLog = SecurityLog()
     private let indicator = SessionIndicator()
+    private let curtain = PrivacyCurtain()
+    private let dimmer = DisplayDimmer()
+    private let localInput = LocalInputWatcher()
+    private var dimTimer: Timer?
+    /// Read once per session; `pmset` is a process launch.
+    private var displaySleepMinutes: Int?
+    /// Covers the Mac's own screen during a session (D24); off: dim after the display-sleep time.
+    @Published var coversScreen = UserDefaults.standard.object(forKey: "coversScreen") as? Bool ?? true {
+        didSet {
+            UserDefaults.standard.set(coversScreen, forKey: "coversScreen")
+            if session != nil { applyLocalScreen() }
+        }
+    }
+
+    /// Windows the iPad must not see: they are only meant for people at the Mac.
+    private var hiddenWindowIDs: Set<CGWindowID> { indicator.windowIDs.union(curtain.windowIDs) }
     private var sessionStart: Date?
     private(set) var totp = TOTP(secret: PeerStore.totpSecret())
     private lazy var codeGuard = TOTPGuard(totp: totp)
@@ -105,9 +121,61 @@ final class HostController: ObservableObject {
             return self.checkPairing(request)
         }
         AppDelegate.onRemoteNotification = { [weak self] in self?.relay.refresh() }
-        AppDelegate.onTerminate = { [weak self] in await self?.relay.goOffline() }
+        AppDelegate.onTerminate = { [weak self] in
+            // Never leave the Mac dark or covered when the host quits.
+            self?.endLocalScreen()
+            await self?.relay.goOffline()
+        }
+        injector.onRemoteMouse = { [weak self] in self?.indicator.setPassThrough(true) }
+        localInput.onLocalInput = { [weak self] in self?.localInputSeen() }
         pairedDevices = relay.peers
         relay.start()
+    }
+
+    // MARK: Local screen during a session (D24)
+
+    private func beginLocalScreen() {
+        displaySleepMinutes = power.displaySleepMinutes
+        localInput.start()
+        applyLocalScreen()
+        dimTimer?.invalidate()
+        dimTimer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.dimIfIdle() }
+        }
+    }
+
+    /// Curtain on: cover and dim right away. Off: uncover; dimming waits for local idle time.
+    private func applyLocalScreen() {
+        if coversScreen {
+            curtain.show()
+            dimmer.dimToMinimum()
+        } else {
+            curtain.hide()
+            dimmer.restore()
+        }
+        capturer?.setExcludedWindows(hiddenWindowIDs)
+    }
+
+    /// Without the curtain the Mac would never dim, because remote input counts as activity.
+    /// Dim after the energy saver's display-sleep time without local input instead.
+    private func dimIfIdle() {
+        guard !coversScreen, !dimmer.isDimmed, let minutes = displaySleepMinutes, minutes > 0 else { return }
+        if Date().timeIntervalSince(localInput.lastLocalInput) > Double(minutes) * 60 {
+            dimmer.dimToMinimum()
+        }
+    }
+
+    private func localInputSeen() {
+        indicator.setPassThrough(false)
+        if !coversScreen { dimmer.restore() }
+    }
+
+    private func endLocalScreen() {
+        dimTimer?.invalidate()
+        dimTimer = nil
+        localInput.stop()
+        curtain.hide()
+        dimmer.restore()
     }
 
     // MARK: Launch at login
@@ -525,6 +593,7 @@ final class HostController: ObservableObject {
                                                        comment: "Security log and notification text: device name, connection route, authorization."),
                                notify: String(localized: "Remote control started", comment: "Notification title."))
             indicator.show(deviceName: peer.name, route: "\(route) · \(how)") { [weak self] in self?.disconnect() }
+            beginLocalScreen()
             if issueToken {
                 connection.send(.sessionToken(sessionTokens.issue(for: deviceID)))
             }
@@ -562,7 +631,7 @@ final class HostController: ObservableObject {
                 channel.send(.iceConfig(servers: turn, relayOnly: relayOnly))
             }
             let capturer = ScreenCapturer(source: session.makeVideoSource())
-            capturer.excludedWindowIDs = indicator.windowIDs
+            capturer.setExcludedWindows(hiddenWindowIDs)
             self.session = session
             self.capturer = capturer
             session.startAsOfferer()
@@ -699,6 +768,7 @@ final class HostController: ObservableObject {
     private func endSession() {
         Log.session.info("Session end")
         injector.releaseAll()
+        endLocalScreen()
         indicator.hide()
         if let start = sessionStart {
             let minutes = max(1, Int((Date().timeIntervalSince(start) / 60).rounded()))

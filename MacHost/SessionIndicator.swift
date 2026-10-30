@@ -24,7 +24,8 @@ final class SessionIndicator {
         panel.backgroundColor = .clear
         panel.hasShadow = true
         panel.sharingType = .none
-        panel.level = .statusBar
+        // Above the privacy curtain (screen saver level - 1).
+        panel.level = .screenSaver
         panel.isMovableByWindowBackground = true
         panel.hidesOnDeactivate = false
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
@@ -34,6 +35,13 @@ final class SessionIndicator {
         }
         panel.orderFrontRegardless()
         self.panel = panel
+    }
+
+    /// The badge is not in the stream, so the iPad cannot see it: while the remote side uses
+    /// the mouse, clicks go through it to whatever is below; local mouse use makes it clickable again.
+    func setPassThrough(_ passThrough: Bool) {
+        guard let panel, panel.ignoresMouseEvents != passThrough else { return }
+        panel.ignoresMouseEvents = passThrough
     }
 
     func hide() {

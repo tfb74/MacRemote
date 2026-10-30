@@ -1,121 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "“%@” – %@, %@" : {
-      "comment" : "Security log and notification text: device name, connection route, authorization.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%@“ – %@, %@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%@” – %@, %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "«%@» – %@, %@"
-          }
-        }
-      }
-    },
-    "“%@” disconnected after %lld min" : {
-      "comment" : "Security log: device name, session length in minutes.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%@“ getrennt nach %lld min"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%@” disconnected after %lld min"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "«%@» se desconectó tras %lld min"
-          }
-        }
-      }
-    },
-    "“%@” paired over Wi-Fi" : {
-      "comment" : "Security log and notification text; argument is the device name.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%@“ im WLAN gekoppelt"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%@” paired over Wi-Fi"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "«%@» vinculado por Wi-Fi"
-          }
-        }
-      }
-    },
-    "“%@” paired via iCloud" : {
-      "comment" : "Security log and notification text; argument is the device name.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%@“ über iCloud gekoppelt"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%@” paired via iCloud"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "«%@» vinculado por iCloud"
-          }
-        }
-      }
-    },
-    "“%@”: %@" : {
-      "comment" : "Security log: connection refused; device name, then the reason.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„%@“: %@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“%@”: %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "«%@»: %@"
-          }
-        }
-      }
-    },
     "A device wants to pair with this Mac" : {
       "localizations" : {
         "de" : {
@@ -134,6 +19,50 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Un dispositivo quiere vincularse con este Mac"
+          }
+        }
+      }
+    },
+    "API token" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API-Token"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API token"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Token de API"
+          }
+        }
+      }
+    },
+    "API token (saved – leave empty to keep it)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API-Token (gespeichert – leer lassen zum Behalten)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API token (saved – leave empty to keep it)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Token de API (guardado: déjalo vacío para conservarlo)"
           }
         }
       }
@@ -183,29 +112,6 @@
         }
       }
     },
-    "Allow …" : {
-      "comment" : "Button: opens the system permission prompt.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erlauben …"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Allow …"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Permitir …"
-          }
-        }
-      }
-    },
     "Allow Accessibility" : {
       "localizations" : {
         "de" : {
@@ -250,46 +156,25 @@
         }
       }
     },
-    "API token" : {
+    "Allow …" : {
+      "comment" : "Button: opens the system permission prompt.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "API-Token"
+            "value" : "Erlauben …"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "API token"
+            "value" : "Allow …"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Token de API"
-          }
-        }
-      }
-    },
-    "API token (saved – leave empty to keep it)" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "API-Token (gespeichert – leer lassen zum Behalten)"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "API token (saved – leave empty to keep it)"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Token de API (guardado: déjalo vacío para conservarlo)"
+            "value" : "Permitir …"
           }
         }
       }
@@ -585,6 +470,22 @@
         }
       }
     },
+    "Cover the Mac’s screen during remote control" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildschirm am Mac während der Fernsteuerung verdecken"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cubrir la pantalla del Mac durante el control remoto"
+          }
+        }
+      }
+    },
     "Devices" : {
       "comment" : "Settings tab title: paired devices.",
       "localizations" : {
@@ -831,75 +732,6 @@
         }
       }
     },
-    "iCloud: %@" : {
-      "comment" : "Menu status line; argument is the reason why iCloud is unavailable.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iCloud: %@"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iCloud: %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "iCloud: %@"
-          }
-        }
-      }
-    },
-    "iCloud: connecting …" : {
-      "comment" : "Menu status line for the iCloud relay.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iCloud: verbinde …"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iCloud: connecting …"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "iCloud: conectando …"
-          }
-        }
-      }
-    },
-    "iCloud: reachable from anywhere" : {
-      "comment" : "Menu status line for the iCloud relay.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iCloud: von unterwegs erreichbar"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iCloud: reachable from anywhere"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "iCloud: accesible desde cualquier lugar"
-          }
-        }
-      }
-    },
     "If no direct connection is possible, the data goes through Cloudflare, encrypted. The token stays in this Mac’s Keychain; the iPad only gets short-lived credentials for each session." : {
       "localizations" : {
         "de" : {
@@ -968,28 +800,6 @@
         }
       }
     },
-    "Keep awake: the display may turn off, but the Mac does not go to sleep – so you can reach it from anywhere. If it does sleep, the iPad on the same Wi-Fi can wake it; for that, “Wake for network access” must be turned on in System Settings › Battery (or Energy) › Options. You unlock a locked Mac from the iPad with your password; this does not work after logging out or restarting." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wach halten: Der Bildschirm darf ausgehen, der Mac schläft aber nicht ein – so erreichst du ihn auch von unterwegs. Schläft er doch, kann ihn das iPad im selben WLAN wecken; dafür muss in den Systemeinstellungen › Batterie (bzw. Energie) › Optionen „Bei Netzwerkzugriff aufwachen“ eingeschaltet sein. Einen gesperrten Mac entsperrst du vom iPad aus mit deinem Passwort; nach Abmelden oder Neustart geht das nicht."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keep awake: the display may turn off, but the Mac does not go to sleep – so you can reach it from anywhere. If it does sleep, the iPad on the same Wi-Fi can wake it; for that, “Wake for network access” must be turned on in System Settings › Battery (or Energy) › Options. You unlock a locked Mac from the iPad with your password; this does not work after logging out or restarting."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mantener activo: la pantalla puede apagarse, pero el Mac no entra en reposo, así puedes acceder a él desde cualquier lugar. Si aun así entra en reposo, el iPad en la misma red Wi-Fi puede activarlo; para ello, «Activar para acceso a la red» debe estar activado en Ajustes del Sistema › Batería (o Energía) › Opciones. Un Mac bloqueado se desbloquea desde el iPad con tu contraseña; esto no funciona tras cerrar sesión o reiniciar."
-          }
-        }
-      }
-    },
     "Keep Mac awake while plugged in" : {
       "localizations" : {
         "de" : {
@@ -1008,6 +818,28 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Mantener el Mac activo mientras esté enchufado"
+          }
+        }
+      }
+    },
+    "Keep awake: the display may turn off, but the Mac does not go to sleep – so you can reach it from anywhere. If it does sleep, the iPad on the same Wi-Fi can wake it; for that, “Wake for network access” must be turned on in System Settings › Battery (or Energy) › Options. You unlock a locked Mac from the iPad with your password; this does not work after logging out or restarting." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wach halten: Der Bildschirm darf ausgehen, der Mac schläft aber nicht ein – so erreichst du ihn auch von unterwegs. Schläft er doch, kann ihn das iPad im selben WLAN wecken; dafür muss in den Systemeinstellungen › Batterie (bzw. Energie) › Optionen „Bei Netzwerkzugriff aufwachen“ eingeschaltet sein. Einen gesperrten Mac entsperrst du vom iPad aus mit deinem Passwort; nach Abmelden oder Neustart geht das nicht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep awake: the display may turn off, but the Mac does not go to sleep – so you can reach it from anywhere. If it does sleep, the iPad on the same Wi-Fi can wake it; for that, “Wake for network access” must be turned on in System Settings › Battery (or Energy) › Options. You unlock a locked Mac from the iPad with your password; this does not work after logging out or restarting."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mantener activo: la pantalla puede apagarse, pero el Mac no entra en reposo, así puedes acceder a él desde cualquier lugar. Si aun así entra en reposo, el iPad en la misma red Wi-Fi puede activarlo; para ello, «Activar para acceso a la red» debe estar activado en Ajustes del Sistema › Batería (o Energía) › Opciones. Un Mac bloqueado se desbloquea desde el iPad con tu contraseña; esto no funciona tras cerrar sesión o reiniciar."
           }
         }
       }
@@ -1170,28 +1002,6 @@
         }
       }
     },
-    "On the same Wi-Fi: open MacRemote, tap this Mac and confirm the number here. From anywhere: “Add Mac” with the MacRemote ID %@." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Im selben WLAN: MacRemote öffnen, diesen Mac antippen und die Zahl hier bestätigen. Von unterwegs: „Mac hinzufügen“ mit der MacRemote-ID %@."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On the same Wi-Fi: open MacRemote, tap this Mac and confirm the number here. From anywhere: “Add Mac” with the MacRemote ID %@."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "En la misma red Wi-Fi: abre MacRemote, toca este Mac y confirma aquí el número. Desde cualquier lugar: «Añadir Mac» con el ID de MacRemote %@."
-          }
-        }
-      }
-    },
     "On Wi-Fi" : {
       "comment" : "How the remote device connected; shown in the session badge.",
       "localizations" : {
@@ -1211,6 +1021,28 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "En Wi-Fi"
+          }
+        }
+      }
+    },
+    "On the same Wi-Fi: open MacRemote, tap this Mac and confirm the number here. From anywhere: “Add Mac” with the MacRemote ID %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im selben WLAN: MacRemote öffnen, diesen Mac antippen und die Zahl hier bestätigen. Von unterwegs: „Mac hinzufügen“ mit der MacRemote-ID %@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On the same Wi-Fi: open MacRemote, tap this Mac and confirm the number here. From anywhere: “Add Mac” with the MacRemote ID %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "En la misma red Wi-Fi: abre MacRemote, toca este Mac y confirma aquí el número. Desde cualquier lugar: «Añadir Mac» con el ID de MacRemote %@."
           }
         }
       }
@@ -1325,6 +1157,22 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Vinculación por iCloud («%@»): %@"
+          }
+        }
+      }
+    },
+    "People at the Mac see a dark screen with a notice and the Disconnect button, not what you do; the iPad sees the screen as usual. Off: the display dims to minimum brightness after the energy saver’s display-sleep time without local use." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wer am Mac sitzt, sieht einen dunklen Bildschirm mit Hinweis und „Trennen“-Knopf, aber nicht, was du tust; das iPad sieht den Bildschirm wie gewohnt. Aus: Der Bildschirm wird nach der Ruhezeit aus den Energieeinstellungen auf minimale Helligkeit gedimmt, wenn niemand den Mac vor Ort benutzt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Quien esté frente al Mac verá una pantalla oscura con un aviso y el botón «Desconectar», pero no lo que haces; el iPad ve la pantalla como siempre. Desactivado: la pantalla baja al brillo mínimo tras el tiempo de reposo de la pantalla configurado en Ahorro de energía si nadie usa el Mac en local."
           }
         }
       }
@@ -1600,29 +1448,6 @@
         }
       }
     },
-    "right after pairing" : {
-      "comment" : "How the session was authorized; follows the connection route.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "direkt nach der Kopplung"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "right after pairing"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "justo después de vincular"
-          }
-        }
-      }
-    },
     "Save & Test" : {
       "localizations" : {
         "de" : {
@@ -1872,28 +1697,6 @@
         }
       }
     },
-    "Set Up …" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Einrichten …"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Set Up …"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Configurar …"
-          }
-        }
-      }
-    },
     "Set Up Authenticator" : {
       "localizations" : {
         "de" : {
@@ -1912,6 +1715,28 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Configurar el autenticador"
+          }
+        }
+      }
+    },
+    "Set Up …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einrichten …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set Up …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Configurar …"
           }
         }
       }
@@ -2005,28 +1830,6 @@
         }
       }
     },
-    "Show in Finder" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Im Finder zeigen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show in Finder"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mostrar en el Finder"
-          }
-        }
-      }
-    },
     "Show QR Code …" : {
       "localizations" : {
         "de" : {
@@ -2045,6 +1848,28 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Mostrar código QR …"
+          }
+        }
+      }
+    },
+    "Show in Finder" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Finder zeigen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show in Finder"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mostrar en el Finder"
           }
         }
       }
@@ -2156,6 +1981,38 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "ID de clave TURN"
+          }
+        }
+      }
+    },
+    "The screen is covered for privacy. “Disconnect” at the top right ends the session." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Bildschirm ist zum Schutz der Privatsphäre verdeckt. „Trennen“ oben rechts beendet die Sitzung."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La pantalla está cubierta por privacidad. «Desconectar» arriba a la derecha termina la sesión."
+          }
+        }
+      }
+    },
+    "This Mac is being controlled remotely." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Mac wird gerade ferngesteuert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Este Mac se está controlando de forma remota."
           }
         }
       }
@@ -2273,75 +2130,6 @@
         }
       }
     },
-    "with authenticator code" : {
-      "comment" : "How the session was authorized; follows the connection route.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "mit Authenticator-Code"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "with authenticator code"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "con código de autenticación"
-          }
-        }
-      }
-    },
-    "with session token" : {
-      "comment" : "How the session was authorized; follows the connection route.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "mit Sitzungs-Token"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "with session token"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "con token de sesión"
-          }
-        }
-      }
-    },
-    "without code" : {
-      "comment" : "How the session was authorized; follows the connection route.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ohne Code"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "without code"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "sin código"
-          }
-        }
-      }
-    },
     "Works – %lld relay addresses from Cloudflare." : {
       "comment" : "Relay settings: test succeeded; argument is the number of addresses.",
       "localizations" : {
@@ -2420,6 +2208,282 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Códigos de autenticación incorrectos"
+          }
+        }
+      }
+    },
+    "iCloud: %@" : {
+      "comment" : "Menu status line; argument is the reason why iCloud is unavailable.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "iCloud: %@"
+          }
+        }
+      }
+    },
+    "iCloud: connecting …" : {
+      "comment" : "Menu status line for the iCloud relay.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud: verbinde …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud: connecting …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "iCloud: conectando …"
+          }
+        }
+      }
+    },
+    "iCloud: reachable from anywhere" : {
+      "comment" : "Menu status line for the iCloud relay.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud: von unterwegs erreichbar"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud: reachable from anywhere"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "iCloud: accesible desde cualquier lugar"
+          }
+        }
+      }
+    },
+    "right after pairing" : {
+      "comment" : "How the session was authorized; follows the connection route.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "direkt nach der Kopplung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "right after pairing"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "justo después de vincular"
+          }
+        }
+      }
+    },
+    "with authenticator code" : {
+      "comment" : "How the session was authorized; follows the connection route.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mit Authenticator-Code"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "with authenticator code"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "con código de autenticación"
+          }
+        }
+      }
+    },
+    "with session token" : {
+      "comment" : "How the session was authorized; follows the connection route.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mit Sitzungs-Token"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "with session token"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "con token de sesión"
+          }
+        }
+      }
+    },
+    "without code" : {
+      "comment" : "How the session was authorized; follows the connection route.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ohne Code"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "without code"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "sin código"
+          }
+        }
+      }
+    },
+    "“%@” disconnected after %lld min" : {
+      "comment" : "Security log: device name, session length in minutes.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ getrennt nach %lld min"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” disconnected after %lld min"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "«%@» se desconectó tras %lld min"
+          }
+        }
+      }
+    },
+    "“%@” paired over Wi-Fi" : {
+      "comment" : "Security log and notification text; argument is the device name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ im WLAN gekoppelt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” paired over Wi-Fi"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "«%@» vinculado por Wi-Fi"
+          }
+        }
+      }
+    },
+    "“%@” paired via iCloud" : {
+      "comment" : "Security log and notification text; argument is the device name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ über iCloud gekoppelt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” paired via iCloud"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "«%@» vinculado por iCloud"
+          }
+        }
+      }
+    },
+    "“%@” – %@, %@" : {
+      "comment" : "Security log and notification text: device name, connection route, authorization.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ – %@, %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” – %@, %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "«%@» – %@, %@"
+          }
+        }
+      }
+    },
+    "“%@”: %@" : {
+      "comment" : "Security log: connection refused; device name, then the reason.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "«%@»: %@"
           }
         }
       }

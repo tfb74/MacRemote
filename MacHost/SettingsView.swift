@@ -89,6 +89,10 @@ private struct SecuritySettings: View {
                     openWindow(id: "authenticator")
                 }
             }
+            Toggle("Cover the Mac’s screen during remote control", isOn: $controller.coversScreen)
+            Text("People at the Mac see a dark screen with a notice and the Disconnect button, not what you do; the iPad sees the screen as usual. Off: the display dims to minimum brightness after the energy saver’s display-sleep time without local use.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
             Toggle("Require code for every connection", isOn: $controller.requiresCodeEachSession)
             Text("Applies on Wi-Fi and via iCloud. Off: paired devices connect without a code. After a code, the session stays valid for 12 hours without asking again. Unknown devices never get in – pairing always needs a code and confirmation on the Mac.")
                 .font(.caption)

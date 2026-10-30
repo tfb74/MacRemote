@@ -7,7 +7,16 @@ import MacRemoteKit
 final class InputInjector {
     var displayID: CGDirectDisplayID = CGMainDisplayID()
 
-    private let source = CGEventSource(stateID: .hidSystemState)
+    /// Set on every injected event so the Mac can tell remote input from local input (D24).
+    static let remoteMarker: Int64 = 0x4D52_454D // "MREM"
+
+    private let source: CGEventSource? = {
+        let source = CGEventSource(stateID: .hidSystemState)
+        source?.userData = InputInjector.remoteMarker
+        return source
+    }()
+    /// Called before any remote mouse event, so windows hidden from the stream can step aside.
+    var onRemoteMouse: (() -> Void)?
     private var location: CGPoint = .zero
     private var pressedButton: MouseButton?
     /// All buttons held down right now (left and right can overlap).
@@ -16,6 +25,12 @@ final class InputInjector {
     private var pressedKeys: Set<UInt16> = []
 
     func handle(_ message: ControlMessage) {
+        switch message {
+        case .pointerMove, .mouseButton, .click, .scroll:
+            onRemoteMouse?()
+        default:
+            break
+        }
         switch message {
         case let .pointerMove(x, y):
             guard x.isFinite, y.isFinite else { return }

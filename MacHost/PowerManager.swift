@@ -104,6 +104,21 @@ final class PowerManager {
         return line.split(separator: " ").last == "1"
     }
 
+    /// Display sleep of the active power source in minutes (`pmset -g displaysleep`); 0 = never.
+    var displaySleepMinutes: Int? {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/pmset")
+        process.arguments = ["-g"]
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        guard (try? process.run()) != nil else { return nil }
+        process.waitUntilExit()
+        let output = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        guard let line = output.split(separator: "\n").first(where: { $0.trimmingCharacters(in: .whitespaces).hasPrefix("displaysleep") }),
+              let value = line.split(separator: " ").dropFirst().first(where: { Int($0) != nil }) else { return nil }
+        return Int(value)
+    }
+
     /// MAC and IPv4 of every active Ethernet/Wi-Fi interface.
     func wakeInfo() -> WakeInfo {
         var macs: [String: String] = [:]

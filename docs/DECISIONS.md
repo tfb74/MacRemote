@@ -121,6 +121,15 @@ Beide Apps in Deutsch, Englisch, Spanisch; alle anderen Sprachen bekommen Englis
 *Verworfen*: Deutsch als Quellsprache (Fallback Deutsch für alle), semantische Schlüssel überall (keine automatische Extraktion), Sprache des iPads im `hello` und Übersetzen am Mac.
 Spec: `~/.claude/own-specs/MacRemote/localization-de-en-es.md`.
 
+### D24 – Sichtschutz am Mac während der Fernsteuerung (2026-10-30)
+Wunsch des Nutzers: Der Mac soll während einer Sitzung dunkel sein; „lokal sperren und trotzdem fernarbeiten“.
+- Echtes Sperren geht nicht (dann zeigt auch der Stream den Sperrbildschirm). Stattdessen **Sichtschutz** (Einstellung, Standard an): schwarze Fenster über allen Bildschirmen mit Hinweis, Schild mit „Trennen“ darüber; beide aus der Aufnahme ausgelassen (`sharingType = .none` + `SCContentFilter excludingWindows`, zur Laufzeit per `updateContentFilter`). Der eingebaute Bildschirm geht dabei auf minimale Helligkeit (privates DisplayServices, Host ist außerhalb des App Store, D3).
+- **Ohne Sichtschutz**: Weil Fern-Eingaben als Aktivität zählen (D22), würde der Mac nie dimmen – nach der Ruhezeit aus den Energieeinstellungen ohne *lokale* Eingabe dimmt der Host selbst auf Minimum, lokale Eingabe stellt zurück.
+- **Lokal vs. fern**: Eingespeiste Ereignisse tragen eine Markierung (`eventSourceUserData`); ein Event-Monitor erkennt lokale Eingaben. Das unsichtbare Schild lässt Fern-Klicks durch (sonst träfe man blind „Trennen“), lokale Maus macht es wieder klickbar.
+- Sicherheit für Personen am Mac: Sie sehen, *dass* ferngesteuert wird, und können trennen; Eingaben vor Ort bleiben möglich (kein Sperren der lokalen Tastatur/Maus).
+- Beim Beenden des Hosts wird Helligkeit und Sichtschutz immer zurückgesetzt.
+*Verworfen*: lokale Eingaben blockieren (Person am Mac könnte nicht eingreifen, widerspricht D22), Bildschirm ausschalten (ScreenCaptureKit liefert dann nichts mehr), externe Monitore dimmen (DDC, unzuverlässig – der Sichtschutz deckt sie ab).
+
 ### D21 – Release-Weg: Skripte, Hardened Runtime nur im Release (2026-10-30)
 - Mac-Host: `scripts/release-mac.sh` (Archiv → Export Developer ID → Notarisierung + Stapeln der App → signiertes, notarisiertes DMG). iOS: `scripts/release-ios.sh` (Archiv → Upload zu App Store Connect). Ablauf und Einrichtung in `docs/RELEASE.md`.
 - Hardened Runtime nur in der Release-Konfiguration: Pflicht für die Notarisierung; Debug bleibt unverändert, damit laufende Tests und Rechte nicht gestört werden. WebRTC.framework wird beim Archivieren mit dem eigenen Team signiert, daher keine Ausnahme für Library Validation nötig.
