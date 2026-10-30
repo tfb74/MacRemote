@@ -27,6 +27,6 @@
 		<string>_macremote._tcp</string>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>MacRemote Host nimmt Verbindungen von deinem iPad und iPhone an.</string>
+	<string>MacRemote Host accepts connections from your iPad and iPhone.</string>
 </dict>
 </plist>

@@ -3,6 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "MacRemoteKit",
+    defaultLocalization: "en",
     platforms: [.iOS(.v17), .macOS(.v14)],
     products: [
         .library(name: "MacRemoteKit", targets: ["MacRemoteKit"]),
@@ -13,7 +14,8 @@ let package = Package(
     targets: [
         .target(
             name: "MacRemoteKit",
-            dependencies: [.product(name: "WebRTC", package: "WebRTC")]
+            dependencies: [.product(name: "WebRTC", package: "WebRTC")],
+            resources: [.process("Resources")]
         ),
         .testTarget(name: "MacRemoteKitTests", dependencies: ["MacRemoteKit"]),
     ]

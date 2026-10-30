@@ -1,0 +1,29 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSLocalNetworkUsageDescription": {
+      "comment": "Local network permission prompt (Mac host).",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacRemote Host accepts connections from your iPad and iPhone."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacRemote Host nimmt Verbindungen von deinem iPad und iPhone an."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "MacRemote Host acepta conexiones de tu iPad y tu iPhone."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

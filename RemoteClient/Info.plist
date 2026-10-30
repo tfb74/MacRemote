@@ -29,7 +29,7 @@
 		<string>_macremote._tcp</string>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>MacRemote sucht deine Macs im lokalen Netzwerk.</string>
+	<string>MacRemote looks for your Macs on the local network.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>

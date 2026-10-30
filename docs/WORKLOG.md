@@ -2,6 +2,14 @@
 
 Neueste Einträge oben.
 
+## 2026-10-30 – Lokalisierung T1: Infrastruktur und Spike (D23)
+- Umgesetzt: `project.yml` (`developmentLanguage: en`, `SWIFT_EMIT_LOC_STRINGS`, `LOCALIZATION_PREFERS_STRING_CATALOGS`, `NSLocalNetworkUsageDescription` englisch), `InfoPlist.xcstrings` und leere `Localizable.xcstrings` in `MacHost/` und `RemoteClient/` (en/de/es, es `needs_review`), Kit mit `defaultLocalization: "en"`, `Resources/Localizable.xcstrings` und erstem Eintrag „No iCloud account signed in." (in `RelayMailbox.setUp`), `KitLocalization.bundle` (intern, für Tests).
+- Spike (a): XcodeGen 2.45.4 leitet `knownRegions` aus den `.xcstrings` ab: `(Base, de, en, es)` – kein Nachpatchen nötig.
+- Spike (b): `swift test` kompiliert `.xcstrings` im Paket auf der Kommandozeile (`Bundle.module` enthält `de.lproj`/`en.lproj`/`es.lproj`) – kein `.lproj`-Fallback nötig.
+- Spike (c): `xcodebuild build` schreibt neue Schlüssel **nicht** in die Quell-Kataloge zurück (die Kataloge blieben nach dem Build unverändert). Schlüssel kommen daher per Hand/Skript in die Kataloge; Kontrolle über T2-Tests, `-exportLocalizations` und `-NSShowNonLocalizedStrings` (T11).
+- Geprüft: `swift test` 52 Tests grün (neu `RemoteTextTests.testModuleBundleLocalizations`, vorher rot), `xcodegen generate`, MacHost- und RemoteClient-Build (`generic/platform=iOS`, ohne Signierung) ok; beide Bundles enthalten `de.lproj`/`en.lproj`/`es.lproj` mit `InfoPlist.strings`.
+- Offen: Simulator-Prüfung des Local-Network-Dialogs auf Spanisch (Simulator-Liste kaputt, nicht geprüft).
+
 ## 2026-10-30 – Fernzugriff sichtbar, Sperre respektiert, Wake-Daten geprüft (D22)
 - Review des neuen Codes (wach halten, Wake-on-LAN, Sperrbildschirm): kein Zugriff ohne Anmeldung, aber eine Sitzung hielt den Bildschirm dauerhaft wach (Mac sperrte nie), Wake-Daten waren pro Name gespeichert und ungeprüft, MAC/IP gingen auch über iCloud raus.
 - Umgesetzt: Schild „Ferngesteuert von …“ mit „Trennen“, Mitteilungen bei Sitzung/Kopplung/Code-Sperre, Protokoll in den Einstellungen; Display nur noch per Eingabe-Aktivität wach; „Code bei jeder Verbindung“ im Schlüsselbund; Wake-Daten nur im WLAN, pro Mac-ID, geprüft, beim Entkoppeln gelöscht.

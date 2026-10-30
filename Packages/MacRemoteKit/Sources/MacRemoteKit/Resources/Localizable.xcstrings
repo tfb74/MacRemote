@@ -1,0 +1,14 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "No iCloud account signed in." : {
+      "comment" : "Status shown when the Mac or iPad is not signed in to iCloud.",
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Kein iCloud-Account angemeldet." } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No iCloud account signed in." } },
+        "es" : { "stringUnit" : { "state" : "needs_review", "value" : "No has iniciado sesión en iCloud." } }
+      }
+    }
+  },
+  "version" : "1.0"
+}

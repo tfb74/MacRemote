@@ -290,7 +290,7 @@ public final class RelayMailbox {
         update(.starting)
         do {
             guard try await container.accountStatus() == .available else {
-                update(.unavailable("Kein iCloud-Account angemeldet."))
+                update(.unavailable(String(localized: "No iCloud account signed in.", bundle: .module, comment: "Status shown when the Mac or iPad is not signed in to iCloud.")))
                 return retryLater()
             }
             update(.ready)
