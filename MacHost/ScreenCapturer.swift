@@ -5,16 +5,22 @@ import ScreenCaptureKit
 import WebRTC
 
 /// Captures one display with ScreenCaptureKit and feeds the frames into a WebRTC video source.
+///
+/// Start, stop and limit changes run strictly one after another (`serial`), so a burst of
+/// profile changes or a display switch can never leave two streams running (D18).
 final class ScreenCapturer: NSObject {
-    /// Longest edge of the stream in pixels. Retina MacBooks (≤ 3456 px) stream natively, so
-    /// zooming in shows real detail; 5K/6K displays are scaled to stay within encoder limits.
-    var maxDimension = 3840
-    var framesPerSecond: Int32 = 30
+    /// Resolution and frame rate at the source. `full` = native up to 3840 px: Retina MacBooks
+    /// (≤ 3456 px) stream natively, so zooming in shows real detail; 5K/6K displays are scaled.
+    private(set) var limits = VideoLimits.full
 
     private let source: RTCVideoSource
     private let rtcCapturer: RTCVideoCapturer
     private let queue = DispatchQueue(label: "macremote.capture")
     private var stream: SCStream?
+    private var displayID: CGDirectDisplayID?
+    private var displayPixelSize = (width: 0, height: 0)
+    private var appliedLimits: VideoLimits?
+    private var pending: Task<Void, Never>?
     private var lastFrame: CVPixelBuffer?
     private var lastFrameTime = Date.distantPast
     private var repeatTimer: DispatchSourceTimer?
@@ -25,8 +31,41 @@ final class ScreenCapturer: NSObject {
         super.init()
     }
 
+    @MainActor
     func start(displayID: CGDirectDisplayID) async throws {
-        await stop()
+        var failure: Error?
+        await serial {
+            do { try await self.startNow(displayID: displayID) } catch { failure = error }
+        }
+        if let failure { throw failure }
+    }
+
+    /// Takes new limits; only the latest counts if several arrive in a row.
+    @MainActor
+    func apply(_ limits: VideoLimits) {
+        self.limits = limits
+        Task { await serial { await self.applyNow() } }
+    }
+
+    @MainActor
+    func stop() async {
+        await serial { await self.stopNow() }
+    }
+
+    @MainActor
+    private func serial(_ operation: @escaping @MainActor () async -> Void) async {
+        let previous = pending
+        let task = Task { @MainActor in
+            await previous?.value
+            await operation()
+        }
+        pending = task
+        await task.value
+    }
+
+    @MainActor
+    private func startNow(displayID: CGDirectDisplayID) async throws {
+        await stopNow()
 
         let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
         guard let display = content.displays.first(where: { $0.displayID == displayID }) ?? content.displays.first else {
@@ -34,40 +73,65 @@ final class ScreenCapturer: NSObject {
         }
         let filter = SCContentFilter(display: display, excludingWindows: [])
         let scale = CGFloat(filter.pointPixelScale)
-        var width = filter.contentRect.width * scale
-        var height = filter.contentRect.height * scale
-        let longest = max(width, height)
-        if longest > CGFloat(maxDimension) {
-            let factor = CGFloat(maxDimension) / longest
-            width *= factor
-            height *= factor
-        }
+        displayPixelSize = (Int(filter.contentRect.width * scale), Int(filter.contentRect.height * scale))
 
-        let config = SCStreamConfiguration()
-        // Encoders want even dimensions.
-        config.width = Int(width) & ~1
-        config.height = Int(height) & ~1
-        config.minimumFrameInterval = CMTime(value: 1, timescale: framesPerSecond)
-        config.pixelFormat = kCVPixelFormatType_420YpCbCr8BiPlanarFullRange
-        config.showsCursor = true
-        config.queueDepth = 5
-
+        let config = configuration(for: limits)
         let stream = SCStream(filter: filter, configuration: config, delegate: self)
         try stream.addStreamOutput(self, type: .screen, sampleHandlerQueue: queue)
         try await stream.startCapture()
-        Log.capture.info("Capturing display \(displayID) at \(config.width)x\(config.height)")
+        Log.capture.info("Capturing display \(displayID) at \(config.width)x\(config.height), \(self.limits.maxFramesPerSecond) fps")
         self.stream = stream
+        self.displayID = displayID
+        appliedLimits = limits
         startRepeatTimer()
     }
 
-    func stop() async {
+    @MainActor
+    private func applyNow() async {
+        // Not running yet: the next start uses `limits` anyway.
+        guard let stream, let displayID else { return }
+        let wanted = limits
+        guard sizeAndRate(wanted) != appliedLimits.map(sizeAndRate) else { return }
+        let config = configuration(for: wanted)
+        do {
+            try await stream.updateConfiguration(config)
+            appliedLimits = wanted
+            Log.capture.info("Capture now \(config.width)x\(config.height), \(wanted.maxFramesPerSecond) fps")
+        } catch {
+            Log.capture.error("Capture update failed, restarting: \(error.localizedDescription, privacy: .public)")
+            try? await startNow(displayID: displayID)
+        }
+    }
+
+    @MainActor
+    private func stopNow() async {
         repeatTimer?.cancel()
         repeatTimer = nil
         if let stream {
             try? await stream.stopCapture()
         }
         stream = nil
+        displayID = nil
+        appliedLimits = nil
         queue.sync { lastFrame = nil }
+    }
+
+    /// Only size and frame rate concern the capture; bitrate and pause are encoder settings.
+    private func sizeAndRate(_ limits: VideoLimits) -> [Int] {
+        [limits.maxPixelDimension, limits.maxFramesPerSecond]
+    }
+
+    private func configuration(for limits: VideoLimits) -> SCStreamConfiguration {
+        let size = VideoLimits.scaledSize(width: displayPixelSize.width, height: displayPixelSize.height,
+                                          maxDimension: limits.maxPixelDimension)
+        let config = SCStreamConfiguration()
+        config.width = size.width
+        config.height = size.height
+        config.minimumFrameInterval = CMTime(value: 1, timescale: CMTimeScale(limits.maxFramesPerSecond))
+        config.pixelFormat = kCVPixelFormatType_420YpCbCr8BiPlanarFullRange
+        config.showsCursor = true
+        config.queueDepth = 5
+        return config
     }
 
     /// ScreenCaptureKit only delivers frames when the screen changes. Re-sending the

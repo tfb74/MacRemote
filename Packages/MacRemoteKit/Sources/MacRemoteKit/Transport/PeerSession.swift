@@ -114,6 +114,27 @@ public final class PeerSession: NSObject {
         return source
     }
 
+    /// Energy saving (D18): caps bitrate and frame rate of the screen video, or pauses it.
+    /// No renegotiation; without a video sender (client side) this does nothing.
+    public func setVideoLimits(_ limits: VideoLimits) {
+        guard let sender = videoSender else {
+            Log.peer.info("Video limits ignored: no video sender")
+            return
+        }
+        let parameters = sender.parameters
+        for encoding in parameters.encodings {
+            encoding.maxBitrateBps = NSNumber(value: limits.maxBitrateKbps * 1000)
+            encoding.maxFramerate = NSNumber(value: limits.maxFramesPerSecond)
+            encoding.isActive = !limits.isPaused
+        }
+        sender.parameters = parameters
+    }
+
+    /// The encoder settings as WebRTC holds them, for tests.
+    var videoEncodingSnapshot: [(bitrate: Int?, framerate: Int?, isActive: Bool)] {
+        videoSender?.parameters.encodings.map { ($0.maxBitrateBps?.intValue, $0.maxFramerate?.intValue, $0.isActive) } ?? []
+    }
+
     public func startAsOfferer() {
         let constraints = RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: nil)
         peerConnection.offer(for: constraints) { [weak self] sdp, error in

@@ -550,6 +550,11 @@ extension HostController: PeerSessionDelegate {
             sendDisplays()
         } else if case let .clipboard(text) = message {
             clipboard.apply(text)
+        } else if case let .videoLimits(requested) = message {
+            let limits = requested.clamped()
+            Log.capture.info("Video limits: \(limits.maxFramesPerSecond) fps, \(limits.maxPixelDimension) px, \(limits.maxBitrateKbps) kbps, paused: \(limits.isPaused)")
+            session.setVideoLimits(limits)
+            capturer?.apply(limits)
         } else {
             injector.handle(message)
         }

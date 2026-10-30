@@ -7,6 +7,7 @@ struct SessionView: View {
     @StateObject private var controller: SessionController
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.displayScale) private var displayScale
     @State private var picksFiles = false
     @State private var showsHelp = false
     @State private var showsTopBar = false
@@ -21,7 +22,7 @@ struct SessionView: View {
             Color.black.ignoresSafeArea()
             GeometryReader { geometry in
                 ZStack {
-                    RemoteVideoView(track: controller.videoTrack)
+                    RemoteVideoView(track: controller.videoTrack, isRendering: !controller.isInBackground)
                     // Only while connected: it grabs first responder, which would steal
                     // the focus from the code field.
                     if controller.status == .connected {
@@ -31,6 +32,10 @@ struct SessionView: View {
                 .frame(width: geometry.size.width, height: geometry.size.height)
                 .scaleEffect(controller.zoom, anchor: .topLeading)
                 .offset(viewportOffset(in: geometry.size))
+                .onAppear { controller.setScreenLongEdge(max(geometry.size.width, geometry.size.height) * displayScale) }
+                .onChange(of: geometry.size) { _, size in
+                    controller.setScreenLongEdge(max(size.width, size.height) * displayScale)
+                }
             }
             .clipped()
             // Full screen: the bars float over the picture instead of taking space.
@@ -82,7 +87,7 @@ struct SessionView: View {
         }
         .overlay(alignment: .topLeading) {
             if controller.showsStats, controller.status == .connected {
-                StatsOverlay(stats: controller.stats).padding(8)
+                StatsOverlay(stats: controller.stats, profile: controller.energyDecision.summary).padding(8)
             }
         }
         .overlay(alignment: .top) {
@@ -117,7 +122,16 @@ struct SessionView: View {
         .onAppear(perform: controller.start)
         .onDisappear(perform: controller.disconnect)
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { controller.resumeIfNeeded() }
+            // .inactive (Control Center, app switcher) keeps the picture: it may still be visible.
+            switch phase {
+            case .background:
+                controller.setBackground(true)
+            case .active:
+                controller.setBackground(false)
+                controller.resumeIfNeeded()
+            default:
+                break
+            }
         }
     }
 
@@ -231,6 +245,18 @@ struct SessionView: View {
             } label: {
                 Image(systemName: controller.mode.icon)
             }
+            Menu {
+                Picker("Bild", selection: $controller.energyMode) {
+                    ForEach(EnergyMode.allCases) { mode in
+                        Label(mode.title, systemImage: mode.icon).tag(mode)
+                    }
+                }
+                if controller.energyMode == .automatic {
+                    Text("Gerade: \(controller.energyDecision.summary)")
+                }
+            } label: {
+                Image(systemName: controller.energyDecision.usesSaver ? "leaf.fill" : "leaf")
+            }
             Button {
                 controller.isKeyboardVisible.toggle()
             } label: {
@@ -329,6 +355,7 @@ private struct StatusCard: View {
 
 private struct StatsOverlay: View {
     let stats: ConnectionStats
+    let profile: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -336,6 +363,7 @@ private struct StatsOverlay: View {
             Text("FPS  \(format(stats.framesPerSecond, "%.0f"))")
             Text("Rate \(format(stats.bitrateKbps.map { $0 / 1000 }, "%.1f Mbit/s"))")
             Text("Weg  \(routeName)")
+            Text("Bild \(profile)")
         }
         .font(.caption.monospaced())
         .foregroundStyle(.white)
@@ -405,6 +433,8 @@ private struct SpecialKeysBar: View {
 
 struct RemoteVideoView: UIViewRepresentable {
     let track: RTCVideoTrack?
+    /// Off in the background: the Metal view stops drawing.
+    var isRendering = true
 
     func makeUIView(context: Context) -> RTCMTLVideoView {
         let view = RTCMTLVideoView()
@@ -415,6 +445,8 @@ struct RemoteVideoView: UIViewRepresentable {
     }
 
     func updateUIView(_ view: RTCMTLVideoView, context: Context) {
+        // Before the guard: the track stays the same when the app goes to the background.
+        if view.isEnabled != isRendering { view.isEnabled = isRendering }
         guard context.coordinator.track !== track else { return }
         context.coordinator.track?.remove(view)
         track?.add(view)
@@ -425,5 +457,37 @@ struct RemoteVideoView: UIViewRepresentable {
 
     final class Coordinator {
         var track: RTCVideoTrack?
+    }
+}
+
+extension EnergyMode {
+    var title: String {
+        switch self {
+        case .automatic: return "Automatisch"
+        case .quality: return "Beste Qualität"
+        case .saver: return "Energiesparen"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .automatic: return "wand.and.stars"
+        case .quality: return "sparkles.tv"
+        case .saver: return "leaf"
+        }
+    }
+}
+
+extension EnergyDecision {
+    /// Short German description for the menu and the stats overlay.
+    var summary: String {
+        let profile = usesSaver ? "Energiesparen" : "Voll"
+        switch reason {
+        case .lowPowerMode: return "\(profile) – Stromsparmodus"
+        case .thermal: return "\(profile) – iPad warm"
+        case .lowBattery: return "\(profile) – Akku niedrig"
+        case .expensiveNetwork: return "\(profile) – Mobile Daten"
+        case .userChoice, .none: return profile
+        }
     }
 }

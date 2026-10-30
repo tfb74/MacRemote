@@ -17,6 +17,10 @@ final class InputSurfaceView: UIView, UIGestureRecognizerDelegate, UIPencilInter
     private var lastPan = CGPoint.zero
     private var lastScroll = CGPoint.zero
     private var lastDrag = CGPoint.zero
+    /// Long press held still for 2 s → ask for the keyboard (text field on the Mac).
+    private var holdStart = CGPoint.zero
+    private var holdTimer: DispatchWorkItem?
+    private var holdArmed = false
     private var pinchStartZoom: CGFloat = 1
     /// Finger touches are ignored until then (palm rejection while writing).
     private var pencilActiveUntil = Date.distantPast
@@ -211,9 +215,22 @@ final class InputSurfaceView: UIView, UIGestureRecognizerDelegate, UIPencilInter
         case .began:
             if controller.mode == .direct { controller.moveCursor(to: normalized(location)) }
             lastDrag = location
+            holdStart = location
+            holdArmed = false
+            let timer = DispatchWorkItem { [weak self] in
+                self?.holdArmed = true
+                UINotificationFeedbackGenerator().notificationOccurred(.success)
+            }
+            holdTimer = timer
+            // The press began after 0.35 s; arm the keyboard at 2 s in total.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.65, execute: timer)
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
             controller.setButton(.left, down: true)
         case .changed:
+            if hypot(location.x - holdStart.x, location.y - holdStart.y) > 12 {
+                holdTimer?.cancel()
+                holdArmed = false
+            }
             if controller.mode == .direct {
                 controller.moveCursor(to: normalized(location))
             } else {
@@ -221,7 +238,10 @@ final class InputSurfaceView: UIView, UIGestureRecognizerDelegate, UIPencilInter
             }
             lastDrag = location
         case .ended, .cancelled, .failed:
+            holdTimer?.cancel()
             controller.setButton(.left, down: false)
+            if holdArmed, gesture.state == .ended { controller.requestKeyboardForTextField() }
+            holdArmed = false
         default:
             break
         }

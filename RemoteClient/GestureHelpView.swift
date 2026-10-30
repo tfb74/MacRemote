@@ -28,10 +28,11 @@ struct GestureHelpView: View {
                     row("capsule", "Griffe oben und unten in der Mitte", "Antippen oder wegziehen: holt die Leisten über das Bild – der Rest des Displays gehört dem Mac.")
                 }
                 Section("Leisten") {
-                    row("keyboard", "Tastatur", "Kommt automatisch, wenn du am Mac in ein Textfeld tippst. Eine Hardware-Tastatur funktioniert direkt.")
+                    row("keyboard", "Tastatur", "Finger 2 Sekunden still in ein Textfeld halten, bis es vibriert – dann kommt sie von selbst. Sonst über die Leiste oben. Eine Hardware-Tastatur funktioniert direkt.")
                     row("command", "Sondertasten (Griff unten)", "esc, ⇥, ⌃, ⌥, ⇧, ⌘, Pfeile – Sondertasten gelten für die nächste Taste.")
                     row("doc.on.clipboard", "Einfügen", "Schickt deine Zwischenablage an den Mac. Am Mac Kopiertes landet automatisch auf dem iPad.")
                     row("doc.badge.arrow.up", "Datei senden", "Landet am Mac in Downloads › MacRemote.")
+                    row("leaf", "Bild (Blatt-Symbol)", "Automatisch spart Akku bei Stromsparmodus, Wärme, niedrigem Akku und mobilen Daten (15 fps, Auflösung des iPads). Oder fest: Beste Qualität / Energiesparen.")
                     row("gauge.with.dots.needle.33percent", "Verbindungsanzeige", "Antwortzeit, Bilder pro Sekunde, Datenrate, Weg (WLAN, Internet, Relay)")
                 }
             }

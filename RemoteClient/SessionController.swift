@@ -45,6 +45,8 @@ final class SessionController: ObservableObject {
     private static let modeKey = "inputMode"
     private var keyboardShownForTextField = false
     private var changesKeyboardAutomatically = false
+    private var macTextFocused = false
+    private var keyboardRequestedUntil: Date?
     /// Modifiers tapped in the special-keys bar, applied to the next key.
     @Published var stickyModifiers: KeyModifiers = []
 
@@ -53,6 +55,21 @@ final class SessionController: ObservableObject {
     /// Normalized point the zoomed viewport is centered on.
     @Published private(set) var viewportFocus = CGPoint(x: 0.5, y: 0.5)
     @Published var showsStats = false
+    /// Picture profile (D18); remembered across sessions.
+    @Published var energyMode: EnergyMode = EnergyMode(rawValue: UserDefaults.standard.string(forKey: SessionController.energyKey) ?? "") ?? .automatic {
+        didSet {
+            UserDefaults.standard.set(energyMode.rawValue, forKey: Self.energyKey)
+            updateVideoLimits()
+        }
+    }
+    @Published private(set) var energyDecision = EnergyDecision(usesSaver: false, reason: .none)
+    /// True while the app is in the background: video paused, nothing drawn.
+    @Published private(set) var isInBackground = false
+    private static let energyKey = "energyMode"
+    private let conditionsMonitor = DeviceConditionsMonitor()
+    private var conditions = DeviceConditions()
+    private var screenLongEdge = 2048
+    private var sentLimits: VideoLimits?
     /// Message from the Mac, e.g. a failed screen capture.
     @Published var notice: String? {
         didSet { if notice != nil { info = nil } }
@@ -134,6 +151,10 @@ final class SessionController: ObservableObject {
 
     func connect() {
         guard channel == nil else { return }
+        conditionsMonitor.start { [weak self] conditions in
+            self?.conditions = conditions
+            self?.updateVideoLimits()
+        }
         let channel: SignalingChannel
         let isCloud: Bool
         switch target.route {
@@ -195,6 +216,34 @@ final class SessionController: ObservableObject {
         guard !userDisconnected, case .ended = status else { return }
         reconnectAttempts = 0
         connect()
+    }
+
+    // MARK: Energy
+
+    /// Pixel length of the longest edge of our view, rounded up to steps of 256 so that
+    /// Stage Manager resizing does not reconfigure the stream all the time.
+    func setScreenLongEdge(_ pixels: CGFloat) {
+        let rounded = Int((pixels / 256).rounded(.up)) * 256
+        guard rounded > 0, rounded != screenLongEdge else { return }
+        screenLongEdge = rounded
+        updateVideoLimits()
+    }
+
+    func setBackground(_ background: Bool) {
+        guard background != isInBackground else { return }
+        isInBackground = background
+        updateVideoLimits()
+    }
+
+    /// Decides the profile and sends the resulting limits to the Mac, only when they change.
+    private func updateVideoLimits() {
+        energyDecision = EnergyPolicy.decide(mode: energyMode, conditions: conditions)
+        guard status == .connected, let session else { return }
+        let limits = energyDecision.limits(screenLongEdge: screenLongEdge, isBackground: isInBackground)
+        guard limits != sentLimits else { return }
+        sentLimits = limits
+        session.send(.videoLimits(limits))
+        Log.session.info("Video limits sent: \(limits.maxFramesPerSecond) fps, \(limits.maxPixelDimension) px, \(limits.maxBitrateKbps) kbps, paused: \(limits.isPaused), reason: \(String(describing: self.energyDecision.reason), privacy: .public)")
     }
 
     // MARK: Files
@@ -429,6 +478,8 @@ final class SessionController: ObservableObject {
     }
 
     private func tearDown() {
+        conditionsMonitor.stop()
+        sentLimits = nil
         statsTimer?.invalidate()
         statsTimer = nil
         session?.delegate = nil
@@ -465,6 +516,9 @@ extension SessionController: PeerSessionDelegate {
         case .connected:
             status = .connected
             reconnectAttempts = 0
+            // A new host session starts at full quality; tell it what we want.
+            sentLimits = nil
+            updateVideoLimits()
         case .disconnected: end("Verbindung beendet.", retry: true)
         case .failed: end("Verbindung fehlgeschlagen.", retry: true)
         }
@@ -493,18 +547,34 @@ extension SessionController: PeerSessionDelegate {
         }
     }
 
-    /// A text field on the Mac got or lost the focus: show the keyboard, and hide it
-    /// again only if it was shown for that reason.
+    /// The finger was held still for 2 s: show the keyboard if that press focused a text
+    /// field on the Mac. The focus report may arrive shortly after the release.
+    func requestKeyboardForTextField() {
+        keyboardRequestedUntil = Date().addingTimeInterval(1.5)
+        if macTextFocused { showKeyboardForTextField() }
+    }
+
+    /// A text field on the Mac got or lost the focus. The keyboard only appears after a
+    /// 2-s hold (tapping alone was too eager) and is hidden again only if shown that way.
     private func textFocusChanged(_ editable: Bool) {
-        changesKeyboardAutomatically = true
-        defer { changesKeyboardAutomatically = false }
-        if editable, !isKeyboardVisible {
-            isKeyboardVisible = true
-            keyboardShownForTextField = true
+        macTextFocused = editable
+        if editable, let until = keyboardRequestedUntil, Date() < until {
+            showKeyboardForTextField()
         } else if !editable, keyboardShownForTextField {
+            changesKeyboardAutomatically = true
             isKeyboardVisible = false
+            changesKeyboardAutomatically = false
             keyboardShownForTextField = false
         }
+    }
+
+    private func showKeyboardForTextField() {
+        keyboardRequestedUntil = nil
+        guard !isKeyboardVisible else { return }
+        changesKeyboardAutomatically = true
+        isKeyboardVisible = true
+        changesKeyboardAutomatically = false
+        keyboardShownForTextField = true
     }
 
     func peerSession(_ session: PeerSession, didReceiveRemoteVideoTrack track: RTCVideoTrack) {
