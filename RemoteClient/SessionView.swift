@@ -9,6 +9,8 @@ struct SessionView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var picksFiles = false
     @State private var showsHelp = false
+    @State private var showsTopBar = false
+    @State private var showsKeysBar = false
 
     init(target: SessionTarget, relay: RelayMailbox) {
         _controller = StateObject(wrappedValue: SessionController(target: target, relay: relay))
@@ -31,6 +33,8 @@ struct SessionView: View {
                 .offset(viewportOffset(in: geometry.size))
             }
             .clipped()
+            // Full screen: the bars float over the picture instead of taking space.
+            .ignoresSafeArea(.container)
             statusOverlay
         }
         .sheet(isPresented: $showsHelp) { GestureHelpView() }
@@ -81,15 +85,35 @@ struct SessionView: View {
                 StatsOverlay(stats: controller.stats).padding(8)
             }
         }
-        .safeAreaInset(edge: .bottom) {
-            if controller.isKeyboardVisible {
-                SpecialKeysBar(controller: controller)
+        .overlay(alignment: .top) {
+            VStack(spacing: 4) {
+                // Before the session is up the bar stays open: it holds the back button.
+                if showsTopBar || controller.status != .connected {
+                    topBar.transition(.move(edge: .top).combined(with: .opacity))
+                }
+                if controller.status == .connected {
+                    BarHandle(edge: .top, isOpen: $showsTopBar)
+                }
+            }
+            .padding(.top, 4)
+        }
+        .overlay(alignment: .bottom) {
+            if controller.status == .connected {
+                VStack(spacing: 4) {
+                    BarHandle(edge: .bottom, isOpen: $showsKeysBar)
+                    if showsKeysBar {
+                        SpecialKeysBar(controller: controller)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                }
+                .padding(.bottom, 4)
             }
         }
-        .navigationTitle(controller.target.name)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(.visible, for: .navigationBar)
-        .toolbar { toolbarContent }
+        .animation(.snappy(duration: 0.2), value: showsTopBar)
+        .animation(.snappy(duration: 0.2), value: showsKeysBar)
+        .toolbar(.hidden, for: .navigationBar)
+        .statusBarHidden()
+        .persistentSystemOverlays(.hidden)
         .onAppear(perform: controller.start)
         .onDisappear(perform: controller.disconnect)
         .onChange(of: scenePhase) { _, phase in
@@ -149,19 +173,18 @@ struct SessionView: View {
         }
     }
 
-    @ToolbarContentBuilder
-    private var toolbarContent: some ToolbarContent {
-        // .principal and navigationTitle stay hidden next to a trailing group on iPadOS 26.
-        ToolbarItem(placement: .topBarLeading) {
+    /// Back button, name and actions; floats translucent over the picture.
+    private var topBar: some View {
+        HStack(spacing: 14) {
+            Button { dismiss() } label: { Image(systemName: "chevron.left") }
             Label {
                 Text(controller.target.name)
             } icon: {
                 Image(systemName: controller.target.route.isCloud ? "icloud" : "wifi")
             }
             .labelStyle(.titleAndIcon)
-            .font(.headline).lineLimit(1).fixedSize()
-        }
-        ToolbarItemGroup(placement: .topBarTrailing) {
+            .font(.subheadline.weight(.semibold)).lineLimit(1)
+            Spacer(minLength: 8)
             if controller.zoom > 1 {
                 Button(action: controller.resetZoom) {
                     Image(systemName: "arrow.down.right.and.arrow.up.left")
@@ -197,19 +220,52 @@ struct SessionView: View {
                 controller.sendClipboard(providers)
             }
             .labelStyle(.iconOnly)
+            .controlSize(.small)
             .disabled(controller.status != .connected)
-            Picker("Eingabe", selection: $controller.mode) {
-                ForEach(InputMode.allCases) { mode in
-                    Label(mode.title, systemImage: mode.icon).tag(mode)
+            Menu {
+                Picker("Eingabe", selection: $controller.mode) {
+                    ForEach(InputMode.allCases) { mode in
+                        Label(mode.title, systemImage: mode.icon).tag(mode)
+                    }
                 }
+            } label: {
+                Image(systemName: controller.mode.icon)
             }
-            .pickerStyle(.menu)
             Button {
                 controller.isKeyboardVisible.toggle()
             } label: {
                 Image(systemName: controller.isKeyboardVisible ? "keyboard.chevron.compact.down" : "keyboard")
             }
         }
+        .font(.body)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .background(.ultraThinMaterial.opacity(0.85), in: Capsule())
+        .environment(\.colorScheme, .dark)
+        .padding(.horizontal, 12)
+    }
+}
+
+/// A finger-wide grip in the middle of the top or bottom edge: tap or swipe toward the
+/// center opens its bar, swipe back or tap again closes it.
+private struct BarHandle: View {
+    let edge: VerticalEdge
+    @Binding var isOpen: Bool
+
+    var body: some View {
+        Capsule()
+            .fill(.white.opacity(0.75))
+            .frame(width: 36, height: 5)
+            .frame(width: 64, height: 22)
+            .background(.black.opacity(0.35), in: Capsule())
+            .contentShape(Rectangle().inset(by: -8))
+            .onTapGesture { isOpen.toggle() }
+            .gesture(DragGesture(minimumDistance: 6).onEnded { value in
+                let towardCenter = edge == .top ? value.translation.height > 0 : value.translation.height < 0
+                isOpen = towardCenter
+            })
+            .accessibilityLabel(edge == .top ? "Leiste oben" : "Sondertasten")
+            .accessibilityAddTraits(.isButton)
     }
 }
 
@@ -321,10 +377,15 @@ private struct SpecialKeysBar: View {
                 key("→") { controller.sendKey(MacKeyCode.rightArrow) }
                 key("⌦") { controller.sendKey(MacKeyCode.forwardDelete) }
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
         }
-        .background(.bar)
+        .fixedSize(horizontal: false, vertical: true)
+        .controlSize(.small)
+        .background(.ultraThinMaterial.opacity(0.85), in: Capsule())
+        .environment(\.colorScheme, .dark)
+        .padding(.horizontal, 12)
+        .frame(maxWidth: 640)
     }
 
     private func key(_ title: String, action: @escaping () -> Void) -> some View {

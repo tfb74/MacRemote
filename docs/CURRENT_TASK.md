@@ -5,7 +5,8 @@
 ## Checkliste
 - [x] iPad Pro 11" (M4) per Kabel, Entwicklermodus an, im Team registriert, App installiert (2026-10-30)
 - [x] Kopplung im WLAN per Zahlenvergleich – 14:53:28, Sitzung sofort verbunden, Bild 3024×1964
-- [ ] Bedienung: Gesten, Tastatur, Zoom, Zwischenablage, Dateien
+- [x] Feedback umgesetzt: Direkt-Modus Standard, Apple Pencil + Handballen, Tastatur bei Textfeld, Vollbild mit Griffen (D17)
+- [ ] Bedienung: Gesten, Pencil, Tastatur automatisch, Griffe, Zoom, Zwischenablage, Dateien
 - [ ] WLAN am iPad aus → über iCloud verbinden (Code) → Verbindungsanzeige: „Internet P2P“
 - [ ] Ergebnisse und Auffälligkeiten ins WORKLOG
 

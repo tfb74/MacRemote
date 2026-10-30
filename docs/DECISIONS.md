@@ -65,5 +65,10 @@ Kosten laut Cloudflare: 1.000 GB/Monat frei (geteilt mit SFU), danach 0,05 $/GB 
 *Später*: Für App-Store-Kunden ohne eigenen Cloudflare-Account muss ein kleiner Cloudflare Worker die Zugangsdaten ausgeben (Token dann dort statt am Mac).
 *Verworfen*: Token in der iOS-App (wäre auslesbar), eigener coturn-Server (Betrieb), öffentliche Gratis-TURN-Server (unzuverlässig, Vertrauen).
 
+### D17 – Finger ist der Zeiger, Pencil absolut, Tastatur per Fokus (2026-10-30)
+Feedback vom echten iPad: Direkt-Modus als Standard (Trackpad bleibt wählbar). Der Pencil ist immer absolut (Hover = Bewegen, Strich = Ziehen). Handballen werden ignoriert, solange der Pencil aktiv ist (zeitbasiert + Kontaktgröße + Systemeinstellung „Nur Pencil“) – iPadOS liefert dafür kein fertiges Signal für eigene Views. Ob ein Textfeld den Fokus hat, ermittelt der Mac per Accessibility-API (Recht ist ohnehin da) und meldet es als `textFocus`.
+Die Bedienleisten liegen eingeklappt hinter fingerbreiten Griffen, damit der Mac-Bildschirm das ganze Display nutzt.
+*Verworfen*: Tastatur nach jedem Klick öffnen (nervt), Textfeld-Erkennung im Videobild (unzuverlässig), Auto-Ausblenden der Leisten per Timer (unberechenbar).
+
 ### D7 – Swift 5 Sprachmodus (2026-10-25)
 WebRTC-ObjC-API ist nicht `Sendable`-annotiert; Swift-6-Strict-Concurrency würde viel Rauschen erzeugen. Wechsel später möglich.

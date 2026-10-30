@@ -7,7 +7,10 @@ import UIKit
 ///
 /// Gestures: tap = click, two-finger tap = right click, pan = move cursor,
 /// two-finger pan = scroll, long press + move = drag.
-final class InputSurfaceView: UIView {
+/// Apple Pencil: always absolute – hover moves, tap clicks, stroke drags, double tap /
+/// squeeze = right click. While the pencil is near the screen, finger and palm touches
+/// are ignored.
+final class InputSurfaceView: UIView, UIGestureRecognizerDelegate, UIPencilInteractionDelegate {
     weak var controller: SessionController?
     let keyInput = KeyInputView()
 
@@ -15,6 +18,11 @@ final class InputSurfaceView: UIView {
     private var lastScroll = CGPoint.zero
     private var lastDrag = CGPoint.zero
     private var pinchStartZoom: CGFloat = 1
+    /// Finger touches are ignored until then (palm rejection while writing).
+    private var pencilActiveUntil = Date.distantPast
+    /// Set once the pencil was used; with „Nur Pencil“ in the iPad settings single
+    /// fingers then no longer point, they only scroll and zoom.
+    private var pencilUsed = false
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -35,8 +43,29 @@ final class InputSurfaceView: UIView {
         let drag = UILongPressGestureRecognizer(target: self, action: #selector(handleDrag))
         drag.minimumPressDuration = 0.35
         let pinch = UIPinchGestureRecognizer(target: self, action: #selector(handlePinch))
-        [tap, twoFingerTap, pan, scroll, drag, pinch].forEach(addGestureRecognizer)
+        let fingerGestures = [tap, twoFingerTap, pan, scroll, drag, pinch]
+        for gesture in fingerGestures {
+            gesture.allowedTouchTypes = [UITouch.TouchType.direct.rawValue as NSNumber]
+            gesture.delegate = self
+        }
+        oneFingerGestures = [tap, pan, drag]
+        fingerGestures.forEach(addGestureRecognizer)
+
+        let pencil = [UITouch.TouchType.pencil.rawValue as NSNumber]
+        let pencilTap = UITapGestureRecognizer(target: self, action: #selector(handlePencilTap))
+        pencilTap.allowedTouchTypes = pencil
+        let pencilStroke = UIPanGestureRecognizer(target: self, action: #selector(handlePencilStroke))
+        pencilStroke.allowedTouchTypes = pencil
+        pencilStroke.maximumNumberOfTouches = 1
+        let hover = UIHoverGestureRecognizer(target: self, action: #selector(handleHover))
+        [pencilTap, pencilStroke, hover].forEach(addGestureRecognizer)
+
+        let interaction = UIPencilInteraction()
+        interaction.delegate = self
+        addInteraction(interaction)
     }
+
+    private var oneFingerGestures: [UIGestureRecognizer] = []
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
@@ -56,6 +85,76 @@ final class InputSurfaceView: UIView {
         let rect = contentRect
         let speed: CGFloat = 1.2
         return CGPoint(x: delta.x / rect.width * speed, y: delta.y / rect.height * speed)
+    }
+
+    // MARK: Palm rejection
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        guard touch.type == .direct else { return true }
+        if Date() < pencilActiveUntil { return false }
+        if pencilUsed {
+            // A resting hand is a large contact; a fingertip is not.
+            if touch.majorRadius > 30 { return false }
+            if UIPencilInteraction.prefersPencilOnlyDrawing, oneFingerGestures.contains(gestureRecognizer) { return false }
+        }
+        return true
+    }
+
+    private func notePencil(holdFor seconds: TimeInterval = 0.8) {
+        pencilUsed = true
+        pencilActiveUntil = Date().addingTimeInterval(seconds)
+        // Cancel finger gestures the palm may already have started.
+        for gesture in gestureRecognizers ?? [] where gesture.allowedTouchTypes == [UITouch.TouchType.direct.rawValue as NSNumber] {
+            if gesture.state == .began || gesture.state == .changed {
+                gesture.isEnabled = false
+                gesture.isEnabled = true
+            }
+        }
+    }
+
+    // MARK: Pencil
+
+    @objc private func handleHover(_ gesture: UIHoverGestureRecognizer) {
+        guard let controller, gesture.state == .began || gesture.state == .changed else { return }
+        // Pencil hover (iPad Pro M2 and later) or a connected mouse/trackpad pointer.
+        if gesture.zOffset > 0 { notePencil() }
+        controller.moveCursor(to: normalized(gesture.location(in: self)))
+    }
+
+    @objc private func handlePencilTap(_ gesture: UITapGestureRecognizer) {
+        guard let controller else { return }
+        notePencil()
+        controller.moveCursor(to: normalized(gesture.location(in: self)))
+        controller.click(.left)
+    }
+
+    /// A pencil stroke is a drag with the left button held, starting where the tip touched.
+    @objc private func handlePencilStroke(_ gesture: UIPanGestureRecognizer) {
+        guard let controller else { return }
+        notePencil()
+        let location = gesture.location(in: self)
+        switch gesture.state {
+        case .began:
+            let translation = gesture.translation(in: self)
+            controller.moveCursor(to: normalized(CGPoint(x: location.x - translation.x, y: location.y - translation.y)))
+            controller.setButton(.left, down: true)
+            controller.moveCursor(to: normalized(location))
+        case .changed:
+            controller.moveCursor(to: normalized(location))
+        case .ended, .cancelled, .failed:
+            controller.moveCursor(to: normalized(location))
+            controller.setButton(.left, down: false)
+        default:
+            break
+        }
+    }
+
+    func pencilInteraction(_ interaction: UIPencilInteraction, didReceiveTap tap: UIPencilInteraction.Tap) {
+        controller?.click(.right)
+    }
+
+    func pencilInteraction(_ interaction: UIPencilInteraction, didReceiveSqueeze squeeze: UIPencilInteraction.Squeeze) {
+        if squeeze.phase == .ended { controller?.click(.right) }
     }
 
     // MARK: Gestures

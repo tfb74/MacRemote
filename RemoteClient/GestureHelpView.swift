@@ -10,18 +10,26 @@ struct GestureHelpView: View {
         NavigationStack {
             List {
                 Section("Maus") {
-                    row("hand.tap", "Tippen", "Klick – zweimal schnell für Doppelklick")
+                    row("hand.point.up.left", "Der Finger ist der Mauszeiger", "Wo du tippst, wird geklickt – zweimal schnell für Doppelklick")
                     row("hand.tap.fill", "Mit zwei Fingern tippen", "Rechtsklick")
-                    row("hand.draw", "Mit einem Finger wischen", "Mauszeiger bewegen")
+                    row("hand.draw", "Mit einem Finger wischen", "Mauszeiger bewegen, ohne zu klicken")
                     row("hand.point.up.left.and.text", "Lange drücken und ziehen", "Ziehen, z. B. Fenster oder Text markieren")
                     row("arrow.up.and.down", "Mit zwei Fingern wischen", "Scrollen")
                 }
+                Section("Apple Pencil") {
+                    row("pencil.tip", "Tippen / Strich ziehen", "Klick bzw. Ziehen mit gedrückter Maustaste – z. B. markieren oder zeichnen")
+                    row("pencil.and.scribble", "Pencil über dem Display", "Bewegt den Zeiger (iPad Pro ab M2)")
+                    row("hand.raised.slash", "Hand auflegen", "Wird ignoriert, solange der Pencil im Einsatz ist")
+                    row("hand.tap", "Doppeltippen oder Drücken am Pencil", "Rechtsklick")
+                }
                 Section("Ansicht") {
                     row("arrow.up.left.and.arrow.down.right", "Zwei Finger auseinanderziehen", "Zoomen – die Ansicht folgt dem Zeiger bzw. dem Finger am Rand")
-                    row("rectangle.and.hand.point.up.left", "Trackpad oder Direkt", "Trackpad: wie am MacBook, der Zeiger bewegt sich relativ. Direkt: der Finger ist der Zeiger.")
+                    row("rectangle.and.hand.point.up.left", "Direkt oder Trackpad", "Direkt: der Finger ist der Zeiger (Standard). Trackpad: wie am MacBook, der Zeiger bewegt sich relativ.")
+                    row("capsule", "Griffe oben und unten in der Mitte", "Antippen oder wegziehen: holt die Leisten über das Bild – der Rest des Displays gehört dem Mac.")
                 }
-                Section("Leiste oben") {
-                    row("keyboard", "Tastatur", "Mit Sondertasten-Leiste (esc, ⌘, ⌥, ⌃, ⇧, Pfeile). Eine Hardware-Tastatur funktioniert direkt.")
+                Section("Leisten") {
+                    row("keyboard", "Tastatur", "Kommt automatisch, wenn du am Mac in ein Textfeld tippst. Eine Hardware-Tastatur funktioniert direkt.")
+                    row("command", "Sondertasten (Griff unten)", "esc, ⇥, ⌃, ⌥, ⇧, ⌘, Pfeile – Sondertasten gelten für die nächste Taste.")
                     row("doc.on.clipboard", "Einfügen", "Schickt deine Zwischenablage an den Mac. Am Mac Kopiertes landet automatisch auf dem iPad.")
                     row("doc.badge.arrow.up", "Datei senden", "Landet am Mac in Downloads › MacRemote.")
                     row("gauge.with.dots.needle.33percent", "Verbindungsanzeige", "Antwortzeit, Bilder pro Sekunde, Datenrate, Weg (WLAN, Internet, Relay)")

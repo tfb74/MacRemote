@@ -43,6 +43,8 @@ public enum ControlMessage: Codable, Equatable, Sendable {
     case notice(String)
     /// Neutral information, e.g. where a received file was saved.
     case info(String)
+    /// Whether the focused element on the Mac takes text, so the client can show its keyboard.
+    case textFocus(Bool)
 
     // Both directions
     /// Copied text; at most `ControlMessage.clipboardLimit` characters.

@@ -41,6 +41,7 @@ final class HostController: ObservableObject {
     private var activeDisplayID = CGMainDisplayID()
     private var clientName = ""
     private var cursorTimer: Timer?
+    private let textFocus = TextFocusWatcher()
     private let clipboard = ClipboardSync()
     private var sessionTokens = SessionTokens()
     /// Latest file transfer line for the menu, e.g. "Empfangen: Bericht.pdf".
@@ -472,13 +473,21 @@ final class HostController: ObservableObject {
         }
     }
 
-    /// Keeps the client's trackpad cursor in sync when someone uses the Mac's own mouse.
+    /// Keeps the client's trackpad cursor in sync when someone uses the Mac's own mouse,
+    /// and tells it when a text field gets the focus.
     private func startCursorWatch() {
         cursorTimer?.invalidate()
+        textFocus.reset()
         cursorTimer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
-                guard let self, let position = self.injector.cursorMovedLocally() else { return }
-                self.session?.send(.cursorPosition(x: position.x, y: position.y))
+                guard let self else { return }
+                if let position = self.injector.cursorMovedLocally() {
+                    self.session?.send(.cursorPosition(x: position.x, y: position.y))
+                }
+                if let editable = self.textFocus.poll() {
+                    Log.session.info("Text focus: \(editable)")
+                    self.session?.send(.textFocus(editable))
+                }
             }
         }
     }

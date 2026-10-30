@@ -2,7 +2,7 @@ name: MacRemote
 options:
   bundleIdPrefix: com.felixbaumann.macremote
   deploymentTarget:
-    iOS: "17.0"
+    iOS: "17.5"
     macOS: "14.0"
 settings:
   base:

@@ -2,6 +2,14 @@
 
 Neueste Einträge oben.
 
+## 2026-10-30 – Feedback vom echten iPad: Direkt-Modus, Pencil, Auto-Tastatur, Vollbild (D17)
+- Direkt-Modus (Finger = Zeiger) ist jetzt Standard, die Wahl wird gemerkt. Zoom folgt bei absoluten Bewegungen nur am Rand, bei Trackpad dem Zeiger.
+- Apple Pencil: immer absolut – Hover bewegt den Zeiger, Tippen klickt, Strich = Ziehen mit gedrückter Taste, Doppeltippen/Drücken = Rechtsklick. Handballen: Finger-Touches werden 0,8 s nach jedem Pencil-Ereignis ignoriert, danach große Kontakte (> 30 pt); mit „Nur Pencil“ in den iPad-Einstellungen zeigen einzelne Finger gar nicht mehr. iOS-Ziel dafür auf 17.5.
+- Tastatur automatisch: Host prüft alle 0,25 s per Bedienungshilfen, ob das fokussierte Element Text annimmt (`ControlMessage.textFocus`); iPad blendet die Tastatur ein und nur dann wieder aus, wenn sie dafür eingeblendet wurde. Chrome/Electron per `AXManualAccessibility`.
+- Vollbild: Navigationsleiste und Statusleiste weg, Bild über den ganzen Bildschirm. Fingerbreite Griffe oben/unten in der Mitte holen die Leiste bzw. die Sondertasten halbtransparent übers Bild (Tippen oder Ziehen).
+- Gebaut (Host + iPad), 19 Tests grün, aufs iPad installiert. Mobilfunk-Beobachtung um 14:57 endete ohne Sitzung über iCloud – Test steht noch aus.
+- Offen: alles auf dem iPad ausprobieren (Pencil-Hover, Handballen, Textfelder in Safari/Chrome/Mail).
+
 ## 2026-10-30 – Erster Lauf auf echtem iPad
 - Host lief nach Pause nicht mehr → neu gebaut und gestartet, Relay sofort `ready`.
 - iPad Pro 11" (M4) angeschlossen: Entwicklermodus war an, per `-allowProvisioningDeviceRegistration` registriert, mit `devicectl` installiert und gestartet.

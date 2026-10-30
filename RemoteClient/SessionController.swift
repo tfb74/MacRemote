@@ -34,8 +34,17 @@ final class SessionController: ObservableObject {
     @Published private(set) var displays: [DisplayInfo] = []
     @Published private(set) var activeDisplayID: UInt32?
     @Published private(set) var videoTrack: RTCVideoTrack?
-    @Published var mode: InputMode = .trackpad
-    @Published var isKeyboardVisible = false
+    /// The finger is the cursor by default; the choice is remembered across sessions.
+    @Published var mode: InputMode = InputMode(rawValue: UserDefaults.standard.string(forKey: SessionController.modeKey) ?? "") ?? .direct {
+        didSet { UserDefaults.standard.set(mode.rawValue, forKey: Self.modeKey) }
+    }
+    @Published var isKeyboardVisible = false {
+        // Opened or closed by hand: focus changes on the Mac no longer close it.
+        didSet { if isKeyboardVisible != oldValue, !changesKeyboardAutomatically { keyboardShownForTextField = false } }
+    }
+    private static let modeKey = "inputMode"
+    private var keyboardShownForTextField = false
+    private var changesKeyboardAutomatically = false
     /// Modifiers tapped in the special-keys bar, applied to the next key.
     @Published var stickyModifiers: KeyModifiers = []
 
@@ -274,18 +283,16 @@ final class SessionController: ObservableObject {
 
     // MARK: Pointer
 
+    /// Absolute move (finger or pencil is the cursor). A zoomed view only scrolls when the
+    /// point reaches the edge, otherwise the content would slide away under the finger.
     func moveCursor(to point: CGPoint) {
+        setCursor(point)
+        if zoom > 1 { followEdge() }
+    }
+
+    private func setCursor(_ point: CGPoint) {
         cursor = CGPoint(x: min(max(point.x, 0), 1), y: min(max(point.y, 0), 1))
         session?.send(.pointerMove(x: cursor.x, y: cursor.y))
-        // In trackpad mode the zoomed view follows the cursor. In direct mode it only
-        // scrolls when the finger reaches the edge, otherwise the content would slide
-        // away under the finger.
-        guard zoom > 1 else { return }
-        if mode == .trackpad {
-            viewportFocus = cursor
-        } else {
-            followEdge()
-        }
     }
 
     /// Direct mode: keep the cursor out of the outer 15 % of the visible area.
@@ -327,8 +334,10 @@ final class SessionController: ObservableObject {
         }
     }
 
+    /// Relative move (trackpad mode); a zoomed view follows the cursor.
     func moveCursor(by delta: CGPoint) {
-        moveCursor(to: CGPoint(x: cursor.x + delta.x, y: cursor.y + delta.y))
+        setCursor(CGPoint(x: cursor.x + delta.x, y: cursor.y + delta.y))
+        if zoom > 1 { viewportFocus = cursor }
     }
 
     func click(_ button: MouseButton = .left) {
@@ -477,8 +486,24 @@ extension SessionController: PeerSessionDelegate {
         case let .cursorPosition(x, y):
             cursor = CGPoint(x: x, y: y)
             if mode == .trackpad, zoom > 1 { viewportFocus = cursor }
+        case let .textFocus(editable):
+            textFocusChanged(editable)
         default:
             break
+        }
+    }
+
+    /// A text field on the Mac got or lost the focus: show the keyboard, and hide it
+    /// again only if it was shown for that reason.
+    private func textFocusChanged(_ editable: Bool) {
+        changesKeyboardAutomatically = true
+        defer { changesKeyboardAutomatically = false }
+        if editable, !isKeyboardVisible {
+            isKeyboardVisible = true
+            keyboardShownForTextField = true
+        } else if !editable, keyboardShownForTextField {
+            isKeyboardVisible = false
+            keyboardShownForTextField = false
         }
     }
 
