@@ -2,6 +2,14 @@
 
 Neueste Einträge oben.
 
+## 2026-10-30 – Sprachen Deutsch, Englisch, Spanisch (D23, T0–T12)
+- Beide Apps und das Kit: Englisch im Code, Deutsch wortgetreu und spanischer Entwurf in String Catalogs (Mac 106, iPad 111 Texte, Kit mit Ablehnungsgründen/Hinweisen und Plural). Kein deutsches Literal mehr im Code (Ausnahmeliste leer).
+- Meldungen vom Mac (Ablehnung, Aufnahme-Hinweis, „Datei liegt am Mac“) kommen mit Schlüssel und erscheinen in der iPad-Sprache; ältere Gegenstellen sehen weiter den Mac-Text (Legacy-Decoder-Tests).
+- Einstellungen ohne Logik an deutschem Text (`TurnStatus`), Prozent/Zahlen per FormatStyle, Empfangsordner iPad jetzt „MacRemote“ („Vom Mac“ bleibt).
+- T11: Sperr-Banner bricht auf schmalen Bildschirmen um; Export-Abgleich findet keine fehlenden Texte, läuft stabil (App-Namen in `InfoPlist.xcstrings` als „nicht übersetzen“).
+- Tests: alle Kit-Suites grün (75 + Katalog-Tests), beide Builds ok.
+- Offen: Sichtprüfung in Spanisch/Englisch auf Mac, iPad, iPhone (Simulator-Liste hier kaputt, Screenshots nicht möglich); Freigabe Englisch/Deutsch durch den Nutzer; Spanisch durch Muttersprachler vor dem App Store; bekannte Layout-Risiken: Einstellungs-Footer (480 pt), Menü-Knopfzeile (300 pt), Willkommensfenster, Karten mit 320 pt.
+
 ## 2026-10-30 – Restliche Security-Punkte (D22, Nachträge)
 - Host: Scroll-/Klickwerte begrenzt (Absturz bei `1e300` weg), Tasten/Maustasten beim Sitzungsende gelöst, max. 2 offene WLAN-Verbindungen pro Adresse.
 - Dateien: Angebote über 20 GB, Zwischenablage über 50 MB, mehr als 4 gleichzeitig oder ohne Platz werden abgelehnt (Absender bricht ab); mehr Daten als angekündigt → verworfen.

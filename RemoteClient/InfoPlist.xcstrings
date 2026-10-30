@@ -1,29 +1,55 @@
 {
-  "sourceLanguage": "en",
-  "strings": {
-    "NSLocalNetworkUsageDescription": {
-      "comment": "Local network permission prompt (iOS client).",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MacRemote looks for your Macs on the local network."
+  "sourceLanguage" : "en",
+  "strings" : {
+    "CFBundleDisplayName" : {
+      "comment" : "Bundle display name",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "MacRemote"
+          }
+        }
+      },
+      "shouldTranslate" : false
+    },
+    "CFBundleName" : {
+      "comment" : "Bundle name",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "RemoteClient"
+          }
+        }
+      },
+      "shouldTranslate" : false
+    },
+    "NSLocalNetworkUsageDescription" : {
+      "comment" : "Local network permission prompt (iOS client).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacRemote sucht deine Macs im lokalen Netzwerk."
           }
         },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MacRemote sucht deine Macs im lokalen Netzwerk."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacRemote looks for your Macs on the local network."
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "MacRemote busca tus Mac en la red local."
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "MacRemote busca tus Mac en la red local."
           }
         }
       }
     }
   },
-  "version": "1.0"
+  "version" : "1.0"
 }

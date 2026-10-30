@@ -87,15 +87,14 @@ struct SessionView: View {
         }
         .overlay(alignment: .bottom) {
             if controller.isMacLocked, controller.status == .connected {
-                HStack(spacing: 12) {
-                    Label("Mac locked – enter password, then Return", systemImage: "lock.fill")
-                    if !controller.isKeyboardVisible {
-                        Button("Keyboard") { controller.isKeyboardVisible = true }
-                            .buttonStyle(.borderedProminent)
-                    }
+                // Side by side when it fits, stacked on narrow screens (longer languages).
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) { lockBannerContent }
+                    VStack(spacing: 8) { lockBannerContent }
                 }
                 .padding(12)
                 .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+                .padding(.horizontal, 16)
                 .padding(.bottom, 40)
             }
         }
@@ -146,6 +145,16 @@ struct SessionView: View {
             default:
                 break
             }
+        }
+    }
+
+    @ViewBuilder
+    private var lockBannerContent: some View {
+        Label("Mac locked – enter password, then Return", systemImage: "lock.fill")
+            .fixedSize(horizontal: false, vertical: true)
+        if !controller.isKeyboardVisible {
+            Button("Keyboard") { controller.isKeyboardVisible = true }
+                .buttonStyle(.borderedProminent)
         }
     }
 

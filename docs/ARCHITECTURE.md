@@ -45,9 +45,14 @@ Ungekoppelte Geräte bekommen nie eine Sitzung. Wer ein Gerät ist, beweist sein
 - Hintergrund: Video pausiert, `RTCMTLVideoView` zeichnet nicht. Gesendet wird nur bei Änderung; nach jedem (Re-)Connect neu.
 
 ## Lokalisierung (D23)
-Stub, wird in T12 vervollständigt. Quellsprache Englisch, Übersetzungen de/es in `*.xcstrings` (`MacHost/`, `RemoteClient/`, Kit unter `Resources/`).
-- Prüfung: `cd Packages/MacRemoteKit && swift test` (Target `LocalizationTests`: Vollständigkeit, Platzhalter, keine deutschen Literale außerhalb der Ausnahmeliste in `CatalogTests.swift`).
-- Sync neuer Code-Strings in die Kataloge: `tools/sync-localizations.sh` (`xcodebuild -exportLocalizations -project MacRemote.xcodeproj -localizationPath build/loc -exportLanguage de -exportLanguage es`). Der Export schreibt die Quell-Kataloge in-place um (neue Schlüssel ohne Übersetzung, `CFBundleDisplayName`/`CFBundleName` als `new` in `InfoPlist.xcstrings`); `xcodebuild build` tut das nicht. Danach Diff prüfen, übersetzen, `swift test`.
+Quellsprache Englisch, Übersetzungen de/es in String Catalogs; andere Sprachen fallen auf Englisch zurück.
+- **Kataloge**: `MacHost/Localizable.xcstrings`, `RemoteClient/Localizable.xcstrings`, je `InfoPlist.xcstrings`, Kit `Packages/MacRemoteKit/Sources/MacRemoteKit/Resources/Localizable.xcstrings` (Zugriff über `Bundle.module`).
+- **Muster**: SwiftUI-Literale und View-Helfer mit `LocalizedStringKey`; Modell-/Controller-Texte `String(localized:comment:)`; Enum-Titel `LocalizedStringResource`; Zahlen per `FormatStyle`; Plural per Katalog-Varianten; fertige Strings (Gerätenamen, Gründe) `Text(verbatim:)`; Logs, Tastensymbole und Ordnername „MacRemote“ nicht übersetzt.
+- **Protokoll**: `denied`/`notice`/`info` tragen optional einen Schlüssel (`DenialReason`, `HostNotice`, unbekannt → `.unknown`); das iPad zeigt `key.displayText(fallback:)` in seiner Sprache, ältere Peers den mitgeschickten Text des Macs. Neue Protokoll-Erweiterungen genauso: optionale Felder statt neuer Cases in `SignalMessage` (WLAN trennt bei Decodierfehlern).
+- **Prüfung**: `cd Packages/MacRemoteKit && swift test` – Target `LocalizationTests`: jeder Schlüssel in de/es, gleiche Platzhalter, kein `new`/`stale`, keine deutschen Literale (äöüß„) im Code (Ausnahmeliste in `CatalogTests.swift`, heute leer).
+- **Neue Texte**: `tools/sync-localizations.sh` (Export schreibt neue Code-Strings in die App-Kataloge; `xcodebuild build` tut das nicht), dann de wortgetreu/es übersetzen (`needs_review`), `swift test`. Kit-Katalog von Hand pflegen.
+- **Glossar**: Bildschirmaufnahme/Screen Recording/Grabación de pantalla · Bedienungshilfen/Accessibility/Accesibilidad · Systemeinstellungen/System Settings/Ajustes del Sistema · Schlüsselbund/Keychain/Llavero · Koppeln/Pair/vincular · Erreichbarkeit/Reachability/Disponibilidad · Anrede du/you/tú · Anführungszeichen „…“/“…”/«…».
+- **Spanisch**: maschineller Entwurf (`needs_review`); TestFlight ja, App Store erst nach Prüfung durch einen Muttersprachler.
 
 ## Bauen und Testen
 Siehe `CLAUDE.md`. Wichtigster automatischer Test: `FileTransferTests` – zwei echte WebRTC-Sitzungen im Testprozess.

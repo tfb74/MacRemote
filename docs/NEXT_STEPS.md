@@ -24,7 +24,7 @@ Reihenfolge = Priorität. Oberster Punkt wird nach Abschluss von CURRENT_TASK do
 12. Dateiübertragung: Abbrechen-Knopf, mehrere parallele Anzeigen, Ordner (heute nur einzelne Dateien nacheinander).
 
 ## M5 – Produktreife
-13. **Sprachen de/en/es** (D23, Spec `~/.claude/own-specs/MacRemote/localization-de-en-es.md`, freigegeben) – in Arbeit.
+13. **Sprachen de/en/es** (D23) – umgesetzt. Offen: Sichtprüfung auf Spanisch/Englisch (abgeschnittene Texte), Freigabe Englisch/Deutsch durch den Nutzer.
 13a. App-Store-Metadaten (Beschreibung, Keywords, Screenshots) auf de/en/es. Bedingung für den App Store: Spanisch von einem Muttersprachler geprüft, keine `needs_review` mehr im Katalog.
 14. Developer-ID-Signatur + Notarisierung (Mac), TestFlight (iOS): Skripte und Konfiguration fertig (D21, `docs/RELEASE.md`). Offen (Nutzer): Developer-ID-Zertifikat, Notarisierungs-Zugang, App-Eintrag in App Store Connect; danach erster Lauf beider Skripte.
 15. Pairing fremder Macs (Public DB + Einmal-PIN), Monetarisierung.
