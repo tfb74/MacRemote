@@ -5,7 +5,7 @@ Neueste Einträge oben.
 ## 2026-10-30 – iOS-Build in App Store Connect
 - Xcode 27.1 (27A9275) nach `/Applications/Xcode-27.1.app` installiert, `release-ios.sh` kann per `XCODE=…` damit bauen.
 - Build 202610301744 hochgeladen („Uploaded RemoteClient“), erscheint nach Apples Verarbeitung in TestFlight.
-- Offen: Lizenzvertrag (Account Holder) akzeptieren, Metadaten/Screenshots/Datenschutz, Review. Mac-DMG neu bauen, sobald die parallelen MacHost-Änderungen committet sind.
+- Offen: Lizenzvertrag (Account Holder) akzeptieren, Metadaten/Screenshots/Datenschutz, Review. Mac-DMG neu gebaut aus 36566d7 (inkl. Datenschutz-Vorhang D24): `build/release/mac/MacRemote-Host-1.0-202610301747.dmg`, notarisiert und gestapelt.
 
 ## 2026-10-30 – Sichtschutz am Mac, Dimmen ohne Sichtschutz (D24)
 - Einstellung „Bildschirm am Mac während der Fernsteuerung verdecken“ (Sicherheit, Standard an): schwarzer Vorhang mit Hinweis über allen Bildschirmen, Schild mit „Trennen“ darüber, eingebauter Bildschirm auf minimale Helligkeit; das iPad sieht den Bildschirm normal.
