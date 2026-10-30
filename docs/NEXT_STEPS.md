@@ -24,7 +24,8 @@ Reihenfolge = Priorität. Oberster Punkt wird nach Abschluss von CURRENT_TASK do
 12. Dateiübertragung: Abbrechen-Knopf, mehrere parallele Anzeigen, Ordner (heute nur einzelne Dateien nacheinander).
 
 ## M5 – Produktreife
-13. (Einstellungsfenster fertig.) Sprache: UI-Texte in Localizable.strings auslagern (Englisch für App Store).
+13. **Sprachen de/en/es** (D23, Spec `~/.claude/own-specs/MacRemote/localization-de-en-es.md`, freigegeben) – in Arbeit.
+13a. App-Store-Metadaten (Beschreibung, Keywords, Screenshots) auf de/en/es. Bedingung für den App Store: Spanisch von einem Muttersprachler geprüft, keine `needs_review` mehr im Katalog.
 14. Developer-ID-Signatur + Notarisierung (Mac), TestFlight (iOS): Skripte und Konfiguration fertig (D21, `docs/RELEASE.md`). Offen (Nutzer): Developer-ID-Zertifikat, Notarisierungs-Zugang, App-Eintrag in App Store Connect; danach erster Lauf beider Skripte.
 15. Pairing fremder Macs (Public DB + Einmal-PIN), Monetarisierung.
 16. **Energiesparen auf dem iPad** – umgesetzt (T0–T7, D18), offen nur die Akku-Messung (T8, Blocker in CURRENT_TASK). (Spec: `~/.claude/own-specs/MacRemote/ipad-energy-saving.md`, freigegeben). Bildprofil „Automatisch / Beste Qualität / Energiesparen“ in der Sitzungsleiste; Hintergrund = Video pausieren. Erst nach Abschluss von „Test mit echtem iPad“ nach `CURRENT_TASK.md` ziehen, mit T1–T8 als Checkliste:

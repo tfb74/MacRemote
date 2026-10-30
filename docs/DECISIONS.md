@@ -108,6 +108,16 @@ Nach dem zweiten Security-Review: Wer am Mac sitzt, soll Fernzugriff immer bemer
 ### D7 – Swift 5 Sprachmodus (2026-10-25)
 WebRTC-ObjC-API ist nicht `Sendable`-annotiert; Swift-6-Strict-Concurrency würde viel Rauschen erzeugen. Wechsel später möglich.
 
+### D23 – Lokalisierung: Englisch im Code, Deutsch und Spanisch per String Catalog (2026-10-30)
+Beide Apps in Deutsch, Englisch, Spanisch; alle anderen Sprachen bekommen Englisch.
+- **Quellsprache Englisch** (`developmentLanguage: en`): Literale im Code englisch, heutige deutsche Texte wortgleich als `de` im Katalog. Fallback für andere Sprachen = Englisch; Übersetzer arbeiten aus dem Englischen; App Review sieht Englisch.
+- **Ein String Catalog pro Bundle** (MacHost, RemoteClient, Kit über `Bundle.module`), Info.plist-Texte in `InfoPlist.xcstrings`.
+- **Protokoll**: Meldungen vom Mac ans iPad (`denied`, `notice`, `info`) bekommen ein **optionales** Feld mit Schlüssel (`DenialReason`, `HostNotice`, tolerant decodiert, unbekannt → `.unknown`); das iPad formuliert in seiner Sprache, ältere Gegenstellen sehen weiter den Text des Macs. Neue Enum-Cases wären inkompatibel (WLAN trennt bei Decodierfehler).
+- **Übersetzungen**: Claude schreibt Englisch und einen spanischen Entwurf (`needs_review`); der Nutzer prüft Englisch und Deutsch. Spanisch darf in TestFlight, in den App Store erst nach Prüfung durch einen Muttersprachler.
+- Empfangsordner auf dem iPad heißt fest „MacRemote“ (alter „Vom Mac“ bleibt erhalten).
+*Verworfen*: Deutsch als Quellsprache (Fallback Deutsch für alle), semantische Schlüssel überall (keine automatische Extraktion), Sprache des iPads im `hello` und Übersetzen am Mac.
+Spec: `~/.claude/own-specs/MacRemote/localization-de-en-es.md`.
+
 ### D21 – Release-Weg: Skripte, Hardened Runtime nur im Release (2026-10-30)
 - Mac-Host: `scripts/release-mac.sh` (Archiv → Export Developer ID → Notarisierung + Stapeln der App → signiertes, notarisiertes DMG). iOS: `scripts/release-ios.sh` (Archiv → Upload zu App Store Connect). Ablauf und Einrichtung in `docs/RELEASE.md`.
 - Hardened Runtime nur in der Release-Konfiguration: Pflicht für die Notarisierung; Debug bleibt unverändert, damit laufende Tests und Rechte nicht gestört werden. WebRTC.framework wird beim Archivieren mit dem eigenen Team signiert, daher keine Ausnahme für Library Validation nötig.

@@ -32,6 +32,7 @@ xcodebuild -project MacRemote.xcodeproj -scheme RemoteClient -destination 'platf
 - Vor Tests, die die Mac-Zwischenablage ändern, sie mit einem Skript sichern und danach wiederherstellen.
 
 ## Konventionen
-- Swift 5 Sprachmodus, UI-Texte deutsch, Code/Kommentare englisch.
+- Swift 5 Sprachmodus, Code/Kommentare englisch.
+- UI-Texte englisch im Code, Übersetzungen (de, es) in `*.xcstrings` (D23); deutsche Texte nur im Katalog. Logs englisch, nicht lokalisiert. Docs bleiben deutsch.
 - Callbacks aus Kit kommen auf dem Main-Queue; Controller sind `@MainActor`.
 - Neue Signaling-Wege implementieren `SignalingChannel` – `PeerSession` bleibt unverändert.
