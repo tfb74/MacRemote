@@ -96,5 +96,14 @@ Nach dem Security-Review: Niemand von außen darf herein. Einziges hingenommenes
 - **Authenticator zurücksetzen** entkoppelt alle Geräte, verwirft Tokens und beendet die Sitzung.
 *Verworfen*: TLS mit selbstsignierten Zertifikaten (Zertifikats-Pinning umständlicher als die vorhandenen Curve25519-Schlüssel), nur Klartext-Kanal + DTLS-Fingerprint-Prüfung (Geräte-ID und TURN-Zugang blieben lesbar), Koppeln nur per Code (ein abgefischter oder erratener Code hätte gereicht).
 
+### D22 – Fernzugriff sichtbar machen, Mac-eigene Sperre respektieren (2026-10-30)
+Nach dem zweiten Security-Review: Wer am Mac sitzt, soll Fernzugriff immer bemerken und beenden können, und MacRemote darf den Schutz von macOS nicht aushebeln.
+- **Sichtbar**: Schild „Ferngesteuert von …“ über allen Fenstern mit „Trennen“, Mitteilung bei jedem Sitzungsstart, jeder Kopplung und bei einer Code-Sperre. **Protokoll** (Einstellungen › Geräte, `Application Support/MacRemote/security-log.json`, max. 200 Einträge): Sitzungen mit Weg und Art der Freigabe, Kopplungen, abgelehnte Versuche.
+- **Sperre**: Während einer Sitzung hält nichts mehr den Bildschirm wach; Eingaben vom iPad zählen als Aktivität (wie lokale). Eine vergessene Sitzung lässt den Mac also wie gewohnt dimmen und sperren. Fehlt die Sitzungsinfo (Benutzerwechsel, Anmeldefenster), gilt der Mac als gesperrt.
+- **„Code bei jeder Verbindung“** liegt im Schlüsselbund statt in UserDefaults – andere Programme können ihn nicht per `defaults write` abschalten.
+- **Wake-on-LAN-Daten** nur bei WLAN-Sitzungen, auf dem iPad pro gekoppelter Mac-ID statt Name, geprüft (private IPv4, Broadcast im selben Netz, max. 4 Schnittstellen), beim Entkoppeln gelöscht, keine Adressen im Log.
+- Hardened Runtime: nur im Release (D21) – Debug-Builds tragen ohnehin `get-task-allow`.
+*Verworfen*: Schild aus der Aufnahme ausblenden (der Fernnutzer soll sehen, dass es angezeigt wird), Protokoll im Schlüsselbund (Größe; Manipulation durch lokale Schadsoftware ist hier nicht das Ziel).
+
 ### D7 – Swift 5 Sprachmodus (2026-10-25)
 WebRTC-ObjC-API ist nicht `Sendable`-annotiert; Swift-6-Strict-Concurrency würde viel Rauschen erzeugen. Wechsel später möglich.

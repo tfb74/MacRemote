@@ -21,11 +21,39 @@ public struct WakeInfo: Codable, Equatable, Sendable {
     public init(interfaces: [WakeInterface]) {
         self.interfaces = interfaces
     }
+
+    /// Only what a Mac in a private network can really have: a valid MAC, private IPv4
+    /// addresses and a subnet broadcast – so a peer cannot make the client send packets to
+    /// public hosts, look up names or open many connections (D22).
+    public func validated() -> WakeInfo {
+        let valid = interfaces.compactMap { interface -> WakeInterface? in
+            guard WakeOnLAN.magicPacket(macAddress: interface.macAddress) != nil,
+                  WakeOnLAN.isPrivateIPv4(interface.ipv4) else { return nil }
+            let broadcast = interface.broadcast.flatMap {
+                WakeOnLAN.isPrivateIPv4($0) && $0.split(separator: ".").prefix(2) == interface.ipv4.split(separator: ".").prefix(2) ? $0 : nil
+            }
+            return WakeInterface(macAddress: interface.macAddress, ipv4: interface.ipv4, broadcast: broadcast)
+        }
+        return WakeInfo(interfaces: Array(valid.prefix(WakeOnLAN.maxInterfaces)))
+    }
 }
 
 public enum WakeOnLAN {
     /// UDP port 9 ("discard") is the usual target for magic packets.
     public static let port: UInt16 = 9
+    public static let maxInterfaces = 4
+
+    /// Dotted quad in 10/8, 172.16/12, 192.168/16 or 169.254/16 (link-local).
+    public static func isPrivateIPv4(_ address: String) -> Bool {
+        let parts = address.split(separator: ".", omittingEmptySubsequences: false)
+        let octets = parts.compactMap { $0.count <= 3 && $0.allSatisfy(\.isNumber) ? UInt8($0) : nil }
+        guard parts.count == 4, octets.count == 4 else { return false }
+        switch (octets[0], octets[1]) {
+        case (10, _), (192, 168), (169, 254): return true
+        case (172, 16...31): return true
+        default: return false
+        }
+    }
 
     /// 6 × 0xFF followed by the MAC address 16 times.
     public static func magicPacket(macAddress: String) -> Data? {

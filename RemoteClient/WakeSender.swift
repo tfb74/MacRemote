@@ -3,18 +3,25 @@ import MacRemoteKit
 import Network
 
 /// Wakes a sleeping Mac in the same network with magic packets (D19). The Mac tells us its
-/// MAC/IP addresses at each session start; they are kept per Mac name.
+/// MAC/IP addresses at each LAN session start; they are kept per paired Mac ID, never per
+/// name, which anyone can copy (D22).
 enum WakeSender {
-    private static func key(_ hostName: String) -> String { "wakeInfo-\(hostName)" }
+    private static func key(_ macID: String) -> String { "wakeInfo.\(macID)" }
 
-    static func store(_ info: WakeInfo, for hostName: String) {
+    static func store(_ info: WakeInfo, for macID: String) {
+        let info = info.validated()
         guard !info.interfaces.isEmpty, let data = try? MessageCoder.encode(info) else { return }
-        UserDefaults.standard.set(data, forKey: key(hostName))
+        UserDefaults.standard.set(data, forKey: key(macID))
     }
 
-    static func info(for hostName: String) -> WakeInfo? {
-        guard let data = UserDefaults.standard.data(forKey: key(hostName)) else { return nil }
-        return try? MessageCoder.decode(WakeInfo.self, from: data)
+    static func info(for macID: String) -> WakeInfo? {
+        guard let data = UserDefaults.standard.data(forKey: key(macID)),
+              let info = try? MessageCoder.decode(WakeInfo.self, from: data) else { return nil }
+        return info.validated()
+    }
+
+    static func remove(for macID: String) {
+        UserDefaults.standard.removeObject(forKey: key(macID))
     }
 
     /// Unicast to the last known address and to the subnet broadcast. iOS may refuse the
@@ -37,13 +44,13 @@ enum WakeSender {
                 // Three times: UDP may drop one, and Wi-Fi radios wake slowly.
                 for _ in 0..<3 {
                     connection.send(content: packet, completion: .contentProcessed { error in
-                        if let error { Log.session.info("Wake to \(address, privacy: .public) failed: \(error.localizedDescription, privacy: .public)") }
+                        if let error { Log.session.info("Wake packet failed: \(error.localizedDescription, privacy: .public)") }
                     })
                 }
-                Log.session.info("Wake packet sent to \(address, privacy: .public)")
+                Log.session.info("Wake packet sent")
                 DispatchQueue.main.asyncAfter(deadline: .now() + 2) { connection.cancel() }
             case let .failed(error):
-                Log.session.info("Wake to \(address, privacy: .public) impossible: \(error.localizedDescription, privacy: .public)")
+                Log.session.info("Wake impossible: \(error.localizedDescription, privacy: .public)")
                 connection.cancel()
             default:
                 break

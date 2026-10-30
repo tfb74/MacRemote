@@ -599,7 +599,8 @@ extension SessionController: PeerSessionDelegate {
         case let .screenLocked(locked):
             isMacLocked = locked
         case let .wakeInfo(info):
-            WakeSender.store(info, for: target.name)
+            // Only from a paired Mac in the LAN, filed under its ID.
+            if !target.route.isCloud, let id = macPeerID { WakeSender.store(info, for: id) }
         default:
             break
         }

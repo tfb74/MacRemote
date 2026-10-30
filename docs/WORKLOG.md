@@ -2,6 +2,12 @@
 
 Neueste Einträge oben.
 
+## 2026-10-30 – Fernzugriff sichtbar, Sperre respektiert, Wake-Daten geprüft (D22)
+- Review des neuen Codes (wach halten, Wake-on-LAN, Sperrbildschirm): kein Zugriff ohne Anmeldung, aber eine Sitzung hielt den Bildschirm dauerhaft wach (Mac sperrte nie), Wake-Daten waren pro Name gespeichert und ungeprüft, MAC/IP gingen auch über iCloud raus.
+- Umgesetzt: Schild „Ferngesteuert von …“ mit „Trennen“, Mitteilungen bei Sitzung/Kopplung/Code-Sperre, Protokoll in den Einstellungen; Display nur noch per Eingabe-Aktivität wach; „Code bei jeder Verbindung“ im Schlüsselbund; Wake-Daten nur im WLAN, pro Mac-ID, geprüft, beim Entkoppeln gelöscht.
+- 51 Tests grün, beide Builds ok. Hardened Runtime bleibt wie in D21 nur im Release.
+- Offen: am echten Mac prüfen – Schild erscheint und „Trennen“ wirkt, Mitteilungs-Erlaubnis wird beim ersten Start abgefragt, Mac sperrt bei untätiger Sitzung.
+
 ## 2026-10-30 – Security-Härtung nach Review (D20), Branch `security-hardening`
 - Review (Opus + Codex + Decider) fand 11 Punkte zum Beheben, u. a.: WLAN-Zugriff per abgehörter Geräte-ID ohne Code, falscher Bonjour-Mac fischt Code ab, Kopplung nur mit Code, TOTP ratbar, Kopplung vor Zustimmung gespeichert, Klartext-SDP/TURN im WLAN, 4-GiB-Frames.
 - Umgesetzt: `SecureConnection`/`LANHandshake` (verschlüsselt, gegenseitig authentifiziert), Identität nur per Schlüssel, „Immer erlauben“ entfernt, Code-Pflicht für WLAN und iCloud, Koppeln = Code + Zahlenvergleich (WLAN: auf beiden Geräten), wachsende Sperre mit getrennten Zählern, Relay speichert erst nach Zustimmung und schützt bestehende IDs, Limits für offene WLAN-Verbindungen, Authenticator-Reset entkoppelt alles.

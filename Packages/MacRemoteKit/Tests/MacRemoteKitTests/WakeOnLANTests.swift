@@ -30,4 +30,27 @@ final class WakeOnLANTests: XCTestCase {
         let data = try MessageCoder.encode(ControlMessage.wakeInfo(info))
         XCTAssertEqual(try MessageCoder.decode(ControlMessage.self, from: data), .wakeInfo(info))
     }
+
+    /// A peer must not make the iPad send packets to public hosts, resolve names or flood.
+    func testValidatedKeepsOnlyPrivateAddresses() {
+        let good = WakeInterface(macAddress: "a4:83:e7:0b:1c:2d", ipv4: "192.168.178.23", broadcast: "192.168.178.255")
+        let info = WakeInfo(interfaces: [
+            good,
+            WakeInterface(macAddress: "a4:83:e7:0b:1c:2d", ipv4: "8.8.8.8", broadcast: nil),
+            WakeInterface(macAddress: "a4:83:e7:0b:1c:2d", ipv4: "evil.example.com", broadcast: nil),
+            WakeInterface(macAddress: "zz", ipv4: "10.0.0.2", broadcast: nil),
+            WakeInterface(macAddress: "a4:83:e7:0b:1c:2d", ipv4: "10.0.0.2", broadcast: "255.255.255.255"),
+            WakeInterface(macAddress: "a4:83:e7:0b:1c:2d", ipv4: "172.32.0.1", broadcast: nil),
+        ])
+        XCTAssertEqual(info.validated().interfaces, [
+            good,
+            WakeInterface(macAddress: "a4:83:e7:0b:1c:2d", ipv4: "10.0.0.2", broadcast: nil),
+        ])
+        let many = WakeInfo(interfaces: Array(repeating: good, count: 1000))
+        XCTAssertEqual(many.validated().interfaces.count, WakeOnLAN.maxInterfaces)
+        XCTAssertTrue(WakeOnLAN.isPrivateIPv4("172.20.1.1"))
+        XCTAssertTrue(WakeOnLAN.isPrivateIPv4("169.254.3.4"))
+        XCTAssertFalse(WakeOnLAN.isPrivateIPv4("192.169.0.1"))
+        XCTAssertFalse(WakeOnLAN.isPrivateIPv4("10.0.0.256"))
+    }
 }
