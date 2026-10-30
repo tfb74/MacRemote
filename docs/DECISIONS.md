@@ -106,8 +106,8 @@ Nach dem zweiten Security-Review: Wer am Mac sitzt, soll Fernzugriff immer bemer
 - **Nachträge** (Follow-ups aus dem Review): Eingabewerte vom Netz begrenzt, gedrückte Tasten/Maustasten beim Sitzungsende gelöst; Dateiangebote mit Grenzen (20 GB, Zwischenablage 50 MB, 4 parallel, freier Speicher, nie mehr als angekündigt); als vertraulich markierte Zwischenablage (nspasteboard.org) bleibt am Mac, auf dem iPad nur lokal mit 10 min Ablauf; WLAN: max. 2 offene Verbindungen pro Adresse; Relay: Fehler pro Datensatz werden geprüft, belegte Nummern übersprungen, Lücken nach 10 s übersprungen, `h-<stream>`-Datensatz („Kopf“) mit der nächsten Nummer, damit ein lange abwesender Empfänger aufholt (neuer Record-Typ `Head` – vor dem Release ins Production-Schema übernehmen).
 - **Bewusst offen**: TURN-Zugangsdaten gelten 24 h (gehen nur noch an angemeldete Geräte, verschlüsselt); Bonjour-Einträge mit gleicher ID (ein Angreifer im WLAN kann den lokalen Weg stören, nicht übernehmen – iCloud bleibt); Sequenznummern in UserDefaults (Manipulation stört nur).
 *Verworfen*: Schild aus der Aufnahme ausblenden (der Fernnutzer soll sehen, dass es angezeigt wird), Protokoll im Schlüsselbund (Größe; Manipulation durch lokale Schadsoftware ist hier nicht das Ziel).
+**Geändert durch den Nutzer (2026-10-30):** Das Schild wird jetzt doch aus der Aufnahme ausgeblendet – auf dem iPad war es doppelt („ich steuere ja gerade“). Am Mac bleibt es unverändert sichtbar und trennbar; der Fernnutzer sieht es nicht mehr. Sicherheit für Personen am Mac unverändert.
 
-- Ergänzung (2026-10-30): Der Hinweis ist nur für Personen am Mac; die Bildschirmaufnahme lässt das Fenster aus, damit es auf dem iPad nicht doppelt erscheint.
 ### D7 – Swift 5 Sprachmodus (2026-10-25)
 WebRTC-ObjC-API ist nicht `Sendable`-annotiert; Swift-6-Strict-Concurrency würde viel Rauschen erzeugen. Wechsel später möglich.
 
