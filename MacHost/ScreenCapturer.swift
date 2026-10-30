@@ -21,6 +21,9 @@ final class ScreenCapturer: NSObject {
     private var displayPixelSize = (width: 0, height: 0)
     private var appliedLimits: VideoLimits?
     private var pending: Task<Void, Never>?
+    /// The display the session wants; kept across failures so capture can come back.
+    private var wantedDisplayID: CGDirectDisplayID?
+    private var restartAttempt = 0
     private var lastFrame: CVPixelBuffer?
     private var lastFrameTime = Date.distantPast
     private var repeatTimer: DispatchSourceTimer?
@@ -33,6 +36,8 @@ final class ScreenCapturer: NSObject {
 
     @MainActor
     func start(displayID: CGDirectDisplayID) async throws {
+        wantedDisplayID = displayID
+        restartAttempt = 0
         var failure: Error?
         await serial {
             do { try await self.startNow(displayID: displayID) } catch { failure = error }
@@ -49,7 +54,33 @@ final class ScreenCapturer: NSObject {
 
     @MainActor
     func stop() async {
+        wantedDisplayID = nil
         await serial { await self.stopNow() }
+    }
+
+    /// ScreenCaptureKit stops on its own when the Mac locks, sleeps its display or a
+    /// display disappears. Keep trying (2 s, then every 5 s) until it works again or the
+    /// session ends; the client keeps the last picture meanwhile.
+    @MainActor
+    private func scheduleRestart() {
+        guard let displayID = wantedDisplayID else { return }
+        restartAttempt += 1
+        let attempt = restartAttempt
+        let delay: Double = attempt == 1 ? 2 : 5
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(delay))
+            guard self.wantedDisplayID == displayID, self.restartAttempt == attempt else { return }
+            await self.serial {
+                do {
+                    try await self.startNow(displayID: displayID)
+                    Log.capture.info("Capture restarted after \(attempt) attempt(s)")
+                    self.restartAttempt = 0
+                } catch {
+                    Log.capture.info("Capture restart \(attempt) failed: \(error.localizedDescription, privacy: .public)")
+                    self.scheduleRestart()
+                }
+            }
+        }
     }
 
     @MainActor
@@ -173,5 +204,12 @@ extension ScreenCapturer: SCStreamOutput, SCStreamDelegate {
 
     func stream(_ stream: SCStream, didStopWithError error: Error) {
         Log.capture.error("Capture stopped: \(error.localizedDescription, privacy: .public)")
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated {
+                // Only for the stream we are running; an old one may report late.
+                guard stream === self.stream else { return }
+                self.scheduleRestart()
+            }
+        }
     }
 }

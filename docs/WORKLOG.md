@@ -2,6 +2,11 @@
 
 Neueste Einträge oben.
 
+## 2026-10-30 – Energiesparen am iPad bestätigt, Aufnahme startet nach Abbruch neu
+- 15:40:17 Umschaltung auf Energiesparen kam an, Mac nahm sofort 2560×1662 bei 15 fps auf (`updateConfiguration`, kein Neustart).
+- Ungeklärt: davor zeigte das Menü „Energiesparen“, gesendet wurde aber „Voll“ – beim nächsten Verbinden prüfen, ob die gespeicherte Wahl sofort mit 15 fps ankommt.
+- Fehler gefunden: Stoppt ScreenCaptureKit selbst (Mac gesperrt, Display aus – 15:28:01 „Keine Displays …“), blieb das Bild stehen. Jetzt neuer Versuch nach 2 s, dann alle 5 s, bis es klappt oder die Sitzung endet. Gebaut, Host neu gestartet; Test mit Sperren des Macs steht aus.
+
 ## 2026-10-30 – Energiesparen (D18), Tastatur erst nach 2 s Halten, GitHub
 - Bildprofil „Automatisch / Beste Qualität / Energiesparen“ (Blatt-Symbol oben): `VideoLimits` + `videoLimits`-Nachricht, `EnergyPolicy` (Tabellentests), `PeerSession.setVideoLimits` (Test gegen echte Encoder-Parameter), Mac setzt Größe/fps per `updateConfiguration` (seriell), iPad beobachtet Stromsparmodus/Wärme/Akku/Netz, Video pausiert im Hintergrund. 32 Tests grün, beide Builds ok, aufs iPad installiert.
 - Tastatur: kommt nicht mehr bei jedem Textfeld-Fokus am Mac (öffnete sich auch beim Tippen am Mac selbst), sondern nur nach 2 s stillem Halten im Feld auf dem iPad (Vibration).
