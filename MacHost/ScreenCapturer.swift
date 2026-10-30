@@ -12,6 +12,8 @@ final class ScreenCapturer: NSObject {
     /// Resolution and frame rate at the source. `full` = native up to 3840 px: Retina MacBooks
     /// (≤ 3456 px) stream natively, so zooming in shows real detail; 5K/6K displays are scaled.
     private(set) var limits = VideoLimits.full
+    /// Our own windows that must not appear in the stream (the "remote-controlled" badge).
+    var excludedWindowIDs: Set<CGWindowID> = []
 
     private let source: RTCVideoSource
     private let rtcCapturer: RTCVideoCapturer
@@ -102,7 +104,8 @@ final class ScreenCapturer: NSObject {
         guard let display = content.displays.first(where: { $0.displayID == displayID }) ?? content.displays.first else {
             throw CaptureError.noDisplay
         }
-        let filter = SCContentFilter(display: display, excludingWindows: [])
+        let excluded = content.windows.filter { excludedWindowIDs.contains($0.windowID) }
+        let filter = SCContentFilter(display: display, excludingWindows: excluded)
         let scale = CGFloat(filter.pointPixelScale)
         displayPixelSize = (Int(filter.contentRect.width * scale), Int(filter.contentRect.height * scale))
 

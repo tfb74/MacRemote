@@ -2,6 +2,9 @@
 
 Neueste Einträge oben.
 
+## 2026-10-30 – Hinweis „Ferngesteuert von …“ nicht mehr im iPad-Bild
+- Wunsch des Nutzers: Das Hinweis-Fenster am Mac (D22) erschien im Stream auch auf dem iPad – doppelt. Jetzt nimmt die Bildschirmaufnahme das Fenster aus (`SCContentFilter … excludingWindows`, zusätzlich `sharingType = .none`); am Mac bleibt es sichtbar.
+
 ## 2026-10-30 – Sprachen am Gerät geprüft
 - Nutzer hat die Oberflächen in den neuen Sprachen am Gerät angesehen: „ist gut“. Englisch/Deutsch freigegeben, keine abgeschnittenen Texte gemeldet. Offen bleibt nur die Spanisch-Prüfung durch einen Muttersprachler vor dem App Store.
 

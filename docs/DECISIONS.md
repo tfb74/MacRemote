@@ -107,6 +107,7 @@ Nach dem zweiten Security-Review: Wer am Mac sitzt, soll Fernzugriff immer bemer
 - **Bewusst offen**: TURN-Zugangsdaten gelten 24 h (gehen nur noch an angemeldete Geräte, verschlüsselt); Bonjour-Einträge mit gleicher ID (ein Angreifer im WLAN kann den lokalen Weg stören, nicht übernehmen – iCloud bleibt); Sequenznummern in UserDefaults (Manipulation stört nur).
 *Verworfen*: Schild aus der Aufnahme ausblenden (der Fernnutzer soll sehen, dass es angezeigt wird), Protokoll im Schlüsselbund (Größe; Manipulation durch lokale Schadsoftware ist hier nicht das Ziel).
 
+- Ergänzung (2026-10-30): Der Hinweis ist nur für Personen am Mac; die Bildschirmaufnahme lässt das Fenster aus, damit es auf dem iPad nicht doppelt erscheint.
 ### D7 – Swift 5 Sprachmodus (2026-10-25)
 WebRTC-ObjC-API ist nicht `Sendable`-annotiert; Swift-6-Strict-Concurrency würde viel Rauschen erzeugen. Wechsel später möglich.
 

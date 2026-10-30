@@ -562,6 +562,7 @@ final class HostController: ObservableObject {
                 channel.send(.iceConfig(servers: turn, relayOnly: relayOnly))
             }
             let capturer = ScreenCapturer(source: session.makeVideoSource())
+            capturer.excludedWindowIDs = indicator.windowIDs
             self.session = session
             self.capturer = capturer
             session.startAsOfferer()

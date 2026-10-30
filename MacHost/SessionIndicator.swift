@@ -7,6 +7,12 @@ import SwiftUI
 final class SessionIndicator {
     private var panel: NSPanel?
 
+    /// The badge is for whoever sits at the Mac; the remote side knows it is in control.
+    /// Screen capture leaves this window out, so it does not show up on the iPad twice.
+    var windowIDs: Set<CGWindowID> {
+        panel.map { [CGWindowID($0.windowNumber)] } ?? []
+    }
+
     func show(deviceName: String, route: String, onDisconnect: @escaping () -> Void) {
         hide()
         let view = NSHostingView(rootView: Badge(deviceName: deviceName, route: route, onDisconnect: onDisconnect))
@@ -17,6 +23,7 @@ final class SessionIndicator {
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = true
+        panel.sharingType = .none
         panel.level = .statusBar
         panel.isMovableByWindowBackground = true
         panel.hidesOnDeactivate = false
