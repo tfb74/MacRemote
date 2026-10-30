@@ -504,7 +504,7 @@ final class HostController: ObservableObject {
                 if locked != self.lastLocked {
                     // The first check only reports a lock, not "unlocked".
                     if locked {
-                        self.session?.send(.notice("Der Mac ist gesperrt. Den Sperrbildschirm kann MacRemote nicht zeigen – bitte am Mac entsperren."))
+                        self.session?.send(.info("Der Mac ist gesperrt – Passwort über die Tastatur eingeben und Return drücken."))
                     } else if self.lastLocked == true {
                         self.session?.send(.info("Mac entsperrt."))
                     }

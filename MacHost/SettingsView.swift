@@ -42,7 +42,7 @@ private struct GeneralSettings: View {
             } header: {
                 Text("Erreichbarkeit")
             } footer: {
-                Text("Wach halten: Der Bildschirm darf ausgehen, der Mac schläft aber nicht ein – so erreichst du ihn auch von unterwegs. Schläft er doch, kann ihn das iPad im selben WLAN wecken; dafür muss in den Systemeinstellungen › Batterie (bzw. Energie) › Optionen „Bei Netzwerkzugriff aufwachen“ eingeschaltet sein. Ist der Mac gesperrt, kann MacRemote kein Bild zeigen.")
+                Text("Wach halten: Der Bildschirm darf ausgehen, der Mac schläft aber nicht ein – so erreichst du ihn auch von unterwegs. Schläft er doch, kann ihn das iPad im selben WLAN wecken; dafür muss in den Systemeinstellungen › Batterie (bzw. Energie) › Optionen „Bei Netzwerkzugriff aufwachen“ eingeschaltet sein. Einen gesperrten Mac entsperrst du vom iPad aus mit deinem Passwort; nach Abmelden oder Neustart geht das nicht.")
             }
             .onAppear(perform: controller.refreshWakeSetting)
             LabeledContent("Empfangene Dateien") {
