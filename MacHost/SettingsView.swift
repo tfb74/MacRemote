@@ -2,20 +2,20 @@ import AppKit
 import MacRemoteKit
 import SwiftUI
 
-/// MacRemote › Einstellungen (⌘,): everything that is not needed during a session.
+/// MacRemote › Settings (⌘,): everything that is not needed during a session.
 struct SettingsView: View {
     @ObservedObject var controller: HostController
 
     var body: some View {
         TabView {
             GeneralSettings(controller: controller)
-                .tabItem { Label("Allgemein", systemImage: "gearshape") }
+                .tabItem { Label("General", systemImage: "gearshape") }
             SecuritySettings(controller: controller)
-                .tabItem { Label("Sicherheit", systemImage: "lock.shield") }
+                .tabItem { Label("Security", systemImage: "lock.shield") }
             DeviceSettings(controller: controller)
-                .tabItem { Label("Geräte", systemImage: "ipad.and.iphone") }
+                .tabItem { Label("Devices", systemImage: "ipad.and.iphone") }
             RelaySettings(controller: controller)
-                .tabItem { Label("Verbindung", systemImage: "network") }
+                .tabItem { Label("Connection", systemImage: "network") }
         }
         .frame(width: 480)
         .onAppear(perform: controller.refreshPermissions)
@@ -27,37 +27,37 @@ private struct GeneralSettings: View {
 
     var body: some View {
         Form {
-            Toggle("Beim Anmelden automatisch starten", isOn: Binding(
+            Toggle("Start automatically at login", isOn: Binding(
                 get: { controller.launchesAtLogin },
                 set: { controller.setLaunchesAtLogin($0) }))
             Section {
-                Toggle("Mac wach halten, solange am Strom", isOn: $controller.keepsAwake)
-                LabeledContent("Im WLAN aufwecken (Wake-on-LAN)") {
+                Toggle("Keep Mac awake while plugged in", isOn: $controller.keepsAwake)
+                LabeledContent("Wake over Wi-Fi (Wake-on-LAN)") {
                     switch controller.wakesForNetworkAccess {
-                    case true?: Label("An", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
-                    case false?: Label("Aus", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-                    case nil: Text("Unbekannt").foregroundStyle(.secondary)
+                    case true?: Label("On", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                    case false?: Label("Off", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                    case nil: Text("Unknown").foregroundStyle(.secondary)
                     }
                 }
             } header: {
-                Text("Erreichbarkeit")
+                Text("Reachability")
             } footer: {
-                Text("Wach halten: Der Bildschirm darf ausgehen, der Mac schläft aber nicht ein – so erreichst du ihn auch von unterwegs. Schläft er doch, kann ihn das iPad im selben WLAN wecken; dafür muss in den Systemeinstellungen › Batterie (bzw. Energie) › Optionen „Bei Netzwerkzugriff aufwachen“ eingeschaltet sein. Einen gesperrten Mac entsperrst du vom iPad aus mit deinem Passwort; nach Abmelden oder Neustart geht das nicht.")
+                Text("Keep awake: the display may turn off, but the Mac does not go to sleep – so you can reach it from anywhere. If it does sleep, the iPad on the same Wi-Fi can wake it; for that, “Wake for network access” must be turned on in System Settings › Battery (or Energy) › Options. You unlock a locked Mac from the iPad with your password; this does not work after logging out or restarting.")
             }
             .onAppear(perform: controller.refreshWakeSetting)
-            LabeledContent("Empfangene Dateien") {
-                Button("Im Finder zeigen", action: controller.revealDownloadFolder)
+            LabeledContent("Received files") {
+                Button("Show in Finder", action: controller.revealDownloadFolder)
             }
-            LabeledContent("Rechte") {
+            LabeledContent("Permissions") {
                 VStack(alignment: .trailing, spacing: 6) {
-                    PermissionBadge(title: "Bildschirmaufnahme", granted: controller.hasScreenPermission,
+                    PermissionBadge(title: "Screen Recording", granted: controller.hasScreenPermission,
                                     action: controller.requestScreenPermission)
-                    PermissionBadge(title: "Bedienungshilfen", granted: controller.hasAccessibilityPermission,
+                    PermissionBadge(title: "Accessibility", granted: controller.hasAccessibilityPermission,
                                     action: controller.requestAccessibilityPermission)
                 }
             }
-            LabeledContent("Einführung") {
-                Button("Erneut anzeigen …") { WelcomeWindow.show(controller: controller) }
+            LabeledContent("Introduction") {
+                Button("Show Again …") { WelcomeWindow.show(controller: controller) }
             }
         }
         .formStyle(.grouped)
@@ -70,7 +70,7 @@ private struct SecuritySettings: View {
 
     var body: some View {
         Form {
-            LabeledContent("MacRemote-ID") {
+            LabeledContent("MacRemote ID") {
                 HStack {
                     Text(controller.macID).font(.body.monospaced()).textSelection(.enabled)
                     Button {
@@ -80,17 +80,17 @@ private struct SecuritySettings: View {
                         Image(systemName: "doc.on.doc")
                     }
                     .buttonStyle(.borderless)
-                    .help("Kopieren")
+                    .help("Copy")
                 }
             }
             LabeledContent("Authenticator") {
-                Button("QR-Code anzeigen …") {
+                Button("Show QR Code …") {
                     NSApp.activate(ignoringOtherApps: true)
                     openWindow(id: "authenticator")
                 }
             }
-            Toggle("Code bei jeder Verbindung verlangen", isOn: $controller.requiresCodeEachSession)
-            Text("Gilt im WLAN und über iCloud. Aus: gekoppelte Geräte verbinden sich ohne Code. Nach einem Code gilt die Sitzung 12 Stunden ohne erneute Abfrage. Fremde Geräte kommen nie herein – Koppeln braucht immer Code und Bestätigung am Mac.")
+            Toggle("Require code for every connection", isOn: $controller.requiresCodeEachSession)
+            Text("Applies on Wi-Fi and via iCloud. Off: paired devices connect without a code. After a code, the session stays valid for 12 hours without asking again. Unknown devices never get in – pairing always needs a code and confirmation on the Mac.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -103,16 +103,16 @@ private struct DeviceSettings: View {
 
     var body: some View {
         Form {
-            Section("Gekoppelte Geräte") {
+            Section("Paired devices") {
                 if controller.pairedDevices.isEmpty {
-                    Text("Noch keine. Im WLAN: MacRemote auf dem iPad öffnen, diesen Mac antippen und den Authenticator-Code eingeben.")
+                    Text("None yet. On Wi-Fi: open MacRemote on the iPad, tap this Mac and enter the authenticator code.")
                         .foregroundStyle(.secondary)
                 }
                 ForEach(controller.pairedDevices) { peer in
                     HStack {
                         Label(peer.name, systemImage: "ipad")
                         Spacer()
-                        Button("Entkoppeln", role: .destructive) { controller.unpair(peer) }
+                        Button("Unpair", role: .destructive) { controller.unpair(peer) }
                     }
                 }
             }
@@ -128,22 +128,25 @@ private struct RelaySettings: View {
     @State private var token = ""
     @State private var isSaving = false
 
+    private var tokenPlaceholder: LocalizedStringKey {
+        controller.hasTurnToken ? "API token (saved – leave empty to keep it)" : "API token"
+    }
+
     var body: some View {
         Form {
             Section {
-                TextField("TURN-Key-ID", text: $keyID)
+                TextField("TURN key ID", text: $keyID)
                     .font(.body.monospaced())
-                SecureField(controller.hasTurnToken ? "API-Token (gespeichert – leer lassen zum Behalten)" : "API-Token",
-                            text: $token)
+                SecureField(tokenPlaceholder, text: $token)
                 HStack {
                     if let status = controller.turnStatus {
-                        Text(status).font(.caption).foregroundStyle(status.hasPrefix("Fehler") ? .red : .secondary)
+                        Text(verbatim: status.text).font(.caption).foregroundStyle(status.isFailure ? .red : .secondary)
                     }
                     Spacer()
                     if controller.hasTurnToken {
-                        Button("Entfernen", role: .destructive, action: controller.removeTurnSettings)
+                        Button("Remove", role: .destructive, action: controller.removeTurnSettings)
                     }
-                    Button("Speichern & testen") {
+                    Button("Save & Test") {
                         isSaving = true
                         Task {
                             await controller.saveTurnSettings(keyID: keyID, token: token)
@@ -154,14 +157,14 @@ private struct RelaySettings: View {
                     .disabled(keyID.isEmpty || (token.isEmpty && !controller.hasTurnToken) || isSaving)
                 }
             } header: {
-                Text("Relay für VPN und Firmennetze (Cloudflare TURN)")
+                Text("Relay for VPN and company networks (Cloudflare TURN)")
             } footer: {
-                Text("Wenn keine direkte Verbindung möglich ist, laufen die Daten verschlüsselt über Cloudflare. Der Token bleibt im Schlüsselbund dieses Macs; das iPad bekommt pro Sitzung nur kurzlebige Zugangsdaten.")
+                Text("If no direct connection is possible, the data goes through Cloudflare, encrypted. The token stays in this Mac’s Keychain; the iPad only gets short-lived credentials for each session.")
             }
             Section {
-                Toggle("Nur über Relay verbinden (Test)", isOn: $controller.forcesRelay)
+                Toggle("Connect only via relay (test)", isOn: $controller.forcesRelay)
                     .disabled(!controller.hasTurnToken)
-                Text("Erzwingt den Weg über Cloudflare, wie es ein strenges VPN tun würde. Die Verbindungsanzeige auf dem iPad zeigt dann „Relay (TURN)“.")
+                Text("Forces the route through Cloudflare, as a strict VPN would. The connection indicator on the iPad then shows “Relay (TURN)”.")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
@@ -171,7 +174,7 @@ private struct RelaySettings: View {
 }
 
 private struct PermissionBadge: View {
-    let title: String
+    let title: LocalizedStringKey
     let granted: Bool
     let action: () -> Void
 
@@ -180,7 +183,7 @@ private struct PermissionBadge: View {
             Image(systemName: granted ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                 .foregroundStyle(granted ? .green : .orange)
             Text(title)
-            if !granted { Button("Erlauben", action: action) }
+            if !granted { Button("Allow", action: action) }
         }
     }
 }

@@ -9,8 +9,8 @@ struct AuthenticatorSetupView: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            Text("Authenticator einrichten").font(.title2.bold())
-            Text("Scanne den Code mit deiner Authenticator-App (z. B. Apple Passwörter, Google Authenticator, 1Password). Auf dem iPad/iPhone gibst du dann die MacRemote-ID und den aktuellen 6-stelligen Code ein.")
+            Text("Set Up Authenticator").font(.title2.bold())
+            Text("Scan the code with your authenticator app (e.g. Apple Passwords, Google Authenticator, 1Password). On the iPad/iPhone you then enter the MacRemote ID and the current 6-digit code.")
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -23,18 +23,18 @@ struct AuthenticatorSetupView: View {
 
             GroupBox {
                 VStack(alignment: .leading, spacing: 6) {
-                    LabeledContent("MacRemote-ID", value: controller.macID)
-                    LabeledContent("Geheimnis (manuell)", value: Base32.encode(controller.totp.secret))
+                    LabeledContent("MacRemote ID", value: controller.macID)
+                    LabeledContent("Secret (manual entry)", value: Base32.encode(controller.totp.secret))
                 }
                 .font(.body.monospaced())
                 .textSelection(.enabled)
             }
 
-            Button("Neues Geheimnis erzeugen …", role: .destructive) { confirmsReset = true }
-                .confirmationDialog("Neues Geheimnis erzeugen?", isPresented: $confirmsReset) {
-                    Button("Erzeugen", role: .destructive, action: controller.resetAuthenticator)
+            Button("Generate New Secret …", role: .destructive) { confirmsReset = true }
+                .confirmationDialog("Generate new secret?", isPresented: $confirmsReset) {
+                    Button("Generate", role: .destructive, action: controller.resetAuthenticator)
                 } message: {
-                    Text("Bestehende Einträge in Authenticator-Apps funktionieren danach nicht mehr. Alle gekoppelten Geräte werden entkoppelt und eine laufende Sitzung endet – für den Fall, dass Code oder Geheimnis in falsche Hände geraten sind.")
+                    Text("Existing entries in authenticator apps will stop working. All paired devices will be unpaired and a running session ends – for the case that the code or secret fell into the wrong hands.")
                 }
         }
         .padding(24)

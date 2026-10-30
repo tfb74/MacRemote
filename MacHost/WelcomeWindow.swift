@@ -21,9 +21,10 @@ enum WelcomeWindow {
     static func show(controller: HostController) {
         if window == nil {
             let hosting = NSHostingView(rootView: WelcomeView(controller: controller) { close() })
-            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 520, height: 560),
+            // Height follows the content: translations differ in length.
+            let window = NSWindow(contentRect: NSRect(origin: .zero, size: hosting.fittingSize),
                                   styleMask: [.titled, .closable], backing: .buffered, defer: false)
-            window.title = "Willkommen bei MacRemote"
+            window.title = String(localized: "Welcome to MacRemote", comment: "Title of the first-run window.")
             window.contentView = hosting
             window.isReleasedWhenClosed = false
             window.center()
@@ -50,33 +51,34 @@ private struct WelcomeView: View {
             HStack(spacing: 12) {
                 Image(systemName: "display").font(.system(size: 36))
                 VStack(alignment: .leading) {
-                    Text("MacRemote Host").font(.title2.bold())
-                    Text("Steuere diesen Mac vom iPad oder iPhone – im WLAN und von unterwegs.")
+                    Text(verbatim: "MacRemote Host").font(.title2.bold())
+                    Text("Control this Mac from your iPad or iPhone – on Wi-Fi and from anywhere.")
                         .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
 
-            Step(number: 1, title: "Bildschirmaufnahme erlauben",
-                 detail: "Damit das iPad deinen Bildschirm sieht. macOS startet die App danach eventuell neu.",
-                 done: controller.hasScreenPermission, action: ("Erlauben …", controller.requestScreenPermission))
-            Step(number: 2, title: "Bedienungshilfen erlauben",
-                 detail: "Damit Maus und Tastatur vom iPad hier ankommen.",
+            Step(number: 1, title: "Allow Screen Recording",
+                 detail: "So the iPad can see your screen. macOS may restart the app afterwards.",
+                 done: controller.hasScreenPermission, action: ("Allow …", controller.requestScreenPermission))
+            Step(number: 2, title: "Allow Accessibility",
+                 detail: "So mouse and keyboard from the iPad arrive here.",
                  done: controller.hasAccessibilityPermission,
-                 action: ("Erlauben …", controller.requestAccessibilityPermission))
-            Step(number: 3, title: "iPad oder iPhone verbinden",
-                 detail: "Im selben WLAN: MacRemote öffnen, diesen Mac antippen und die Zahl hier bestätigen. Von unterwegs: „Mac hinzufügen“ mit der MacRemote-ID \(controller.macID).",
+                 action: ("Allow …", controller.requestAccessibilityPermission))
+            Step(number: 3, title: "Connect iPad or iPhone",
+                 detail: "On the same Wi-Fi: open MacRemote, tap this Mac and confirm the number here. From anywhere: “Add Mac” with the MacRemote ID \(controller.macID).",
                  done: !controller.pairedDevices.isEmpty, action: nil)
-            Step(number: 4, title: "Authenticator einrichten (optional)",
-                 detail: "Zum Koppeln ohne jemanden am Mac und als zweiter Faktor bei Verbindungen von unterwegs.",
-                 done: false, action: ("Einrichten …", { showsAuthenticator = true }))
+            Step(number: 4, title: "Set up authenticator (optional)",
+                 detail: "For pairing without anyone at the Mac and as a second factor for connections from anywhere.",
+                 done: false, action: ("Set Up …", { showsAuthenticator = true }))
 
-            Toggle("Beim Anmelden automatisch starten", isOn: Binding(
+            Toggle("Start automatically at login", isOn: Binding(
                 get: { controller.launchesAtLogin },
                 set: { controller.setLaunchesAtLogin($0) }))
 
             HStack {
                 Spacer()
-                Button("Fertig", action: onDone).keyboardShortcut(.defaultAction)
+                Button("Done", action: onDone).keyboardShortcut(.defaultAction)
             }
         }
         .padding(24)
@@ -85,7 +87,7 @@ private struct WelcomeView: View {
         .sheet(isPresented: $showsAuthenticator) {
             VStack {
                 AuthenticatorSetupView(controller: controller)
-                Button("Schließen") { showsAuthenticator = false }.padding(.bottom)
+                Button("Close") { showsAuthenticator = false }.padding(.bottom)
             }
         }
     }
@@ -93,10 +95,10 @@ private struct WelcomeView: View {
 
 private struct Step: View {
     let number: Int
-    let title: String
-    let detail: String
+    let title: LocalizedStringKey
+    let detail: LocalizedStringKey
     let done: Bool
-    let action: (String, () -> Void)?
+    let action: (LocalizedStringKey, () -> Void)?
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {

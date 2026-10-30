@@ -186,7 +186,7 @@ final class ScreenCapturer: NSObject {
 
     enum CaptureError: LocalizedError {
         case noDisplay
-        var errorDescription: String? { "Kein Bildschirm zum Aufnehmen gefunden." }
+        var errorDescription: String? { String(localized: "No display found to capture.") }
     }
 }
 

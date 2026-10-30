@@ -62,13 +62,13 @@ final class HostController: ObservableObject {
     @Published var keepsAwake = true {
         didSet { power.keepsAwake = keepsAwake }
     }
-    /// „Bei Netzwerkzugriff aufwachen“; nil = unknown.
+    /// macOS "Wake for network access"; nil = unknown.
     @Published private(set) var wakesForNetworkAccess: Bool?
     private let clipboard = ClipboardSync()
     private var sessionTokens = SessionTokens()
     /// The paired device of the running session.
     private var activePeerID: String?
-    /// Latest file transfer line for the menu, e.g. "Empfangen: Bericht.pdf".
+    /// Latest file transfer line for the menu, e.g. "Received: report.pdf".
     @Published private(set) var transferStatus: String?
     static let downloadFolder = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("MacRemote")
@@ -143,8 +143,9 @@ final class HostController: ObservableObject {
         let panel = NSOpenPanel()
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = false
-        panel.message = "Diese Dateien an \(clientName) senden"
-        panel.prompt = "Senden"
+        panel.message = String(localized: "Send these files to \(clientName)",
+                               comment: "Open panel message; the argument is the name of the connected iPad or iPhone.")
+        panel.prompt = String(localized: "Send", comment: "Confirm button of the panel for choosing files to send to the iPad.")
         guard panel.runModal() == .OK else { return }
         for url in panel.urls { session.files.send(fileAt: url) }
     }
@@ -152,17 +153,23 @@ final class HostController: ObservableObject {
     private func setUpFileTransfers(_ session: PeerSession) {
         session.files.onProgress = { [weak self] progress in
             guard !progress.isDone else { return }
-            let verb = progress.direction == .incoming ? "Empfange" : "Sende"
-            self?.transferStatus = "\(verb) \(progress.name) – \(Int(progress.fraction * 100)) %"
+            let percent = progress.fraction.formatted(.percent.precision(.fractionLength(0)))
+            self?.transferStatus = progress.direction == .incoming
+                ? String(localized: "Receiving \(progress.name) – \(percent)",
+                         comment: "Menu line during a file transfer: file name, then percent done.")
+                : String(localized: "Sending \(progress.name) – \(percent)",
+                         comment: "Menu line during a file transfer: file name, then percent done.")
         }
         session.files.onReceived = { [weak self, weak session] url, name in
             do {
                 let saved = try FileNames.moveUnique(url, into: Self.downloadFolder, name: name)
-                self?.transferStatus = "Empfangen: \(saved.lastPathComponent)"
+                self?.transferStatus = String(localized: "Received: \(saved.lastPathComponent)",
+                                              comment: "Menu line after a file arrived from the iPad; argument is the file name.")
                 let notice = HostNotice.fileSavedOnMac(name: saved.lastPathComponent)
                 session?.send(.info(notice.text, key: notice))
             } catch {
-                self?.transferStatus = "Speichern fehlgeschlagen: \(name)"
+                self?.transferStatus = String(localized: "Saving failed: \(name)",
+                                              comment: "Menu line when a received file could not be saved; argument is the file name.")
             }
         }
         session.files.onFailed = { [weak self] message in self?.transferStatus = message }
@@ -205,14 +212,18 @@ final class HostController: ObservableObject {
         // Busy first, so a valid code is not used up for nothing.
         guard !isPairingDialogOpen else { return .pairingBusy }
         if let reason = checkPairingCode(request.code) {
-            securityLog.record(.refused, "Kopplung über iCloud („\(request.deviceName)“): \(reason.text)")
+            securityLog.record(.refused, String(localized: "Pairing via iCloud (“\(request.deviceName)”): \(reason.text)",
+                                                comment: "Security log: pairing request over iCloud was refused; device name, then the reason."))
             return reason
         }
         guard confirmPairing(request.deviceName, comparisonCode: request.comparisonCode) else {
-            securityLog.record(.refused, "Kopplung über iCloud („\(request.deviceName)“) am Mac abgelehnt")
+            securityLog.record(.refused, String(localized: "Pairing via iCloud (“\(request.deviceName)”) rejected on the Mac",
+                                                comment: "Security log; argument is the device name."))
             return .rejectedOnMac
         }
-        securityLog.record(.paired, "„\(request.deviceName)“ über iCloud gekoppelt", notify: "Neues Gerät gekoppelt")
+        securityLog.record(.paired, String(localized: "“\(request.deviceName)” paired via iCloud",
+                                           comment: "Security log and notification text; argument is the device name."),
+                           notify: String(localized: "New device paired", comment: "Notification title."))
         return nil
     }
 
@@ -232,15 +243,16 @@ final class HostController: ObservableObject {
         defer { isPairingDialogOpen = false }
         NSApp.activate(ignoringOtherApps: true)
         let alert = NSAlert()
-        alert.messageText = "Ein Gerät möchte sich mit diesem Mac koppeln"
-        alert.informativeText = "Es nennt sich „\(deviceName)“ und hat den richtigen Authenticator-Code. Zeigt es genau dieselbe Zahl? Nur dann bestätigen – danach kann es diesen Mac auch von unterwegs steuern."
+        alert.messageText = String(localized: "A device wants to pair with this Mac")
+        alert.informativeText = String(localized: "It calls itself “\(deviceName)” and has the correct authenticator code. Does it show exactly the same number? Only confirm then – afterwards it can also control this Mac from anywhere.",
+                                       comment: "Pairing alert body; the argument is the device name.")
         let number = NSTextField(labelWithString: comparisonCode)
         number.font = .monospacedDigitSystemFont(ofSize: 34, weight: .semibold)
         number.alignment = .center
         number.frame = NSRect(x: 0, y: 0, width: 240, height: 44)
         alert.accessoryView = number
-        alert.addButton(withTitle: "Stimmt überein")
-        alert.addButton(withTitle: "Abbrechen")
+        alert.addButton(withTitle: String(localized: "Numbers match", comment: "Pairing alert: confirm that both screens show the same number."))
+        alert.addButton(withTitle: String(localized: "Cancel"))
         return alert.runModal() == .alertFirstButtonReturn
     }
 
@@ -269,7 +281,8 @@ final class HostController: ObservableObject {
         }
         guard !isPairingDialogOpen else { return refuse(connection, reason: .pairingBusy) }
         if let reason = checkPairingCode(code) {
-            securityLog.record(.refused, "Kopplung im WLAN („\(deviceName)“): \(reason.text)")
+            securityLog.record(.refused, String(localized: "Pairing over Wi-Fi (“\(deviceName)”): \(reason.text)",
+                                                comment: "Security log: pairing request on the local network was refused; device name, then the reason."))
             return refuse(connection, reason: reason)
         }
 
@@ -303,7 +316,8 @@ final class HostController: ObservableObject {
         guard lanPairings[id] === pairing else { return }
         guard confirmed else {
             lanPairings[id] = nil
-            securityLog.record(.refused, "Kopplung im WLAN („\(pairing.peer.name)“) am Mac abgelehnt")
+            securityLog.record(.refused, String(localized: "Pairing over Wi-Fi (“\(pairing.peer.name)”) rejected on the Mac",
+                                                comment: "Security log; argument is the device name."))
             return refuse(connection, reason: .rejectedOnMac)
         }
         pairing.macConfirmed = true
@@ -316,7 +330,9 @@ final class HostController: ObservableObject {
         lanPairings[id] = nil
         guard relay.addPairedPeer(pairing.peer) else { return refuse(connection) }
         pairedConnections.insert(id)
-        securityLog.record(.paired, "„\(pairing.peer.name)“ im WLAN gekoppelt", notify: "Neues Gerät gekoppelt")
+        securityLog.record(.paired, String(localized: "“\(pairing.peer.name)” paired over Wi-Fi",
+                                           comment: "Security log and notification text; argument is the device name."),
+                           notify: String(localized: "New device paired", comment: "Notification title."))
         connection.send(.pairConfirmed)
     }
 
@@ -333,8 +349,10 @@ final class HostController: ObservableObject {
             // The fifth wrong code in a row starts a lockout: worth telling the person at the Mac.
             let lockout = codeGuard.lockoutRemaining(for: purpose)
             if lockout > 0 {
-                securityLog.record(.refused, "Mehrere falsche Codes – Eingabe für \(Int((lockout / 60).rounded(.up))) min gesperrt",
-                                   notify: "Falsche Authenticator-Codes")
+                let minutes = Int((lockout / 60).rounded(.up))
+                securityLog.record(.refused, String(localized: "Several wrong codes – input locked for \(minutes) min",
+                                                    comment: "Security log and notification text; argument is minutes."),
+                                   notify: String(localized: "Wrong authenticator codes", comment: "Notification title."))
             }
             return .wrongCode
         case .reused: return .codeReused
@@ -458,7 +476,7 @@ final class HostController: ObservableObject {
             guard pendingConnections.removeValue(forKey: id) != nil else { return }
             guard let peer = authenticatedPeer(of: connection, claimedID: deviceID) else {
                 Log.signaling.error("hello from an unpaired device")
-                securityLog.record(.refused, "Verbindung von einem nicht gekoppelten Gerät abgelehnt")
+                securityLog.record(.refused, String(localized: "Connection from an unpaired device refused"))
                 return refuse(connection, reason: .notPaired)
             }
             let justPaired = pairedConnections.remove(id) != nil
@@ -478,7 +496,8 @@ final class HostController: ObservableObject {
                 issueToken = true
                 // The paired key is the first factor, the code the second.
                 if let reason = checkCode(code, for: .session) {
-                    securityLog.record(.refused, "„\(peer.name)“: \(reason.text)")
+                    securityLog.record(.refused, String(localized: "“\(peer.name)”: \(reason.text)",
+                                                comment: "Security log: connection refused; device name, then the reason."))
                     return refuse(connection, reason: reason)
                 }
             } else if requiresCodeEachSession {
@@ -491,11 +510,20 @@ final class HostController: ObservableObject {
             activePeerID = peer.id
             clientName = peer.name
             connection.send(.accepted)
-            let route = connection is RelaySignalingChannel ? "Über iCloud" : "Im WLAN"
-            let how = justPaired ? "direkt nach der Kopplung" : code == nil ? "ohne Code"
-                : code!.hasPrefix("t:") ? "mit Sitzungs-Token" : "mit Authenticator-Code"
+            let route = connection is RelaySignalingChannel
+                ? String(localized: "Via iCloud", comment: "How the remote device connected; shown in the session badge.")
+                : String(localized: "On Wi-Fi", comment: "How the remote device connected; shown in the session badge.")
+            let how = justPaired
+                ? String(localized: "right after pairing", comment: "How the session was authorized; follows the connection route.")
+                : code == nil
+                ? String(localized: "without code", comment: "How the session was authorized; follows the connection route.")
+                : code!.hasPrefix("t:")
+                ? String(localized: "with session token", comment: "How the session was authorized; follows the connection route.")
+                : String(localized: "with authenticator code", comment: "How the session was authorized; follows the connection route.")
             sessionStart = Date()
-            securityLog.record(.sessionStarted, "„\(peer.name)“ – \(route.lowercased()), \(how)", notify: "Fernsteuerung gestartet")
+            securityLog.record(.sessionStarted, String(localized: "“\(peer.name)” – \(route.lowercased()), \(how)",
+                                                       comment: "Security log and notification text: device name, connection route, authorization."),
+                               notify: String(localized: "Remote control started", comment: "Notification title."))
             indicator.show(deviceName: peer.name, route: "\(route) · \(how)") { [weak self] in self?.disconnect() }
             if issueToken {
                 connection.send(.sessionToken(sessionTokens.issue(for: deviceID)))
@@ -544,7 +572,31 @@ final class HostController: ObservableObject {
     // MARK: TURN relay (D16)
 
     @Published var turnKeyID = PeerStore.secret("turnKeyID") ?? ""
-    @Published private(set) var turnStatus: String?
+    /// Result of the last relay check; the settings view derives text and colour from it.
+    enum TurnStatus: Equatable {
+        case checking
+        case ok(relayAddresses: Int)
+        case failed(String)
+
+        var text: String {
+            switch self {
+            case .checking:
+                return String(localized: "Checking …", comment: "Relay settings: test of the Cloudflare credentials is running.")
+            case let .ok(count):
+                return String(localized: "Works – \(count) relay addresses from Cloudflare.",
+                              comment: "Relay settings: test succeeded; argument is the number of addresses.")
+            case let .failed(message):
+                return String(localized: "Error: \(message)", comment: "Relay settings: test failed; argument is the error description.")
+            }
+        }
+
+        var isFailure: Bool {
+            if case .failed = self { return true }
+            return false
+        }
+    }
+
+    @Published private(set) var turnStatus: TurnStatus?
     /// Testing aid: route everything through TURN, as a strict VPN or firewall would force.
     @Published var forcesRelay = UserDefaults.standard.bool(forKey: "forcesRelay") {
         didSet { UserDefaults.standard.set(forcesRelay, forKey: "forcesRelay") }
@@ -556,13 +608,13 @@ final class HostController: ObservableObject {
         PeerStore.setSecret(keyID.trimmingCharacters(in: .whitespacesAndNewlines), for: "turnKeyID")
         if !token.isEmpty { PeerStore.setSecret(token.trimmingCharacters(in: .whitespacesAndNewlines), for: "turnToken") }
         turnKeyID = PeerStore.secret("turnKeyID") ?? ""
-        turnStatus = "Prüfe …"
+        turnStatus = .checking
         do {
             let servers = try await fetchTurn()
             let count = servers.reduce(0) { $0 + $1.urls.count }
-            turnStatus = "Funktioniert – \(count) Relay-Adressen von Cloudflare."
+            turnStatus = .ok(relayAddresses: count)
         } catch {
-            turnStatus = "Fehler: \(error.localizedDescription)"
+            turnStatus = .failed(error.localizedDescription)
         }
         objectWillChange.send()
     }
@@ -605,7 +657,8 @@ final class HostController: ObservableObject {
                 try await capturer.start(displayID: displayID)
             } catch {
                 Log.capture.error("Capture failed: \(error.localizedDescription, privacy: .public)")
-                status = .error("Bildschirmaufnahme fehlgeschlagen: \(error.localizedDescription)")
+                status = .error(String(localized: "Screen recording failed: \(error.localizedDescription)",
+                                       comment: "Menu status; argument is the system's error description."))
                 // Without this the client would only see a black screen.
                 let hint: HostNotice = hasScreenPermission
                     ? .captureFailed(detail: error.localizedDescription)
@@ -648,7 +701,8 @@ final class HostController: ObservableObject {
         indicator.hide()
         if let start = sessionStart {
             let minutes = max(1, Int((Date().timeIntervalSince(start) / 60).rounded()))
-            securityLog.record(.sessionEnded, "„\(clientName)“ getrennt nach \(minutes) min")
+            securityLog.record(.sessionEnded, String(localized: "“\(clientName)” disconnected after \(minutes) min",
+                                                     comment: "Security log: device name, session length in minutes."))
             sessionStart = nil
         }
         power.endSession()

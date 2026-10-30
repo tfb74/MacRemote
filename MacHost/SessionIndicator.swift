@@ -43,10 +43,10 @@ final class SessionIndicator {
             HStack(spacing: 10) {
                 Circle().fill(.red).frame(width: 10, height: 10)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("Ferngesteuert von „\(deviceName)“").font(.callout.weight(.semibold))
+                    Text("Remote-controlled by “\(deviceName)”").font(.callout.weight(.semibold))
                     Text(route).font(.caption).foregroundStyle(.secondary)
                 }
-                Button("Trennen", role: .destructive, action: onDisconnect)
+                Button("Disconnect", role: .destructive, action: onDisconnect)
                     .controlSize(.small)
             }
             .padding(.horizontal, 12)

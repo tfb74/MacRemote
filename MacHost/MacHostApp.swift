@@ -55,7 +55,7 @@ struct MacHostApp: App {
             SettingsView(controller: controller)
         }
 
-        Window("Authenticator einrichten", id: "authenticator") {
+        Window("Set Up Authenticator", id: "authenticator") {
             AuthenticatorSetupView(controller: controller)
         }
         .windowResizability(.contentSize)
@@ -67,13 +67,13 @@ struct HostMenuView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("MacRemote").font(.headline)
+            Text(verbatim: "MacRemote").font(.headline)
             Label(controller.statusText, systemImage: controller.statusIcon)
             Label(controller.cloudStatusText, systemImage: "icloud")
                 .font(.caption)
                 .foregroundStyle(.secondary)
             HStack {
-                Text("MacRemote-ID").foregroundStyle(.secondary)
+                Text("MacRemote ID").foregroundStyle(.secondary)
                 Spacer()
                 Text(controller.macID).font(.body.monospaced()).textSelection(.enabled)
             }
@@ -81,9 +81,9 @@ struct HostMenuView: View {
             // Only what blocks remote control belongs here; the rest is in the settings.
             if !controller.hasScreenPermission || !controller.hasAccessibilityPermission {
                 Divider()
-                PermissionRow(title: "Bildschirmaufnahme", granted: controller.hasScreenPermission,
+                PermissionRow(title: "Screen Recording", granted: controller.hasScreenPermission,
                               action: controller.requestScreenPermission)
-                PermissionRow(title: "Bedienungshilfen", granted: controller.hasAccessibilityPermission,
+                PermissionRow(title: "Accessibility", granted: controller.hasAccessibilityPermission,
                               action: controller.requestAccessibilityPermission)
             }
 
@@ -91,7 +91,7 @@ struct HostMenuView: View {
                 Divider()
             }
             if controller.canSendFiles {
-                Button("Datei an iPad senden …", action: controller.chooseFilesToSend)
+                Button("Send File to iPad …", action: controller.chooseFilesToSend)
             }
             if let transfer = controller.transferStatus {
                 Text(transfer).font(.caption).foregroundStyle(.secondary).lineLimit(2)
@@ -101,12 +101,12 @@ struct HostMenuView: View {
 
             HStack {
                 if controller.isConnected {
-                    Button("Trennen", role: .destructive, action: controller.disconnect)
+                    Button("Disconnect", role: .destructive, action: controller.disconnect)
                 }
-                SettingsLink { Text("Einstellungen …") }
+                SettingsLink { Text("Settings …") }
                     .simultaneousGesture(TapGesture().onEnded { NSApp.activate(ignoringOtherApps: true) })
                 Spacer()
-                Button("Beenden") { NSApp.terminate(nil) }
+                Button("Quit") { NSApp.terminate(nil) }
             }
         }
         .padding()
@@ -116,7 +116,7 @@ struct HostMenuView: View {
 }
 
 private struct PermissionRow: View {
-    let title: String
+    let title: LocalizedStringKey
     let granted: Bool
     let action: () -> Void
 
@@ -127,7 +127,7 @@ private struct PermissionRow: View {
             Text(title)
             Spacer()
             if !granted {
-                Button("Erlauben", action: action)
+                Button("Allow", action: action)
             }
         }
     }
@@ -141,19 +141,19 @@ extension HostController {
 
     var statusText: String {
         switch status {
-        case .starting: return "Startet …"
-        case .waiting: return "Bereit – warte auf iPad/iPhone"
-        case let .connecting(name): return "Verbinde mit \(name) …"
-        case let .connected(name): return "Verbunden mit \(name)"
+        case .starting: return String(localized: "Starting …", comment: "Menu status.")
+        case .waiting: return String(localized: "Ready – waiting for iPad/iPhone", comment: "Menu status.")
+        case let .connecting(name): return String(localized: "Connecting to \(name) …", comment: "Menu status; argument is the device name.")
+        case let .connected(name): return String(localized: "Connected to \(name)", comment: "Menu status; argument is the device name.")
         case let .error(message): return message
         }
     }
 
     var cloudStatusText: String {
         switch cloudStatus {
-        case .starting: return "iCloud: verbinde …"
-        case .ready: return "iCloud: von unterwegs erreichbar"
-        case let .unavailable(reason): return "iCloud: \(reason)"
+        case .starting: return String(localized: "iCloud: connecting …", comment: "Menu status line for the iCloud relay.")
+        case .ready: return String(localized: "iCloud: reachable from anywhere", comment: "Menu status line for the iCloud relay.")
+        case let .unavailable(reason): return String(localized: "iCloud: \(reason)", comment: "Menu status line; argument is the reason why iCloud is unavailable.")
         }
     }
 

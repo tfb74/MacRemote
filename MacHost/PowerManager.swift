@@ -42,13 +42,17 @@ final class PowerManager {
         return (type as String) == kIOPMACPowerKey
     }
 
+    /// Shown by `pmset -g assertions`; a technical label, not localized.
+    private static let systemAssertionName = "MacRemote: staying reachable"
+    private static let activityAssertionName = "MacRemote: remote access"
+
     /// Idle sleep off while on power; the display may still turn off.
     private func update() {
         let wanted = keepsAwake && isOnACPower
         if wanted, systemAssertion == 0 {
             IOPMAssertionCreateWithName(kIOPMAssertPreventUserIdleSystemSleep as CFString,
                                         IOPMAssertionLevel(kIOPMAssertionLevelOn),
-                                        "MacRemote: erreichbar bleiben" as CFString, &systemAssertion)
+                                        Self.systemAssertionName as CFString, &systemAssertion)
             Log.session.info("Keep awake: on")
         } else if !wanted, systemAssertion != 0 {
             IOPMAssertionRelease(systemAssertion)
@@ -76,7 +80,7 @@ final class PowerManager {
 
     private func declareActivity() {
         lastActivity = Date()
-        IOPMAssertionDeclareUserActivity("MacRemote: Fernzugriff" as CFString, kIOPMUserActiveLocal, &activityAssertion)
+        IOPMAssertionDeclareUserActivity(Self.activityAssertionName as CFString, kIOPMUserActiveLocal, &activityAssertion)
     }
 
     /// The login window cannot be captured; the iPad gets a hint instead of a black picture.
