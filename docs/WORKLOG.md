@@ -2,6 +2,13 @@
 
 Neueste Einträge oben.
 
+## 2026-10-30 – Security-Härtung nach Review (D19), Branch `security-hardening`
+- Review (Opus + Codex + Decider) fand 11 Punkte zum Beheben, u. a.: WLAN-Zugriff per abgehörter Geräte-ID ohne Code, falscher Bonjour-Mac fischt Code ab, Kopplung nur mit Code, TOTP ratbar, Kopplung vor Zustimmung gespeichert, Klartext-SDP/TURN im WLAN, 4-GiB-Frames.
+- Umgesetzt: `SecureConnection`/`LANHandshake` (verschlüsselt, gegenseitig authentifiziert), Identität nur per Schlüssel, „Immer erlauben“ entfernt, Code-Pflicht für WLAN und iCloud, Koppeln = Code + Zahlenvergleich (WLAN: auf beiden Geräten), wachsende Sperre mit getrennten Zählern, Relay speichert erst nach Zustimmung und schützt bestehende IDs, Limits für offene WLAN-Verbindungen, Authenticator-Reset entkoppelt alles.
+- Re-Review fand eine Lücke im Zahlenvergleich (Zahl nur aus Schlüsseln → offline suchbar): jetzt Commit-dann-Aufdecken im WLAN, Mac-Zufallswert über iCloud. Außerdem: Schlüsselprüfung beim Reconnect nach Kopplung, Ablehnungsgründe gehen vor dem Schließen raus. Zweites Re-Review: kein Zugriffsweg mehr.
+- 46 Tests grün (neu: Handshake, Manipulation/Replay, Loopback über echtes TCP inkl. falschem Mac, Riesen-Frame und Senden-vor-Schließen, Commitment, Sperre), beide Builds ok.
+- Offen: Ende-zu-Ende auf Mac + iPad (Koppeln im WLAN, Verbinden mit Code, Reconnect mit Token, Koppeln über iCloud). Bestehende Kopplungen bleiben gültig, „Immer erlauben“-Einträge sind weg. Follow-ups aus dem Review (#12–#23) stehen noch aus, dazu: Limit offener WLAN-Verbindungen pro Absender (nur Verfügbarkeit), mehrere Bonjour-Einträge mit gleicher ID.
+
 ## 2026-10-30 – Energiesparen am iPad bestätigt, Aufnahme startet nach Abbruch neu
 - 15:40:17 Umschaltung auf Energiesparen kam an, Mac nahm sofort 2560×1662 bei 15 fps auf (`updateConfiguration`, kein Neustart).
 - Ungeklärt: davor zeigte das Menü „Energiesparen“, gesendet wurde aber „Voll“ – beim nächsten Verbinden prüfen, ob die gespeicherte Wahl sofort mit 15 fps ankommt.

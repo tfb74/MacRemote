@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import Network
 
@@ -7,15 +8,16 @@ public enum Bonjour {
 
 /// Advertises the host Mac in the local network and hands out incoming connections.
 public final class BonjourHostListener {
-    public var onConnection: ((FramedConnection) -> Void)?
+    public var onConnection: ((SecureConnection) -> Void)?
     public var onStateChange: ((NWListener.State) -> Void)?
 
     private var listener: NWListener?
 
     public init() {}
 
-    /// `deviceID` goes into the TXT record so clients can match the LAN entry with the paired Mac.
-    public func start(name: String, deviceID: String) throws {
+    /// `deviceID` goes into the TXT record so clients can match the LAN entry with the paired Mac;
+    /// `identity` proves on every connection that this really is that Mac (D19).
+    public func start(name: String, deviceID: String, identity: Curve25519.KeyAgreement.PrivateKey) throws {
         let listener = try NWListener(using: .tcp)
         var txt = NWTXTRecord()
         txt["id"] = deviceID
@@ -24,7 +26,7 @@ public final class BonjourHostListener {
             DispatchQueue.main.async { self?.onStateChange?(state) }
         }
         listener.newConnectionHandler = { [weak self] connection in
-            DispatchQueue.main.async { self?.onConnection?(FramedConnection(connection: connection)) }
+            DispatchQueue.main.async { self?.onConnection?(SecureConnection(connection: connection, role: .host(identity: identity))) }
         }
         listener.start(queue: .main)
         self.listener = listener
@@ -39,7 +41,8 @@ public final class BonjourHostListener {
 public struct DiscoveredHost: Identifiable, Hashable {
     public let name: String
     public let endpoint: NWEndpoint
-    /// The Mac's device ID from the TXT record (nil for older hosts).
+    /// The Mac's device ID from the TXT record (nil for older hosts). Public and spoofable:
+    /// only the handshake with the paired key proves who answers.
     public let deviceID: String?
     public var id: String { name }
 }

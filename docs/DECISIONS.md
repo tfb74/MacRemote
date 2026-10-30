@@ -22,7 +22,7 @@ Client verbindet sich, sendet `hello`, Mac zeigt Freigabe-Dialog, Host erstellt 
 ### D6 – Projekt via XcodeGen (2026-10-25)
 `project.yml` ist die Quelle, `.xcodeproj` wird nicht eingecheckt. Reproduzierbar und diff-freundlich.
 
-### D8 – „Immer erlauben“ per Geräte-ID (2026-10-25)
+### D8 – „Immer erlauben“ per Geräte-ID (2026-10-25) – *ersetzt durch D19*
 Client sendet im `hello` eine pro Installation zufällige UUID; der Host merkt sich vertraute IDs in UserDefaults und fragt dann nicht mehr. Bewusst schwach: im LAN-Signaling unverschlüsselt und damit kopierbar. Ab M2 ersetzt durch CloudKit Private DB (nur eigene Apple-ID) bzw. kryptografisches Pairing.
 *Verworfen*: jede Verbindung bestätigen (macht autonomes Testen unmöglich), Gerätename als Kennung (trivial fälschbar).
 
@@ -78,6 +78,16 @@ Schätzung iPad Pro 11" (M4), WLAN, 50 % Helligkeit: ca. 7–10 %/h bei ruhigem 
 - Ausnahme zum Produktziel „≥ 30 fps“ vom Nutzer bestätigt (GOALS.md).
 - Im Hintergrund wird das Video pausiert; `.inactive` nicht (Bild kann sichtbar bleiben). Auto-Sperre bleibt aktiv.
 *Verworfen*: Profil-Enum im Protokoll, drittes „Extrem“-Profil (Display dominiert), fps-Senkung bei Eingabepause (stilles Bild kostet kaum), Hysterese beim Akku (sinkt ohne Kabel nur).
+
+### D19 – Sicherheitsmodell: nur gekoppelte Schlüssel, Koppeln mit Code *und* Bestätigung (2026-10-30)
+Nach dem Security-Review: Niemand von außen darf herein. Einziges hingenommenes Risiko: der Nutzer bestätigt am Mac **und** gibt seinen Authenticator-Code weiter.
+- **WLAN-Signaling verschlüsselt und gegenseitig authentifiziert** (`SecureConnection`, `LANHandshake`): 3 Nachrichten wie Noise (ee/es/se mit Curve25519, Transcript in HKDF), danach ChaChaPoly mit Zählernonces je Richtung; Frames max. 256 KiB, Handshake-Timeout 10 s. Das iPad verlangt den Schlüssel des gekoppelten Macs – ein Bonjour-Dienst mit gleicher TXT-`id` kommt nicht weiter. Bonjour-Zuordnung nur noch per TXT-`id`, nicht per Name.
+- **Identität = bewiesener Schlüssel**, nie die behauptete Geräte-ID. „Immer erlauben“ per Geräte-ID (D8) und der „Erlauben“-Dialog für ungekoppelte Geräte sind entfernt: Sitzungen nur für gekoppelte Geräte, auf jedem Weg.
+- **Sitzung**: „Code bei jeder Verbindung“ gilt jetzt für WLAN und iCloud (Code oder 12-h-Token). Abschaltbar – dann reicht der gekoppelte Schlüssel.
+- **Koppeln** (WLAN und iCloud): Authenticator-Code (zuerst geprüft, damit Fremde keine Dialoge auslösen und nichts über den Mac erfahren) **und** Zahlenvergleich am Mac; im WLAN bestätigt auch das iPad die Zahl. Die Zahl hängt nicht nur von den Schlüsseln ab (sonst könnte ein Angreifer in Sekunden Schlüssel suchen, die auf beiden Bildschirmen dieselbe Zahl ergeben), sondern von frischen Zufallswerten: im WLAN Commit-dann-Aufdecken wie Bluetooth Secure Connections (`pairInfo` mit Commitment → `pairNonce` vom iPad → `pairReveal`), über iCloud ein Zufallswert des Macs, gewählt nach Eingang des Client-Schlüssels (ein anfragendes Gerät kann die Zahl nicht steuern; den Mac weist sein `host-<MacID>`-Record aus, den nur sein Ersteller schreiben kann). Nur ein Kopplungsdialog gleichzeitig. Gespeichert wird erst nach Zustimmung; eine schon gekoppelte ID mit anderem Schlüssel wird abgelehnt. Das ersetzt „Koppeln nur mit Code, ohne Person am Mac“ aus D13.
+- **Code-Sperre** wächst: nach je 5 Fehlversuchen 1, 2, 4 … bis 60 min; Kopplungs- und Sitzungsversuche zählen getrennt, damit Fremde den Besitzer nicht aussperren.
+- **Authenticator zurücksetzen** entkoppelt alle Geräte, verwirft Tokens und beendet die Sitzung.
+*Verworfen*: TLS mit selbstsignierten Zertifikaten (Zertifikats-Pinning umständlicher als die vorhandenen Curve25519-Schlüssel), nur Klartext-Kanal + DTLS-Fingerprint-Prüfung (Geräte-ID und TURN-Zugang blieben lesbar), Koppeln nur per Code (ein abgefischter oder erratener Code hätte gereicht).
 
 ### D7 – Swift 5 Sprachmodus (2026-10-25)
 WebRTC-ObjC-API ist nicht `Sendable`-annotiert; Swift-6-Strict-Concurrency würde viel Rauschen erzeugen. Wechsel später möglich.
