@@ -17,7 +17,7 @@ Archiv (Release, Hardened Runtime) → Export Developer ID mit Upload zur Notari
 
 ## Stolpersteine
 - MacPorts/Homebrew-`rsync` vorne im PATH bricht den Export („Copy failed“) – die Skripte setzen `/usr/bin` nach vorn.
-- App Store Connect nimmt nur freigegebene Xcode-/SDK-Versionen an („Unsupported SDK or Xcode version“).
+- App Store Connect nimmt nur freigegebene Xcode-/SDK-Versionen an („Unsupported SDK or Xcode version“). Dann mit älterem Xcode bauen: `XCODE=/Applications/Xcode-27.1.app scripts/release-ios.sh` (27.1 liegt seit 2026-10-30 dort).
 
 ## Versionen
 - `MARKETING_VERSION` in `project.yml` (für beide Apps gleich) per Hand erhöhen.
