@@ -6,7 +6,7 @@ Neueste Einträge oben.
 - Einstellung „Bildschirm am Mac während der Fernsteuerung verdecken“ (Sicherheit, Standard an): schwarzer Vorhang mit Hinweis über allen Bildschirmen, Schild mit „Trennen“ darüber, eingebauter Bildschirm auf minimale Helligkeit; das iPad sieht den Bildschirm normal.
 - Ohne Sichtschutz: Dimmen auf Minimum nach der Ruhezeit aus den Energieeinstellungen ohne lokale Eingabe (hier 10 min), lokale Eingabe stellt zurück.
 - Fehler behoben: Das seit heute unsichtbare Schild konnte Fern-Klicks oben rechts abfangen (blind „Trennen“). Fern-Ereignisse sind jetzt markiert, das Schild lässt sie durch.
-- Tests grün, beide Builds ok, Host neu gestartet. Offen: Ausprobieren am echten Gerät (Vorhang, Helligkeit, Klick durch das Schild, Dimmen nach Ruhezeit).
+- Tests grün, beide Builds ok, Host neu gestartet. Vom Nutzer mit dem iPad geprüft: „sieht gut aus“. Noch nicht eigens geprüft: Dimmen nach Ruhezeit ohne Sichtschutz, Klick durch das Schild.
 
 ## 2026-10-30 – Erster Release-Lauf
 - Mac-Host notarisiert (Cloud-Signierung über den Xcode-Account, `destination=upload`), gestapelt, `spctl`: „Notarized Developer ID“, DMG in `build/release/mac/`. Push production, CloudKit Production.
