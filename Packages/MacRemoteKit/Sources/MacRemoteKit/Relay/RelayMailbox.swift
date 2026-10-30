@@ -84,7 +84,16 @@ public final class RelayMailbox {
     private var pendingDeletes: [(id: CKRecord.ID, after: Date)] = []
 
     private static let staleAge: TimeInterval = 120
-    private static let lookahead = 3
+    private static let lookahead = 5
+    /// Pairing slots someone may have filled with junk ahead of time; the host reads past them.
+    private static let pairLookahead = 10
+    /// A missing message this long, with later ones present, is given up (deleted or never written).
+    private static let gapTimeout: TimeInterval = 10
+    /// Gap state per incoming stream; the read position itself is persisted.
+    private var cursors: [String: StreamCursor] = [:]
+    /// The head record is a hint for receivers that fell behind; written at most this often.
+    private static let headInterval: TimeInterval = 30
+    private var lastHeadWrite: [String: Date] = [:]
 
     /// Keys and stream positions for one paired device.
     private struct Link {
@@ -175,16 +184,16 @@ public final class RelayMailbox {
         let payload = try MessageCoder.encode(PairPayload(deviceID: deviceID, deviceName: deviceName, code: code))
         var slot = host.nextPairRequest
         var saved = false
-        for _ in 0..<10 where !saved {
+        for _ in 0..<30 where !saved {
             let name = "pairreq-\(macID)-\(slot)"
             let record = CKRecord(recordType: "PairRequest", recordID: CKRecord.ID(recordName: name))
             record["clientKey"] = identity.publicKey.rawRepresentation
             record["box"] = try RelayCrypto.seal(payload, key: key, recordName: name)
             do {
-                _ = try await database.modifyRecords(saving: [record], deleting: [], savePolicy: .ifServerRecordUnchanged)
+                try await save(record)
                 scheduleDelete(record.recordID)
                 saved = true
-            } catch {
+            } catch let error as CKError where error.code == .serverRecordChanged || error.code == .permissionFailure {
                 slot += 1 // slot taken by another device
             }
         }
@@ -275,19 +284,42 @@ public final class RelayMailbox {
         sendChain = Task {
             await previous?.value
             let seqKey = "relay.out.\(link.outStream)"
-            let seq = UserDefaults.standard.integer(forKey: seqKey)
-            let name = "m-\(link.outStream)-\(seq)"
-            do {
-                let record = CKRecord(recordType: "Message", recordID: CKRecord.ID(recordName: name))
-                record["box"] = try RelayCrypto.seal(try MessageCoder.encode(envelope), key: link.key, recordName: name)
-                _ = try await database.modifyRecords(saving: [record], deleting: [])
-                UserDefaults.standard.set(seq + 1, forKey: seqKey)
-                scheduleDelete(record.recordID)
-                Log.signaling.info("Relay sent message \(seq)")
-            } catch {
-                Log.signaling.error("Relay send failed: \(String(describing: error), privacy: .public)")
+            for _ in 0..<3 {
+                let seq = UserDefaults.standard.integer(forKey: seqKey)
+                let name = "m-\(link.outStream)-\(seq)"
+                do {
+                    let record = CKRecord(recordType: "Message", recordID: CKRecord.ID(recordName: name))
+                    record["box"] = try RelayCrypto.seal(try MessageCoder.encode(envelope), key: link.key, recordName: name)
+                    try await save(record)
+                    UserDefaults.standard.set(seq + 1, forKey: seqKey)
+                    scheduleDelete(record.recordID)
+                    // Lets a receiver skip deleted messages instead of waiting for them. Lagging
+                    // behind is harmless: it only ever claims numbers that were written.
+                    if Date().timeIntervalSince(lastHeadWrite[link.outStream] ?? .distantPast) > Self.headInterval {
+                        lastHeadWrite[link.outStream] = Date()
+                        let head = CKRecord(recordType: "Head", recordID: CKRecord.ID(recordName: "h-\(link.outStream)"))
+                        head["next"] = seq + 1
+                        _ = try? await database.modifyRecords(saving: [head], deleting: [], savePolicy: .allKeys)
+                    }
+                    Log.signaling.info("Relay sent message \(seq)")
+                    return
+                } catch let error as CKError where error.code == .serverRecordChanged {
+                    // The number is taken (e.g. an earlier save went through unnoticed): use the next one.
+                    UserDefaults.standard.set(seq + 1, forKey: seqKey)
+                } catch {
+                    Log.signaling.error("Relay send failed: \(String(describing: error), privacy: .public)")
+                    return
+                }
             }
+            Log.signaling.error("Relay send failed: sequence numbers taken")
         }
+    }
+
+    /// Saves a new record; fails if one with that name exists. Per-record errors are thrown,
+    /// not just reported in the results.
+    private func save(_ record: CKRecord) async throws {
+        let (results, _) = try await database.modifyRecords(saving: [record], deleting: [], savePolicy: .ifServerRecordUnchanged)
+        if case let .failure(error)? = results[record.recordID] { throw error }
     }
 
     // MARK: Setup
@@ -413,9 +445,10 @@ public final class RelayMailbox {
         for link in links.values {
             let next = UserDefaults.standard.integer(forKey: "relay.in.\(link.inStream)")
             ids += (next..<next + Self.lookahead).map { CKRecord.ID(recordName: "m-\(link.inStream)-\($0)") }
+            ids.append(CKRecord.ID(recordName: "h-\(link.inStream)"))
         }
         if role == .host {
-            ids += (nextPairRequest..<nextPairRequest + Self.lookahead).map {
+            ids += (nextPairRequest..<nextPairRequest + Self.pairLookahead).map {
                 CKRecord.ID(recordName: "pairreq-\(macID)-\($0)")
             }
         }
@@ -443,11 +476,17 @@ public final class RelayMailbox {
 
     private func receive(on link: Link, from records: [String: CKRecord]) {
         let key = "relay.in.\(link.inStream)"
-        var next = UserDefaults.standard.integer(forKey: key)
-        while let record = records["m-\(link.inStream)-\(next)"] {
-            next += 1
-            UserDefaults.standard.set(next, forKey: key)
-            Log.signaling.info("Relay received message \(next - 1)")
+        let stored = UserDefaults.standard.integer(forKey: key)
+        var cursor = cursors[link.inStream].flatMap { $0.next == stored ? $0 : nil } ?? StreamCursor(next: stored)
+        let present = Set((stored..<stored + Self.lookahead).filter { records["m-\(link.inStream)-\($0)"] != nil })
+        let read = cursor.advance(present: present, head: records["h-\(link.inStream)"]?["next"] as? Int,
+                                  lookahead: Self.lookahead, gapTimeout: Self.gapTimeout, now: Date())
+        cursors[link.inStream] = cursor
+        UserDefaults.standard.set(cursor.next, forKey: key)
+        if cursor.next != stored + read.count { Log.signaling.info("Relay skipped missing messages, now at \(cursor.next)") }
+        for seq in read {
+            guard let record = records["m-\(link.inStream)-\(seq)"] else { continue }
+            Log.signaling.info("Relay received message \(seq)")
             guard let box = record["box"] as? Data,
                   let data = try? RelayCrypto.open(box, key: link.key, recordName: record.recordID.recordName),
                   let envelope = try? MessageCoder.decode(Envelope.self, from: data),

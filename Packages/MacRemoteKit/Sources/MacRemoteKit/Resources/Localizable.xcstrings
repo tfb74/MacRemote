@@ -1,587 +1,817 @@
 {
-  "sourceLanguage": "en",
-  "strings": {
-    "%@ arrived damaged.": {
-      "comment": "File transfer error (checksum mismatch); argument is a file name.",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ kam beschädigt an."
+  "sourceLanguage" : "en",
+  "strings" : {
+    "“%@” is on the Mac in Downloads › MacRemote." : {
+      "comment" : "Info after sending a file to the Mac. The Mac chooses the folder name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ liegt am Mac in Downloads › MacRemote."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ arrived damaged."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” is on the Mac in Downloads › MacRemote."
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "%@ ha llegado dañado."
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "«%@» está en el Mac, en Descargas › MacRemote."
           }
         }
       }
     },
-    "%@ could not be opened.": {
-      "comment": "File transfer error; argument is a file name.",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ konnte nicht geöffnet werden."
+    "%@ arrived damaged." : {
+      "comment" : "File transfer error (checksum mismatch); argument is a file name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kam beschädigt an."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ could not be opened."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ arrived damaged."
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "No se pudo abrir %@."
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ ha llegado dañado."
           }
         }
       }
     },
-    "%@ could not be saved.": {
-      "comment": "File transfer error; argument is a file name.",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ konnte nicht gespeichert werden."
+    "%@ could not be opened." : {
+      "comment" : "File transfer error; argument is a file name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ konnte nicht geöffnet werden."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ could not be saved."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ could not be opened."
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "No se pudo guardar %@."
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo abrir %@."
           }
         }
       }
     },
-    "%@ could not be written.": {
-      "comment": "File transfer error; argument is a file name.",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ konnte nicht geschrieben werden."
+    "%@ could not be saved." : {
+      "comment" : "File transfer error; argument is a file name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ konnte nicht gespeichert werden."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ could not be written."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ could not be saved."
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "No se pudo escribir %@."
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo guardar %@."
           }
         }
       }
     },
-    "Another Mac with the same ID is already paired. Please remove it first.": {
-      "comment": "Pairing error.",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ein anderer Mac mit derselben Kennung ist schon gekoppelt. Bitte ihn zuerst entfernen."
+    "%@ could not be written." : {
+      "comment" : "File transfer error; argument is a file name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ konnte nicht geschrieben werden."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Another Mac with the same ID is already paired. Please remove it first."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ could not be written."
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Ya hay otro Mac con el mismo ID vinculado. Elimínalo primero."
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo escribir %@."
           }
         }
       }
     },
-    "Another pairing is already waiting on the Mac. Please try again in a moment.": {
-      "comment": "Refusal reason: only one pairing dialog at a time.",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Am Mac wartet schon eine Kopplung. Bitte gleich noch einmal versuchen."
+    "%@ refused: %@" : {
+      "comment" : "Incoming file refused; arguments are a file name and the reason.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ abgelehnt: %@"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Another pairing is already waiting on the Mac. Please try again in a moment."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ refused: %@"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Ya hay una vinculación esperando en el Mac. Inténtalo de nuevo en un momento."
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se rechazó «%@»: %@"
           }
         }
       }
     },
-    "Cloudflare responded with %lld: %@": {
-      "comment": "Relay (TURN) error: HTTP status code and response text.",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cloudflare antwortet mit %lld: %@"
+    "%@ was larger than announced and was discarded." : {
+      "comment" : "Incoming file sent more data than offered; argument is a file name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ war größer als angekündigt und wurde verworfen."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cloudflare responded with %lld: %@"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ was larger than announced and was discarded."
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Cloudflare responde con %lld: %@"
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ era más grande de lo anunciado y se descartó."
           }
         }
       }
     },
-    "Declined on the Mac.": {
-      "comment": "Refusal reason: the person at the Mac declined the pairing.",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Am Mac abgelehnt."
+    "%@ was refused by the other side." : {
+      "comment" : "Outgoing file refused by the receiver; argument is a file name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ wurde von der Gegenseite abgelehnt."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Declined on the Mac."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ was refused by the other side."
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Rechazado en el Mac."
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El otro dispositivo rechazó %@."
           }
         }
       }
     },
-    "Enter the code from your authenticator app to pair.": {
-      "comment": "Refusal reason: pairing needs the authenticator code.",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zum Koppeln bitte den Code aus der Authenticator-App eingeben."
+    "Another Mac with the same ID is already paired. Please remove it first." : {
+      "comment" : "Pairing error.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein anderer Mac mit derselben Kennung ist schon gekoppelt. Bitte ihn zuerst entfernen."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enter the code from your authenticator app to pair."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another Mac with the same ID is already paired. Please remove it first."
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Para vincular, introduce el código de tu app de autenticación."
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ya hay otro Mac con el mismo ID vinculado. Elimínalo primero."
           }
         }
       }
     },
-    "File": {
-      "comment": "Placeholder name for a received file without a name.",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Datei"
+    "Another pairing is already waiting on the Mac. Please try again in a moment." : {
+      "comment" : "Refusal reason: only one pairing dialog at a time.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Am Mac wartet schon eine Kopplung. Bitte gleich noch einmal versuchen."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "File"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another pairing is already waiting on the Mac. Please try again in a moment."
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Archivo"
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ya hay una vinculación esperando en el Mac. Inténtalo de nuevo en un momento."
           }
         }
       }
     },
-    "Key ID or API token is missing.": {
-      "comment": "Relay (TURN) settings error.",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Key-ID oder API-Token fehlt."
+    "Clipboard image" : {
+      "comment" : "Name shown for an image sent from the clipboard.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bild aus der Zwischenablage"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Key ID or API token is missing."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clipboard image"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Falta el ID de clave o el token de API."
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Imagen del portapapeles"
           }
         }
       }
     },
-    "Mac not ready.": {
-      "comment": "Refusal reason.",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mac nicht bereit."
+    "Cloudflare responded with %lld: %@" : {
+      "comment" : "Relay (TURN) error: HTTP status code and response text.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloudflare antwortet mit %lld: %@"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mac not ready."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloudflare responded with %lld: %@"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "El Mac no está listo."
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cloudflare responde con %lld: %@"
           }
         }
       }
     },
-    "No Mac found with this MacRemote ID.": {
-      "comment": "Pairing error.",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keinen Mac mit dieser MacRemote-ID gefunden."
+    "Declined on the Mac." : {
+      "comment" : "Refusal reason: the person at the Mac declined the pairing.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Am Mac abgelehnt."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No Mac found with this MacRemote ID."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Declined on the Mac."
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "No se ha encontrado ningún Mac con este ID de MacRemote."
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Rechazado en el Mac."
           }
         }
       }
     },
-    "No iCloud account signed in.": {
-      "comment": "Status shown when the Mac or iPad is not signed in to iCloud.",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kein iCloud-Account angemeldet."
+    "Enter the code from your authenticator app to pair." : {
+      "comment" : "Refusal reason: pairing needs the authenticator code.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Koppeln bitte den Code aus der Authenticator-App eingeben."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No iCloud account signed in."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter the code from your authenticator app to pair."
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "No has iniciado sesión en iCloud."
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Para vincular, introduce el código de tu app de autenticación."
           }
         }
       }
     },
-    "Pairing timed out.": {
-      "comment": "Refusal reason.",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zeit für die Kopplung abgelaufen."
+    "File" : {
+      "comment" : "Placeholder name for a received file without a name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datei"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pairing timed out."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Se agotó el tiempo para la vinculación."
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Archivo"
           }
         }
       }
     },
-    "Screen recording failed on the Mac: %@": {
-      "comment": "Notice from the Mac; the detail is the Mac's own error text.",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bildschirmaufnahme am Mac fehlgeschlagen: %@"
+    "iCloud is not available on this device." : {
+      "comment" : "Pairing error.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud ist auf diesem Gerät nicht verfügbar."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Screen recording failed on the Mac: %@"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud is not available on this device."
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Ha fallado la grabación de pantalla en el Mac: %@"
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "iCloud no está disponible en este dispositivo."
           }
         }
       }
     },
-    "Session expired. Please enter the code again.": {
-      "comment": "Refusal reason: the saved session token is no longer valid.",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sitzung abgelaufen. Bitte den Code neu eingeben."
+    "invalid" : {
+      "comment" : "Reason an incoming file was refused.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ungültig"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Session expired. Please enter the code again."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "invalid"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "La sesión ha caducado. Introduce el código de nuevo."
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "no válido"
           }
         }
       }
     },
-    "The Mac did not respond. Is MacRemote Host running there?": {
-      "comment": "Pairing error.",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der Mac hat nicht geantwortet. Läuft MacRemote Host dort?"
+    "Key ID or API token is missing." : {
+      "comment" : "Relay (TURN) settings error.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Key-ID oder API-Token fehlt."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The Mac did not respond. Is MacRemote Host running there?"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Key ID or API token is missing."
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "El Mac no ha respondido. ¿Se está ejecutando MacRemote Host allí?"
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Falta el ID de clave o el token de API."
           }
         }
       }
     },
-    "The Mac has not yet allowed MacRemote to record the screen (System Settings → Privacy & Security).": {
-      "comment": "Notice from the Mac. Glossary: Screen Recording = Grabación de pantalla, System Settings = Ajustes del Sistema.",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der Mac hat MacRemote noch keine Bildschirmaufnahme erlaubt (Systemeinstellungen → Datenschutz)."
+    "larger than 20 GB" : {
+      "comment" : "Reason an incoming file was refused.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "größer als 20 GB"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The Mac has not yet allowed MacRemote to record the screen (System Settings → Privacy & Security)."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "larger than 20 GB"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "El Mac aún no ha permitido a MacRemote grabar la pantalla (Ajustes del Sistema → Privacidad y seguridad)."
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "más de 20 GB"
           }
         }
       }
     },
-    "The file could not be read: %@": {
-      "comment": "File transfer error; argument is the system's error text.",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Datei konnte nicht gelesen werden: %@"
+    "Mac not ready." : {
+      "comment" : "Refusal reason.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac nicht bereit."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The file could not be read: %@"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac not ready."
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "No se pudo leer el archivo: %@"
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El Mac no está listo."
           }
         }
       }
     },
-    "This code has already been used. Please wait for the next one.": {
-      "comment": "Refusal reason: authenticator codes work once.",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dieser Code wurde schon benutzt. Bitte den nächsten abwarten."
+    "No iCloud account signed in." : {
+      "comment" : "Status shown when the Mac or iPad is not signed in to iCloud.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein iCloud-Account angemeldet."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This code has already been used. Please wait for the next one."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No iCloud account signed in."
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Este código ya se ha usado. Espera al siguiente."
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No has iniciado sesión en iCloud."
           }
         }
       }
     },
-    "This device ID is already paired with a different device on the Mac.": {
-      "comment": "Refusal reason.",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diese Geräte-ID ist am Mac schon mit einem anderen Gerät gekoppelt."
+    "No Mac found with this MacRemote ID." : {
+      "comment" : "Pairing error.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keinen Mac mit dieser MacRemote-ID gefunden."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This device ID is already paired with a different device on the Mac."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Mac found with this MacRemote ID."
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Este ID de dispositivo ya está vinculado en el Mac con otro dispositivo."
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se ha encontrado ningún Mac con este ID de MacRemote."
           }
         }
       }
     },
-    "This device is not (or no longer) paired with the Mac.": {
-      "comment": "Refusal reason.",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dieses Gerät ist nicht (mehr) mit dem Mac gekoppelt."
+    "not enough free space" : {
+      "comment" : "Reason an incoming file was refused.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nicht genug freier Speicher"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This device is not (or no longer) paired with the Mac."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "not enough free space"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Este dispositivo no está (o ya no está) vinculado con el Mac."
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "no hay suficiente espacio libre"
           }
         }
       }
     },
-    "Too many failed attempts. Please wait %lld minutes.": {
-      "comment": "Refusal reason after repeated wrong codes; plural in minutes.",
-      "localizations": {
-        "de": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Zu viele Fehlversuche. Bitte %lld Minute warten."
+    "Pairing timed out." : {
+      "comment" : "Refusal reason.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeit für die Kopplung abgelaufen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pairing timed out."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se agotó el tiempo para la vinculación."
+          }
+        }
+      }
+    },
+    "Screen recording failed on the Mac: %@" : {
+      "comment" : "Notice from the Mac; the detail is the Mac's own error text.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildschirmaufnahme am Mac fehlgeschlagen: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen recording failed on the Mac: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ha fallado la grabación de pantalla en el Mac: %@"
+          }
+        }
+      }
+    },
+    "Session expired. Please enter the code again." : {
+      "comment" : "Refusal reason: the saved session token is no longer valid.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitzung abgelaufen. Bitte den Code neu eingeben."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session expired. Please enter the code again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La sesión ha caducado. Introduce el código de nuevo."
+          }
+        }
+      }
+    },
+    "The file could not be read: %@" : {
+      "comment" : "File transfer error; argument is the system's error text.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datei konnte nicht gelesen werden: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file could not be read: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo leer el archivo: %@"
+          }
+        }
+      }
+    },
+    "The Mac did not respond. Is MacRemote Host running there?" : {
+      "comment" : "Pairing error.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Mac hat nicht geantwortet. Läuft MacRemote Host dort?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Mac did not respond. Is MacRemote Host running there?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El Mac no ha respondido. ¿Se está ejecutando MacRemote Host allí?"
+          }
+        }
+      }
+    },
+    "The Mac has not yet allowed MacRemote to record the screen (System Settings → Privacy & Security)." : {
+      "comment" : "Notice from the Mac. 'Screen Recording' is the Apple term.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Mac hat MacRemote noch keine Bildschirmaufnahme erlaubt (Systemeinstellungen → Datenschutz)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Mac has not yet allowed MacRemote to record the screen (System Settings → Privacy & Security)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El Mac aún no ha permitido a MacRemote grabar la pantalla (Ajustes del Sistema → Privacidad y seguridad)."
+          }
+        }
+      }
+    },
+    "This code has already been used. Please wait for the next one." : {
+      "comment" : "Refusal reason: authenticator codes work once.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Code wurde schon benutzt. Bitte den nächsten abwarten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This code has already been used. Please wait for the next one."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Este código ya se ha usado. Espera al siguiente."
+          }
+        }
+      }
+    },
+    "This device ID is already paired with a different device on the Mac." : {
+      "comment" : "Refusal reason.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Geräte-ID ist am Mac schon mit einem anderen Gerät gekoppelt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This device ID is already paired with a different device on the Mac."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Este ID de dispositivo ya está vinculado en el Mac con otro dispositivo."
+          }
+        }
+      }
+    },
+    "This device is not (or no longer) paired with the Mac." : {
+      "comment" : "Refusal reason.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Gerät ist nicht (mehr) mit dem Mac gekoppelt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This device is not (or no longer) paired with the Mac."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Este dispositivo no está (o ya no está) vinculado con el Mac."
+          }
+        }
+      }
+    },
+    "too large for the clipboard" : {
+      "comment" : "Reason an incoming file was refused.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "zu groß für die Zwischenablage"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "too large for the clipboard"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "demasiado grande para el portapapeles"
+          }
+        }
+      }
+    },
+    "Too many failed attempts. Please wait %lld minutes." : {
+      "comment" : "Refusal reason after repeated wrong codes; plural in minutes.",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Zu viele Fehlversuche. Bitte %lld Minute warten."
                 }
               },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Zu viele Fehlversuche. Bitte %lld Minuten warten."
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Zu viele Fehlversuche. Bitte %lld Minuten warten."
                 }
               }
             }
           }
         },
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Too many failed attempts. Please wait %lld minute."
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Too many failed attempts. Please wait %lld minute."
                 }
               },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Too many failed attempts. Please wait %lld minutes."
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Too many failed attempts. Please wait %lld minutes."
                 }
               }
             }
           }
         },
-        "es": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "needs_review",
-                  "value": "Demasiados intentos fallidos. Espera %lld minuto."
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Demasiados intentos fallidos. Espera %lld minuto."
                 }
               },
-              "other": {
-                "stringUnit": {
-                  "state": "needs_review",
-                  "value": "Demasiados intentos fallidos. Espera %lld minutos."
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Demasiados intentos fallidos. Espera %lld minutos."
                 }
               }
             }
@@ -589,121 +819,98 @@
         }
       }
     },
-    "Transfer of %@ was cancelled.": {
-      "comment": "File transfer error; argument is a file name.",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Übertragung von %@ abgebrochen."
+    "too many transfers at once" : {
+      "comment" : "Reason an incoming file was refused.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "zu viele Übertragungen gleichzeitig"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Transfer of %@ was cancelled."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "too many transfers at once"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Se canceló la transferencia de %@."
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "demasiadas transferencias a la vez"
           }
         }
       }
     },
-    "Unexpected response from Cloudflare.": {
-      "comment": "Relay (TURN) error.",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unerwartete Antwort von Cloudflare."
+    "Transfer of %@ was cancelled." : {
+      "comment" : "File transfer error; argument is a file name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übertragung von %@ abgebrochen."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unexpected response from Cloudflare."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transfer of %@ was cancelled."
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Respuesta inesperada de Cloudflare."
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se canceló la transferencia de %@."
           }
         }
       }
     },
-    "Wrong code.": {
-      "comment": "Refusal reason.",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Falscher Code."
+    "Unexpected response from Cloudflare." : {
+      "comment" : "Relay (TURN) error.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unerwartete Antwort von Cloudflare."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wrong code."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unexpected response from Cloudflare."
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Código incorrecto."
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Respuesta inesperada de Cloudflare."
           }
         }
       }
     },
-    "iCloud is not available on this device.": {
-      "comment": "Pairing error.",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "iCloud ist auf diesem Gerät nicht verfügbar."
+    "Wrong code." : {
+      "comment" : "Refusal reason.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falscher Code."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "iCloud is not available on this device."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wrong code."
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "iCloud no está disponible en este dispositivo."
-          }
-        }
-      }
-    },
-    "“%@” is on the Mac in Downloads › MacRemote.": {
-      "comment": "Info after sending a file to the Mac. The Mac chooses the folder name (Downloads is localized there).",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "„%@“ liegt am Mac in Downloads › MacRemote."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "“%@” is on the Mac in Downloads › MacRemote."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "«%@» está en el Mac, en Descargas › MacRemote."
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Código incorrecto."
           }
         }
       }
     }
   },
-  "version": "1.0"
+  "version" : "1.0"
 }

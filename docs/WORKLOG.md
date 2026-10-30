@@ -2,6 +2,16 @@
 
 Neueste Einträge oben.
 
+## 2026-10-30 – Restliche Security-Punkte (D22, Nachträge)
+- Host: Scroll-/Klickwerte begrenzt (Absturz bei `1e300` weg), Tasten/Maustasten beim Sitzungsende gelöst, max. 2 offene WLAN-Verbindungen pro Adresse.
+- Dateien: Angebote über 20 GB, Zwischenablage über 50 MB, mehr als 4 gleichzeitig oder ohne Platz werden abgelehnt (Absender bricht ab); mehr Daten als angekündigt → verworfen.
+- Zwischenablage: Passwort-Manager-Inhalte bleiben am Mac; auf dem iPad nur lokal (kein Handoff) und 10 min gültig.
+- Relay: hängt nicht mehr an fehlenden Nachrichten (Lücke nach 10 s übersprungen, Kopf-Datensatz zum Aufholen), belegte Nummern und Kopplungsplätze werden erkannt (vorher als Erfolg gewertet).
+- iCloud ohne Code: iPad merkt sich, wenn der Mac keinen Code verlangt, und fragt dann nicht mehr; „Ohne Code versuchen“ im Code-Feld.
+- Review fand Logikfehler (Kopf-Sprung konnte frische Nachrichten überspringen, Lücken-Timer pro Kanal statt pro Nummer, Linksklick blieb bei Rechtsklick-Überlappung hängen, Speicherprüfung ignorierte laufende Übertragungen) → Empfangsreihenfolge als testbare `StreamCursor`, Rest behoben.
+- 59 Tests grün, beide Builds ok.
+- Offen: neuer Record-Typ `Head` vor dem Release ins CloudKit-Production-Schema; Test auf echten Geräten.
+
 ## 2026-10-30 – Lokalisierung T3/T4: Protokoll-Schlüssel (D23)
 - T3: `Protocol/RemoteText.swift` (`DenialReason`, `HostNotice`, tolerantes flaches `Codable`, `displayText(fallback:)`); `SignalMessage.denied(reason:key:)`, `ControlMessage.notice/.info(_:key:)` mit optionalem Schlüssel (kein neuer Case). Tests belegen beide Richtungen: Altformat-JSON decodiert mit `key == nil`, test-lokale Legacy-Enums lesen neue Nachrichten, `key == nil` wird nicht geschrieben; LAN-Loopback überträgt `.denied` mit Schlüssel. 11 Gründe + 3 Hinweise im Kit-Katalog (de wortgleich, es `needs_review`, Plural für Minuten).
 - T4: Mac sendet Text (Mac-Sprache) plus Schlüssel (`refuse`, `checkCode`, Pairing, Sitzung abgelaufen, Aufnahme-Hinweise, Datei-Info); iPad zeigt `key.displayText(fallback:)`; `onPairRequest` → `DenialReason?`, `PairingError.denied(DenialReason?, fallback:)`; übrige Kit-Texte (`PairingError`, `TurnError`, `FileTransfer`, Ersatzname „File“, `deviceName = "Device"`) im Katalog. `RelayMailbox.swift`/`FileTransfer.swift` von der Ausnahmeliste.

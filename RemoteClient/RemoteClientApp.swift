@@ -114,6 +114,7 @@ final class HostBrowser: ObservableObject {
         if let peer = host.paired {
             relay.removePeer(id: peer.id)
             WakeSender.remove(for: peer.id)
+            UserDefaults.standard.removeObject(forKey: "noCode.\(peer.id)")
         }
     }
 

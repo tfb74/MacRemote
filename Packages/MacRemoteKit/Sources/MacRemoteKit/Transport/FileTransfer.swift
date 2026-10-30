@@ -38,12 +38,20 @@ public final class FileTransferManager: NSObject {
     public var onClipboardFile: ((URL) -> Void)?
 
     public static let clipboardPurpose = "clipboard"
+    /// Limits for what the other side may push to us (D22): files, clipboard images (read into
+    /// memory as a whole), parallel transfers, and room left on the disk.
+    public static let maxFileSize: Int64 = 20 * 1024 * 1024 * 1024
+    public static let maxClipboardSize: Int64 = 50 * 1024 * 1024
+    static let maxIncoming = 4
+    static let reservedDiskSpace: Int64 = 1024 * 1024 * 1024
     public var receiveDirectory = FileManager.default.temporaryDirectory.appendingPathComponent("MacRemoteIncoming")
 
     private let queue = DispatchQueue(label: "macremote.files")
     private var channel: RTCDataChannel?
     private var pending: [(url: URL, purpose: String?)] = []
     private var current: Outgoing?
+    /// Recently finished outgoing transfers, so a refusal that arrives late is still reported.
+    private var finished: [(id: UUID, name: String)] = []
     private var incoming: [UUID: Incoming] = [:]
 
     private final class Outgoing {
@@ -160,6 +168,8 @@ public final class FileTransferManager: NSObject {
     private func finish(_ job: Outgoing) {
         try? job.handle.close()
         current = nil
+        finished.append((job.id, Self.displayName(job)))
+        if finished.count > 16 { finished.removeFirst() }
         sendControl(.complete(id: job.id, sha256: Self.hex(job.hasher.finalize())))
         var last: Int64 = -1
         report(job.id, name: job.url.lastPathComponent, size: job.size, done: job.size, last: &last, direction: .outgoing)
@@ -192,6 +202,14 @@ public final class FileTransferManager: NSObject {
         case let .offer(id, name, size, purpose):
             // Never trust the sender's name as a path.
             let safeName = FileNames.safeIncomingName(name)
+            // A repeated offer for a running transfer is ignored, not answered with a cancel.
+            guard incoming[id] == nil else { return }
+            if let reason = refusal(size: size, purpose: purpose, isDuplicate: false) {
+                sendControl(.cancel(id: id))
+                notifyFailure(String(localized: "\(safeName) refused: \(reason)", bundle: KitLocalization.bundle,
+                                     comment: "Incoming file refused; arguments are a file name and the reason."))
+                return
+            }
             let folder = receiveDirectory.appendingPathComponent(id.uuidString)
             let url = folder.appendingPathComponent(safeName)
             do {
@@ -220,6 +238,18 @@ public final class FileTransferManager: NSObject {
                 notifyFailure(String(localized: "\(transfer.name) arrived damaged.", bundle: KitLocalization.bundle))
             }
         case let .cancel(id):
+            if let job = current, job.id == id {
+                // The receiver refused our file.
+                try? job.handle.close()
+                current = nil
+                notifyFailure(String(localized: "\(Self.displayName(job)) was refused by the other side.", bundle: KitLocalization.bundle, comment: "Outgoing file refused by the receiver; argument is a file name."))
+                pump()
+                return
+            }
+            if let index = finished.firstIndex(where: { $0.id == id }) {
+                notifyFailure(String(localized: "\(finished.remove(at: index).name) was refused by the other side.", bundle: KitLocalization.bundle, comment: "Outgoing file refused by the receiver; argument is a file name."))
+                return
+            }
             guard let transfer = incoming.removeValue(forKey: id) else { return }
             try? transfer.handle.close()
             try? FileManager.default.removeItem(at: transfer.url)
@@ -230,6 +260,15 @@ public final class FileTransferManager: NSObject {
     private func receiveChunk(_ frame: Data) {
         guard frame.count > 16, let id = Self.uuid(frame.prefix(16)), let transfer = incoming[id] else { return }
         let data = frame.dropFirst(16)
+        // More than announced: the size checks would mean nothing otherwise.
+        guard transfer.received + Int64(data.count) <= transfer.size else {
+            incoming[id] = nil
+            try? transfer.handle.close()
+            try? FileManager.default.removeItem(at: transfer.url)
+            sendControl(.cancel(id: id))
+            notifyFailure(String(localized: "\(transfer.name) was larger than announced and was discarded.", bundle: KitLocalization.bundle, comment: "Incoming file sent more data than offered; argument is a file name."))
+            return
+        }
         do {
             try transfer.handle.write(contentsOf: data)
         } catch {
@@ -244,6 +283,27 @@ public final class FileTransferManager: NSObject {
     }
 
     // MARK: Helpers
+
+    /// nil if an offer may be accepted, else the reason.
+    func refusal(size: Int64, purpose: String?, isDuplicate: Bool) -> String? {
+        if isDuplicate || size < 0 { return String(localized: "invalid", bundle: KitLocalization.bundle, comment: "Reason an incoming file was refused.") }
+        if purpose == Self.clipboardPurpose, size > Self.maxClipboardSize { return String(localized: "too large for the clipboard", bundle: KitLocalization.bundle, comment: "Reason an incoming file was refused.") }
+        if size > Self.maxFileSize { return String(localized: "larger than 20 GB", bundle: KitLocalization.bundle, comment: "Reason an incoming file was refused.") }
+        if incoming.count >= Self.maxIncoming { return String(localized: "too many transfers at once", bundle: KitLocalization.bundle, comment: "Reason an incoming file was refused.") }
+        let free = (try? receiveDirectory.deletingLastPathComponent()
+            .resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?.volumeAvailableCapacityForImportantUsage
+        // Space already promised to running transfers counts as taken.
+        let promised = incoming.values.reduce(Int64(0)) { $0 + max($1.size - $1.received, 0) }
+        if let free, size > free - Self.reservedDiskSpace - promised { return String(localized: "not enough free space", bundle: KitLocalization.bundle, comment: "Reason an incoming file was refused.") }
+        return nil
+    }
+
+    /// Clipboard images travel as temporary files; their names mean nothing to the user.
+    private static func displayName(_ job: Outgoing) -> String {
+        job.purpose == clipboardPurpose
+            ? String(localized: "Clipboard image", bundle: KitLocalization.bundle, comment: "Name shown for an image sent from the clipboard.")
+            : job.url.lastPathComponent
+    }
 
     /// At most every 256 KB, plus the final state.
     private func report(_ id: UUID, name: String, size: Int64, done: Int64, last: inout Int64,

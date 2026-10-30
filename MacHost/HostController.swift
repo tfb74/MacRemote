@@ -374,15 +374,30 @@ final class HostController: ObservableObject {
     private var pendingConnections: [ObjectIdentifier: SignalingChannel] = [:]
     private var pendingSince: [ObjectIdentifier: Date] = [:]
     /// Anyone in the LAN can open connections; these limits keep them from piling up.
-    private static let maxPendingLANConnections = 4
+    private static let maxPendingLANConnections = 8
+    /// One device needs one connection at a time (two during a quick reconnect).
+    private static let maxPendingPerAddress = 2
     private static let pendingTimeout: TimeInterval = 20
 
     private func accept(_ connection: SignalingChannel) {
         let id = ObjectIdentifier(connection)
         if connection is SecureConnection {
-            let waiting = pendingConnections.filter { $0.value is SecureConnection && lanPairings[$0.key] == nil }
-            if waiting.count >= Self.maxPendingLANConnections,
-               let oldest = waiting.min(by: { pendingSince[$0.key, default: .distantPast] < pendingSince[$1.key, default: .distantPast] }) {
+            func waiting() -> [ObjectIdentifier: SignalingChannel] {
+                pendingConnections.filter { $0.value is SecureConnection && lanPairings[$0.key] == nil }
+            }
+            func oldest(_ connections: [ObjectIdentifier: SignalingChannel]) -> (key: ObjectIdentifier, value: SignalingChannel)? {
+                connections.min { pendingSince[$0.key, default: .distantPast] < pendingSince[$1.key, default: .distantPast] }
+            }
+            let address = (connection as? SecureConnection)?.remoteHost
+            let fromSameAddress = waiting().filter { ($0.value as? SecureConnection)?.remoteHost == address }
+            if address != nil, fromSameAddress.count >= Self.maxPendingPerAddress, let oldest = oldest(fromSameAddress) {
+                // A flood from one address only pushes out its own connections; floods from many
+                // addresses still meet the global limit below.
+                Log.signaling.error("Too many pending LAN connections from one address, closing its oldest")
+                pendingConnections[oldest.key] = nil
+                oldest.value.close()
+            }
+            if waiting().count >= Self.maxPendingLANConnections, let oldest = oldest(waiting()) {
                 // Make room for the newcomer: a real client sends its hello within a second.
                 Log.signaling.error("Too many pending LAN connections, closing the oldest")
                 pendingConnections[oldest.key] = nil
@@ -629,6 +644,7 @@ final class HostController: ObservableObject {
 
     private func endSession() {
         Log.session.info("Session end")
+        injector.releaseAll()
         indicator.hide()
         if let start = sessionStart {
             let minutes = max(1, Int((Date().timeIntervalSince(start) / 60).rounded()))

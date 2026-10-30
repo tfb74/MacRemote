@@ -103,6 +103,8 @@ Nach dem zweiten Security-Review: Wer am Mac sitzt, soll Fernzugriff immer bemer
 - **„Code bei jeder Verbindung“** liegt im Schlüsselbund statt in UserDefaults – andere Programme können ihn nicht per `defaults write` abschalten.
 - **Wake-on-LAN-Daten** nur bei WLAN-Sitzungen, auf dem iPad pro gekoppelter Mac-ID statt Name, geprüft (private IPv4, Broadcast im selben Netz, max. 4 Schnittstellen), beim Entkoppeln gelöscht, keine Adressen im Log.
 - Hardened Runtime: nur im Release (D21) – Debug-Builds tragen ohnehin `get-task-allow`.
+- **Nachträge** (Follow-ups aus dem Review): Eingabewerte vom Netz begrenzt, gedrückte Tasten/Maustasten beim Sitzungsende gelöst; Dateiangebote mit Grenzen (20 GB, Zwischenablage 50 MB, 4 parallel, freier Speicher, nie mehr als angekündigt); als vertraulich markierte Zwischenablage (nspasteboard.org) bleibt am Mac, auf dem iPad nur lokal mit 10 min Ablauf; WLAN: max. 2 offene Verbindungen pro Adresse; Relay: Fehler pro Datensatz werden geprüft, belegte Nummern übersprungen, Lücken nach 10 s übersprungen, `h-<stream>`-Datensatz („Kopf“) mit der nächsten Nummer, damit ein lange abwesender Empfänger aufholt (neuer Record-Typ `Head` – vor dem Release ins Production-Schema übernehmen).
+- **Bewusst offen**: TURN-Zugangsdaten gelten 24 h (gehen nur noch an angemeldete Geräte, verschlüsselt); Bonjour-Einträge mit gleicher ID (ein Angreifer im WLAN kann den lokalen Weg stören, nicht übernehmen – iCloud bleibt); Sequenznummern in UserDefaults (Manipulation stört nur).
 *Verworfen*: Schild aus der Aufnahme ausblenden (der Fernnutzer soll sehen, dass es angezeigt wird), Protokoll im Schlüsselbund (Größe; Manipulation durch lokale Schadsoftware ist hier nicht das Ziel).
 
 ### D7 – Swift 5 Sprachmodus (2026-10-25)

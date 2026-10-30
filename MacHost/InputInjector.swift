@@ -10,22 +10,31 @@ final class InputInjector {
     private let source = CGEventSource(stateID: .hidSystemState)
     private var location: CGPoint = .zero
     private var pressedButton: MouseButton?
+    /// All buttons held down right now (left and right can overlap).
+    private var pressedButtons: Set<MouseButton> = []
+    /// Keys the client pressed and did not release yet; released when the session ends.
+    private var pressedKeys: Set<UInt16> = []
 
     func handle(_ message: ControlMessage) {
         switch message {
         case let .pointerMove(x, y):
+            guard x.isFinite, y.isFinite else { return }
             moveTo(normalizedX: x, y: y)
         case let .mouseButton(button, isDown):
-            pressedButton = isDown ? button : nil
+            if isDown { pressedButtons.insert(button) } else { pressedButtons.remove(button) }
+            pressedButton = isDown ? button : pressedButtons.first
             post(mouse: isDown ? button.downType : button.upType, button: button, clickState: 1)
         case let .click(button, count):
+            let count = min(max(count, 1), 3)
             post(mouse: button.downType, button: button, clickState: count)
             post(mouse: button.upType, button: button, clickState: count)
         case let .scroll(dx, dy):
+            // Values come from the network: out-of-range doubles would trap in Int32(_:).
             let event = CGEvent(scrollWheelEvent2Source: source, units: .pixel, wheelCount: 2,
-                                wheel1: Int32(dy.rounded()), wheel2: Int32(dx.rounded()), wheel3: 0)
+                                wheel1: Self.wheel(dy), wheel2: Self.wheel(dx), wheel3: 0)
             event?.post(tap: .cghidEventTap)
         case let .key(code, isDown, modifiers):
+            if isDown { pressedKeys.insert(code) } else { pressedKeys.remove(code) }
             let event = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: isDown)
             event?.flags = modifiers.cgFlags
             event?.post(tap: .cghidEventTap)
@@ -34,6 +43,24 @@ final class InputInjector {
         case .displays, .selectDisplay, .cursorPosition, .notice, .info, .textFocus, .wakeInfo, .screenLocked, .clipboard, .videoLimits:
             break
         }
+    }
+
+    /// Session end: nothing stays pressed on the Mac, e.g. after a dropped connection mid-drag.
+    func releaseAll() {
+        for button in pressedButtons {
+            post(mouse: button.upType, button: button, clickState: 1)
+        }
+        pressedButtons = []
+        pressedButton = nil
+        for code in pressedKeys {
+            CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: false)?.post(tap: .cghidEventTap)
+        }
+        pressedKeys = []
+    }
+
+    static func wheel(_ delta: Double) -> Int32 {
+        guard delta.isFinite else { return 0 }
+        return Int32(min(max(delta, -10_000), 10_000).rounded())
     }
 
     /// Returns the normalized cursor position if someone moved the mouse at the Mac itself

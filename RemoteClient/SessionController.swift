@@ -1,6 +1,7 @@
 import Foundation
 import MacRemoteKit
 import UIKit
+import UniformTypeIdentifiers
 import WebRTC
 
 enum InputMode: String, CaseIterable, Identifiable {
@@ -128,7 +129,7 @@ final class SessionController: ObservableObject {
     /// Entry point of the view. Pairing always needs the code, and over iCloud the Mac asks for
     /// one by default, so ask right away instead of a slow round trip that only says "code required".
     func start() {
-        if target.needsPairing || (target.route.isCloud && sessionToken == nil) {
+        if target.needsPairing || (target.route.isCloud && sessionToken == nil && !macAllowsNoCode) {
             status = .needsCode(nil)
         } else {
             connect()
@@ -152,6 +153,21 @@ final class SessionController: ObservableObject {
     private var sessionToken: String? {
         get { macPeerID.flatMap { Self.sessionTokens[$0] } }
         set { if let id = macPeerID { Self.sessionTokens[id] = newValue } }
+    }
+
+    /// Remembered per Mac: it accepted a session without code, i.e. „Code bei jeder Verbindung“ is
+    /// off there. Only saves the slow iCloud round trip; the Mac still decides every time.
+    private var macAllowsNoCode: Bool {
+        get { macPeerID.map { UserDefaults.standard.bool(forKey: "noCode.\($0)") } ?? false }
+        set { if let id = macPeerID { UserDefaults.standard.set(newValue, forKey: "noCode.\(id)") } }
+    }
+
+    private var lastHelloHadCode = false
+
+    /// From the code prompt: try without one, for a Mac that does not ask for codes.
+    func connectWithoutCode() {
+        status = .connecting
+        connect()
     }
 
     func submit(code: String) {
@@ -223,6 +239,7 @@ final class SessionController: ObservableObject {
         if usedToken, let token = sessionToken { pendingCode = "t:\(token)" }
         channel.send(.hello(deviceName: UIDevice.current.name, deviceID: DeviceIdentity.current, code: pendingCode))
         let sentCode = pendingCode != nil
+        lastHelloHadCode = sentCode
         pendingCode = nil
         if case .reconnecting = status { return }
         status = sentCode ? .connecting : .waitingForApproval
@@ -307,9 +324,10 @@ final class SessionController: ObservableObject {
             self?.notice = message
         }
         session.files.onClipboardFile = { [weak self] url in
-            if let image = UIImage(contentsOfFile: url.path) {
+            // Already PNG; only checked to be a real image before it replaces the clipboard.
+            if let png = try? Data(contentsOf: url), UIImage(data: png) != nil {
                 Log.session.info("Clipboard: image from Mac")
-                UIPasteboard.general.image = image
+                Self.putOnPasteboard([UTType.png.identifier: png])
                 self?.info = "Bild aus der Mac-Zwischenablage übernommen"
             }
             try? FileManager.default.removeItem(at: url.deletingLastPathComponent())
@@ -337,6 +355,13 @@ final class SessionController: ObservableObject {
             .appendingPathComponent(UUID().uuidString).appendingPathExtension("png")
         guard (try? png.write(to: url)) != nil else { return }
         session?.files.send(fileAt: url, purpose: FileTransferManager.clipboardPurpose)
+    }
+
+    /// Content from the Mac stays on this device (no Handoff to other Apple devices) and expires,
+    /// so it does not linger for other apps (D22).
+    private static func putOnPasteboard(_ item: [String: Any]) {
+        UIPasteboard.general.setItems([item], options: [.localOnly: true,
+                                                        .expirationDate: Date().addingTimeInterval(10 * 60)])
     }
 
     func sendClipboard(_ text: String) {
@@ -464,6 +489,7 @@ final class SessionController: ObservableObject {
     private func handleSignal(_ message: SignalMessage) {
         switch message {
         case .accepted:
+            if !lastHelloHadCode, target.route.isCloud { macAllowsNoCode = true }
             status = .connecting
         case .rejected:
             end("Der Mac hat die Verbindung abgelehnt.")
@@ -499,6 +525,7 @@ final class SessionController: ObservableObject {
         case let .sessionToken(token):
             sessionToken = token
         case .codeRequired:
+            macAllowsNoCode = false
             tearDown()
             status = .needsCode(nil)
         case let .denied(reason, key):
@@ -590,7 +617,7 @@ extension SessionController: PeerSessionDelegate {
         case let .clipboard(text):
             // Copied on the Mac → available for pasting on the iPad.
             Log.session.info("Clipboard: text from Mac (\(text.count) chars)")
-            UIPasteboard.general.string = text
+            Self.putOnPasteboard([UTType.utf8PlainText.identifier: text])
         case let .cursorPosition(x, y):
             cursor = CGPoint(x: x, y: y)
             if mode == .trackpad, zoom > 1 { viewportFocus = cursor }
