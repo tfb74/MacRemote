@@ -27,3 +27,14 @@ Reihenfolge = Priorität. Oberster Punkt wird nach Abschluss von CURRENT_TASK do
 13. (Einstellungsfenster fertig.) Sprache: UI-Texte in Localizable.strings auslagern (Englisch für App Store).
 14. Developer-ID-Signatur + Notarisierung (Mac), TestFlight (iOS).
 15. Pairing fremder Macs (Public DB + Einmal-PIN), Monetarisierung.
+16. **Energiesparen auf dem iPad** (Spec: `~/.claude/own-specs/MacRemote/ipad-energy-saving.md`, freigegeben). Bildprofil „Automatisch / Beste Qualität / Energiesparen“ in der Sitzungsleiste; Hintergrund = Video pausieren. Erst nach Abschluss von „Test mit echtem iPad“ nach `CURRENT_TASK.md` ziehen, mit T1–T8 als Checkliste:
+    - T1 `VideoLimits` + Nachricht `videoLimits` (Kit, Host-Switch)
+    - T2 `EnergyPolicy` (reine Funktion, Tests)
+    - T3 `PeerSession.setVideoLimits` (Encoder: Bitrate/fps/Pause)
+    - T4 Host übernimmt Limits (`ScreenCapturer.updateConfiguration`, serialisiert)
+    - T5 Client: Profilwahl im Menü, Limits senden, Stats-Overlay
+    - T6 Client: Gerätezustand (Stromsparmodus, Wärme, Akku, Mobilfunk/Hotspot)
+    - T7 Client: Video im Hintergrund pausieren
+    - T8 Messung am echten iPad, D18, ARCHITECTURE.md
+    - Entscheidung (Nutzer, 2026-10-30): „Automatisch“ darf auf 15 fps fallen bei Mobilfunk/Hotspot, Datensparmodus, Stromsparmodus, Wärme, Akku ≤ 20 % ohne Ladekabel; „Beste Qualität“ bleibt wählbar. Ausnahme zu „≥ 30 fps“ steht in `GOALS.md`, später auch in D18.
+    - Folgeideen: Zoom-Ausschnitt streamen (3a) mit Energiesparprofil koppeln, HEVC prüfen, Relay-Polling auf Mobilfunk verlangsamen, Hinweis „Mac-Dunkelmodus spart iPad-Akku“.

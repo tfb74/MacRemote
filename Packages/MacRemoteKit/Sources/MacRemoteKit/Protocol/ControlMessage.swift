@@ -60,6 +60,8 @@ public enum ControlMessage: Codable, Equatable, Sendable {
     /// `code` is a macOS virtual key code (see `MacKeyCode`).
     case key(code: UInt16, isDown: Bool, modifiers: KeyModifiers)
     case text(String)
+    /// Energy saving: the limits the host should apply to capture and encoder.
+    case videoLimits(VideoLimits)
 }
 
 public extension ControlMessage {

@@ -4,7 +4,7 @@
 Einen Mac vom iPad oder iPhone aus steuern – wie TeamViewer, aber Apple-nativ, schnell und sicher. Funktioniert überall: im WLAN, über Mobilfunk, in fremden Netzen und auch dann, wenn der Mac in einem VPN hängt.
 
 ## Produktziele
-1. **Steuerung**: flüssiges Live-Bild (≥ 30 fps, scharfer Text), Maus per Touch (Trackpad- und Direkt-Modus), Tastatur (Soft- und Hardware), Scrollen, Drag.
+1. **Steuerung**: flüssiges Live-Bild (≥ 30 fps, scharfer Text; Ausnahme, Entscheidung 2026-10-30: im Bildprofil „Automatisch“ darf die Rate auf 15 fps fallen bei Mobilfunk/Hotspot, Datensparmodus, Stromsparmodus, Wärme oder Akku ≤ 20 % ohne Ladekabel; „Beste Qualität“ bleibt jederzeit wählbar), Maus per Touch (Trackpad- und Direkt-Modus), Tastatur (Soft- und Hardware), Scrollen, Drag.
 2. **Mehrere Monitore**: Umschalten zwischen allen Displays des Macs.
 3. **Zwischenablage & Dateien**: Text/Bilder synchronisieren, Dateien in beide Richtungen.
 4. **Überall erreichbar**: P2P via WebRTC/ICE, Fallback über TURN (TLS 443) für VPN/Firmennetze.

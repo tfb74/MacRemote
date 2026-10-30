@@ -12,6 +12,8 @@ final class ProtocolTests: XCTestCase {
             .scroll(dx: 0, dy: -12.5),
             .key(code: MacKeyCode.returnKey, isDown: true, modifiers: [.command, .shift]),
             .text("Grüße 👋"),
+            .videoLimits(.full),
+            .videoLimits(.saver(screenLongEdge: 2420)),
             .cursorPosition(x: 0.1, y: 0.9),
             .notice("Bildschirmaufnahme fehlgeschlagen"),
             .info("„a.pdf“ liegt am Mac"),
