@@ -2,6 +2,13 @@
 
 Neueste Einträge oben.
 
+## 2026-10-30 – Lokalisierung T2: Katalog-Prüfung als Test (D23)
+- Neu: Test-Target `LocalizationTests` im Kit (ohne Abhängigkeiten), `CatalogTests`: alle `*.xcstrings` (MacHost, RemoteClient, Kit) – `sourceLanguage == en`, de/es vorhanden und nicht leer (inkl. Plural-/Device-Varianten), kein `new`/`stale`, gleiche Formatplatzhalter; Info-Ausgabe der `needs_review`-Zahl je Sprache (aktuell de 0, es 3). `testNoGermanLiteralsInSources`: verbietet `äöüÄÖÜß„` in String-Literalen (ohne `Log.`-Zeilen und Kommentare), mit Ausnahmeliste (11 Dateien: AuthenticatorSetupView, HostController, SessionIndicator, SettingsView, WelcomeWindow, RelayMailbox, FileTransfer, GestureHelpView, RemoteClientApp, SessionController, SessionView); veraltete Einträge in der Liste lassen den Test fehlschlagen. Dazu ein Selbsttest des Lint-Scanners.
+- Gegenproben (temporär, zurückgenommen): fehlendes `es`, abweichender Platzhalter, Zustand `new`, Umlaut-Literal in `MacHostApp.swift`, überflüssiger Listeneintrag – jeweils rot.
+- Befund `xcodebuild -exportLocalizations -project MacRemote.xcodeproj -localizationPath <dir> -exportLanguage de -exportLanguage es`: **schreibt die Quell-`.xcstrings` in-place um** (Spike c ergänzt: der Export synchronisiert, der Build nicht). Alle in Code gefundenen Schlüssel (alle deutschen Literale als Keys, leer, ohne Übersetzung) landen in den App-Katalogen, `InfoPlist.xcstrings` bekommt `CFBundleDisplayName`/`CFBundleName` mit Zustand `new`, die Dateien werden neu formatiert. Das ist der Sync-Schritt; Ergebnis per `git diff` prüfen, Schlüssel übersetzen (oder `shouldTranslate: false`), `swift test`. Der Kit-Katalog blieb unverändert (SwiftPM-Ziel, ohne Code-Extraktion). Die Test-Läufe haben die Kataloge zurückgesetzt, nichts davon ist eingecheckt.
+- Helfer: `tools/sync-localizations.sh` (xcodegen + Export nach `build/loc`).
+- Offen: Kit-Schlüssel müssen weiter von Hand in den Kit-Katalog.
+
 ## 2026-10-30 – Lokalisierung T1: Infrastruktur und Spike (D23)
 - Umgesetzt: `project.yml` (`developmentLanguage: en`, `SWIFT_EMIT_LOC_STRINGS`, `LOCALIZATION_PREFERS_STRING_CATALOGS`, `NSLocalNetworkUsageDescription` englisch), `InfoPlist.xcstrings` und leere `Localizable.xcstrings` in `MacHost/` und `RemoteClient/` (en/de/es, es `needs_review`), Kit mit `defaultLocalization: "en"`, `Resources/Localizable.xcstrings` und erstem Eintrag „No iCloud account signed in." (in `RelayMailbox.setUp`), `KitLocalization.bundle` (intern, für Tests).
 - Spike (a): XcodeGen 2.45.4 leitet `knownRegions` aus den `.xcstrings` ab: `(Base, de, en, es)` – kein Nachpatchen nötig.

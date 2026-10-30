@@ -18,5 +18,7 @@ let package = Package(
             resources: [.process("Resources")]
         ),
         .testTarget(name: "MacRemoteKitTests", dependencies: ["MacRemoteKit"]),
+        // Catalog and source lint; deliberately no dependencies (no WebRTC), reads files via #filePath.
+        .testTarget(name: "LocalizationTests"),
     ]
 )

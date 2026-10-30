@@ -44,5 +44,10 @@ Ungekoppelte Geräte bekommen nie eine Sitzung. Wer ein Gerät ist, beweist sein
 - Der Mac begrenzt die Werte (`clamped()`), setzt Bitrate/fps/Pause am Encoder (`PeerSession.setVideoLimits`) und Größe/fps an der Quelle (`SCStream.updateConfiguration`, alle Aufnahme-Änderungen seriell).
 - Hintergrund: Video pausiert, `RTCMTLVideoView` zeichnet nicht. Gesendet wird nur bei Änderung; nach jedem (Re-)Connect neu.
 
+## Lokalisierung (D23)
+Stub, wird in T12 vervollständigt. Quellsprache Englisch, Übersetzungen de/es in `*.xcstrings` (`MacHost/`, `RemoteClient/`, Kit unter `Resources/`).
+- Prüfung: `cd Packages/MacRemoteKit && swift test` (Target `LocalizationTests`: Vollständigkeit, Platzhalter, keine deutschen Literale außerhalb der Ausnahmeliste in `CatalogTests.swift`).
+- Sync neuer Code-Strings in die Kataloge: `tools/sync-localizations.sh` (`xcodebuild -exportLocalizations -project MacRemote.xcodeproj -localizationPath build/loc -exportLanguage de -exportLanguage es`). Der Export schreibt die Quell-Kataloge in-place um (neue Schlüssel ohne Übersetzung, `CFBundleDisplayName`/`CFBundleName` als `new` in `InfoPlist.xcstrings`); `xcodebuild build` tut das nicht. Danach Diff prüfen, übersetzen, `swift test`.
+
 ## Bauen und Testen
 Siehe `CLAUDE.md`. Wichtigster automatischer Test: `FileTransferTests` – zwei echte WebRTC-Sitzungen im Testprozess.
