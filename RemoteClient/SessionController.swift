@@ -11,7 +11,7 @@ enum InputMode: String, CaseIterable, Identifiable {
     case direct
 
     var id: String { rawValue }
-    var title: String { self == .trackpad ? "Trackpad" : "Direkt" }
+    var title: LocalizedStringResource { self == .trackpad ? "Trackpad" : "Direct" }
     var icon: String { self == .trackpad ? "rectangle.and.hand.point.up.left" : "hand.point.up.left" }
 }
 
@@ -89,9 +89,10 @@ final class SessionController: ObservableObject {
     /// Running file transfer for the progress capsule.
     @Published private(set) var transfer: FileTransferProgress?
 
-    /// Visible in the Files app under „Auf meinem iPad › MacRemote › Vom Mac“.
+    /// Visible in the Files app under "On My iPad › MacRemote › MacRemote" (L6: fixed name; an old
+    /// "Vom Mac" folder stays untouched).
     static let receivedFolder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("Vom Mac")
+        .appendingPathComponent("MacRemote")
     @Published private(set) var stats = ConnectionStats()
 
     /// Cursor position, normalized to the active display.
@@ -211,9 +212,10 @@ final class SessionController: ObservableObject {
             // channels only close on purpose.
             guard let self, self.channel === channel else { return }
             if (channel as? SecureConnection)?.failure == .wrongHost {
-                self.end("Das Gerät im WLAN konnte sich nicht als „\(self.target.name)“ ausweisen. Verbindung aus Sicherheitsgründen abgebrochen.")
+                self.end(String(localized: "The device on the Wi-Fi could not identify itself as “\(self.target.name)”. Connection aborted for security reasons.",
+                                comment: "Session ended: LAN host failed the key check; argument is the Mac name."))
             } else {
-                self.end("Verbindung zum Mac verloren.", retry: true)
+                self.end(String(localized: "Connection to the Mac lost.", comment: "Session ended."), retry: true)
             }
         }
         self.channel = channel
@@ -248,7 +250,7 @@ final class SessionController: ObservableObject {
     func disconnect() {
         userDisconnected = true
         channel?.send(.bye)
-        end("Getrennt.")
+        end(String(localized: "Disconnected.", comment: "Session ended: the user left on purpose."))
     }
 
     /// Called when the app comes back to the foreground.
@@ -302,7 +304,7 @@ final class SessionController: ObservableObject {
                 try FileManager.default.copyItem(at: url, to: copy)
                 session.files.send(fileAt: copy)
             } catch {
-                notice = "„\(url.lastPathComponent)“ konnte nicht gelesen werden."
+                notice = String(localized: "“\(url.lastPathComponent)” could not be read.", comment: "Argument is a file name.")
             }
         }
     }
@@ -314,9 +316,10 @@ final class SessionController: ObservableObject {
         session.files.onReceived = { [weak self] url, name in
             do {
                 let saved = try FileNames.moveUnique(url, into: Self.receivedFolder, name: name)
-                self?.info = "„\(saved.lastPathComponent)“ empfangen – Dateien › MacRemote › Vom Mac"
+                self?.info = String(localized: "“\(saved.lastPathComponent)” received – Files › MacRemote › MacRemote",
+                                    comment: "Info after receiving a file; argument is the file name. The folder names are literal (Files app: app folder, then receive folder).")
             } catch {
-                self?.notice = "„\(name)“ konnte nicht gespeichert werden."
+                self?.notice = String(localized: "“\(name)” could not be saved.", comment: "Argument is a file name.")
             }
         }
         session.files.onFailed = { [weak self] message in
@@ -328,7 +331,7 @@ final class SessionController: ObservableObject {
             if let png = try? Data(contentsOf: url), UIImage(data: png) != nil {
                 Log.session.info("Clipboard: image from Mac")
                 Self.putOnPasteboard([UTType.png.identifier: png])
-                self?.info = "Bild aus der Mac-Zwischenablage übernommen"
+                self?.info = String(localized: "Image from the Mac clipboard applied", comment: "Info after the Mac clipboard image was put on the iPad clipboard.")
             }
             try? FileManager.default.removeItem(at: url.deletingLastPathComponent())
         }
@@ -367,7 +370,7 @@ final class SessionController: ObservableObject {
     func sendClipboard(_ text: String) {
         guard !text.isEmpty else { return }
         guard text.count <= ControlMessage.clipboardLimit else {
-            notice = "Text zu lang für die Zwischenablage (max. 100.000 Zeichen)."
+            notice = String(localized: "Text too long for the clipboard (max. \(100_000.formatted()) characters).", comment: "Argument is the formatted character limit.")
             return
         }
         Log.session.info("Clipboard: text to Mac (\(text.count) chars)")
@@ -492,11 +495,11 @@ final class SessionController: ObservableObject {
             if !lastHelloHadCode, target.route.isCloud { macAllowsNoCode = true }
             status = .connecting
         case .rejected:
-            end("Der Mac hat die Verbindung abgelehnt.")
+            end(String(localized: "The Mac declined the connection.", comment: "Session ended."))
         case let .pairInfo(deviceID, name, publicKey, macID, commitment):
             // The key must be the one the encrypted connection was made with.
             guard !didPair, pairNonce == nil, (channel as? SecureConnection)?.remoteKey == publicKey else {
-                return end("Der Mac konnte sich nicht ausweisen. Kopplung abgebrochen.")
+                return end(String(localized: "The Mac could not identify itself. Pairing aborted.", comment: "Session ended during pairing."))
             }
             pairInfo = (deviceID, name, publicKey, macID, commitment)
             let nonce = RelayCrypto.pairingNonce()
@@ -506,7 +509,7 @@ final class SessionController: ObservableObject {
             // The Mac fixed its nonce before it saw ours, so nobody can steer the number.
             guard !didPair, let info = pairInfo, let nonce = pairNonce,
                   RelayCrypto.commitment(hostKey: info.publicKey, clientKey: relay.publicKey, nonce: hostNonce) == info.commitment else {
-                return end("Der Mac konnte sich nicht ausweisen. Kopplung abgebrochen.")
+                return end(String(localized: "The Mac could not identify itself. Pairing aborted.", comment: "Session ended during pairing."))
             }
             status = .comparing(RelayCrypto.comparisonCode(hostKey: info.publicKey, clientKey: relay.publicKey,
                                                            nonces: nonce + hostNonce))
@@ -516,7 +519,7 @@ final class SessionController: ObservableObject {
             // From now on this Mac is reachable over iCloud as well.
             guard relay.addPairedPeer(PairedPeer(id: info.deviceID, name: info.name, publicKey: info.publicKey,
                                                  presenceRecord: "host-\(info.macID)", confirmed: true)) else {
-                return end("Ein anderer Mac mit derselben Kennung ist schon gekoppelt. Bitte ihn zuerst entfernen.")
+                return end(String(localized: "Another Mac with the same ID is already paired. Please remove it first.", comment: "Pairing failed."))
             }
             pairedMacID = info.deviceID
             didPair = true
@@ -538,7 +541,7 @@ final class SessionController: ObservableObject {
                 status = .needsCode(key.displayText(fallback: reason))
             }
         case .bye:
-            end("Der Mac hat die Verbindung beendet.")
+            end(String(localized: "The Mac ended the connection.", comment: "Session ended."))
         default:
             session?.handle(message)
         }
@@ -550,7 +553,7 @@ final class SessionController: ObservableObject {
         guard case .comparing = status, !hasConfirmedComparison else { return }
         guard matches else {
             userDisconnected = true
-            return end("Kopplung abgebrochen.")
+            return end(String(localized: "Pairing cancelled.", comment: "Session ended: the numbers did not match."))
         }
         hasConfirmedComparison = true
         channel?.send(.pairConfirmed)
@@ -600,8 +603,8 @@ extension SessionController: PeerSessionDelegate {
             // A new host session starts at full quality; tell it what we want.
             sentLimits = nil
             updateVideoLimits()
-        case .disconnected: end("Verbindung beendet.", retry: true)
-        case .failed: end("Verbindung fehlgeschlagen.", retry: true)
+        case .disconnected: end(String(localized: "Connection ended.", comment: "Session ended."), retry: true)
+        case .failed: end(String(localized: "Connection failed.", comment: "Session ended."), retry: true)
         }
     }
 

@@ -88,9 +88,9 @@ struct SessionView: View {
         .overlay(alignment: .bottom) {
             if controller.isMacLocked, controller.status == .connected {
                 HStack(spacing: 12) {
-                    Label("Mac gesperrt – Passwort eingeben, dann Return", systemImage: "lock.fill")
+                    Label("Mac locked – enter password, then Return", systemImage: "lock.fill")
                     if !controller.isKeyboardVisible {
-                        Button("Tastatur") { controller.isKeyboardVisible = true }
+                        Button("Keyboard") { controller.isKeyboardVisible = true }
                             .buttonStyle(.borderedProminent)
                     }
                 }
@@ -176,22 +176,22 @@ struct SessionView: View {
         case .connected:
             if controller.videoTrack == nil { ProgressView().tint(.white) }
         case .connecting:
-            StatusCard(icon: "hourglass", text: "Verbinde …", showsProgress: true)
+            StatusCard(icon: "hourglass", text: Text("Connecting …"), showsProgress: true)
         case .waitingForApproval:
-            StatusCard(icon: "lock.shield", text: "Bitte die Verbindung am Mac bestätigen.", showsProgress: true)
+            StatusCard(icon: "lock.shield", text: Text("Please confirm the connection on the Mac."), showsProgress: true)
         case let .comparing(code):
             VStack(spacing: 12) {
                 Image(systemName: "link.badge.plus").font(.largeTitle)
                 Text(code).font(.system(size: 44, weight: .semibold, design: .monospaced))
                 if controller.hasConfirmedComparison {
-                    Text("Jetzt am Mac bestätigen, dass dort dieselbe Zahl steht.").multilineTextAlignment(.center)
+                    Text("Now confirm on the Mac that it shows the same number.").multilineTextAlignment(.center)
                     ProgressView()
                 } else {
-                    Text("Steht am Mac genau dieselbe Zahl? Nur dann bestätigen.").multilineTextAlignment(.center)
+                    Text("Does the Mac show exactly the same number? Only then confirm.").multilineTextAlignment(.center)
                     HStack {
-                        Button("Abbrechen", role: .cancel) { controller.confirmComparison(false) }
+                        Button("Cancel", role: .cancel) { controller.confirmComparison(false) }
                             .buttonStyle(.bordered)
-                        Button("Stimmt überein") { controller.confirmComparison(true) }
+                        Button("Matches") { controller.confirmComparison(true) }
                             .buttonStyle(.borderedProminent)
                     }
                 }
@@ -203,11 +203,11 @@ struct SessionView: View {
             CodeEntryCard(message: message, isPairing: controller.target.needsPairing,
                           onSubmit: controller.submit(code:), onSkip: controller.connectWithoutCode)
         case let .reconnecting(attempt):
-            StatusCard(icon: "arrow.triangle.2.circlepath", text: "Verbindung unterbrochen – neuer Versuch (\(attempt)) …", showsProgress: true)
+            StatusCard(icon: "arrow.triangle.2.circlepath", text: Text("Connection interrupted – retrying (\(attempt)) …"), showsProgress: true)
         case let .ended(reason):
             VStack(spacing: 16) {
-                StatusCard(icon: "xmark.circle", text: reason, showsProgress: false)
-                Button("Zurück") { dismiss() }.buttonStyle(.borderedProminent)
+                StatusCard(icon: "xmark.circle", text: Text(verbatim: reason), showsProgress: false)
+                Button("Back") { dismiss() }.buttonStyle(.borderedProminent)
             }
         }
     }
@@ -262,22 +262,22 @@ struct SessionView: View {
             .controlSize(.small)
             .disabled(controller.status != .connected)
             Menu {
-                Picker("Eingabe", selection: $controller.mode) {
+                Picker("Input", selection: $controller.mode) {
                     ForEach(InputMode.allCases) { mode in
-                        Label(mode.title, systemImage: mode.icon).tag(mode)
+                        Label { Text(mode.title) } icon: { Image(systemName: mode.icon) }.tag(mode)
                     }
                 }
             } label: {
                 Image(systemName: controller.mode.icon)
             }
             Menu {
-                Picker("Bild", selection: $controller.energyMode) {
+                Picker("Picture", selection: $controller.energyMode) {
                     ForEach(EnergyMode.allCases) { mode in
-                        Label(mode.title, systemImage: mode.icon).tag(mode)
+                        Label { Text(mode.title) } icon: { Image(systemName: mode.icon) }.tag(mode)
                     }
                 }
                 if controller.energyMode == .automatic {
-                    Text("Gerade: \(controller.energyDecision.summary)")
+                    Text("Currently: \(controller.energyDecision.summary)")
                 }
             } label: {
                 Image(systemName: controller.energyDecision.usesSaver ? "leaf.fill" : "leaf")
@@ -315,7 +315,7 @@ private struct BarHandle: View {
                 let towardCenter = edge == .top ? value.translation.height > 0 : value.translation.height < 0
                 isOpen = towardCenter
             })
-            .accessibilityLabel(edge == .top ? "Leiste oben" : "Sondertasten")
+            .accessibilityLabel(edge == .top ? Text("Top bar") : Text("Special keys"))
             .accessibilityAddTraits(.isButton)
     }
 }
@@ -333,9 +333,9 @@ private struct CodeEntryCard: View {
     var body: some View {
         VStack(spacing: 12) {
             Image(systemName: "lock.rotation").font(.largeTitle)
-            Text("Code aus deiner Authenticator-App").font(.headline)
+            Text("Code from your authenticator app").font(.headline)
             if isPairing {
-                Text("Zum Koppeln mit diesem Mac. Danach bestätigst du hier und am Mac dieselbe Zahl.")
+                Text("For pairing with this Mac. Afterwards you confirm the same number here and on the Mac.")
                     .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
             }
             if let message {
@@ -350,11 +350,11 @@ private struct CodeEntryCard: View {
                 .onChange(of: code) { _, newValue in
                     if newValue.filter(\.isNumber).count == 6 { submit() }
                 }
-            Button("Verbinden", action: submit)
+            Button("Connect", action: submit)
                 .buttonStyle(.borderedProminent)
                 .disabled(code.filter(\.isNumber).count != 6)
             if !isPairing {
-                Button("Ohne Code versuchen", action: onSkip)
+                Button("Try without code", action: onSkip)
                     .font(.footnote)
             }
         }
@@ -374,13 +374,13 @@ private struct CodeEntryCard: View {
 
 private struct StatusCard: View {
     let icon: String
-    let text: String
+    let text: Text
     let showsProgress: Bool
 
     var body: some View {
         VStack(spacing: 12) {
             Image(systemName: icon).font(.largeTitle)
-            Text(text).multilineTextAlignment(.center)
+            text.multilineTextAlignment(.center)
             if showsProgress { ProgressView() }
         }
         .padding(24)
@@ -394,12 +394,27 @@ private struct StatsOverlay: View {
     let profile: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text("RTT  \(format(stats.roundTripMs, "%.0f ms"))")
-            Text("FPS  \(format(stats.framesPerSecond, "%.0f"))")
-            Text("Rate \(format(stats.bitrateKbps.map { $0 / 1000 }, "%.1f Mbit/s"))")
-            Text("Weg  \(routeName)")
-            Text("Bild \(profile)")
+        Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 2) {
+            GridRow {
+                Text(verbatim: "RTT")
+                Text(verbatim: format(stats.roundTripMs, fractionDigits: 0, unit: "ms"))
+            }
+            GridRow {
+                Text(verbatim: "FPS")
+                Text(verbatim: format(stats.framesPerSecond, fractionDigits: 0))
+            }
+            GridRow {
+                Text("Rate", comment: "Stats overlay label: data rate.")
+                Text(verbatim: format(stats.bitrateKbps.map { $0 / 1000 }, fractionDigits: 1, unit: "Mbit/s"))
+            }
+            GridRow {
+                Text("Route", comment: "Stats overlay label: connection route (LAN, internet, relay).")
+                routeName
+            }
+            GridRow {
+                Text("Picture", comment: "Stats overlay label: picture profile (full / power saving).")
+                Text(verbatim: profile)
+            }
         }
         .font(.caption.monospaced())
         .foregroundStyle(.white)
@@ -408,17 +423,20 @@ private struct StatsOverlay: View {
         .allowsHitTesting(false)
     }
 
-    private var routeName: String {
+    private var routeName: Text {
         switch stats.route {
-        case "host": return "LAN direkt"
-        case "srflx", "prflx": return "Internet P2P"
-        case "relay": return "Relay (TURN)"
-        default: return "–"
+        case "host": return Text("Direct LAN")
+        case "srflx", "prflx": return Text(verbatim: "Internet P2P")
+        case "relay": return Text(verbatim: "Relay (TURN)")
+        default: return Text(verbatim: "–")
         }
     }
 
-    private func format(_ value: Double?, _ pattern: String) -> String {
-        value.map { String(format: pattern, $0) } ?? "–"
+    /// Locale-aware number (decimal comma in de/es) with an optional unit.
+    private func format(_ value: Double?, fractionDigits: Int, unit: String? = nil) -> String {
+        guard let value else { return "–" }
+        let number = value.formatted(.number.precision(.fractionLength(fractionDigits)))
+        return unit.map { "\(number) \($0)" } ?? number
     }
 }
 
@@ -497,11 +515,11 @@ struct RemoteVideoView: UIViewRepresentable {
 }
 
 extension EnergyMode {
-    var title: String {
+    var title: LocalizedStringResource {
         switch self {
-        case .automatic: return "Automatisch"
-        case .quality: return "Beste Qualität"
-        case .saver: return "Energiesparen"
+        case .automatic: return "Automatic"
+        case .quality: return "Best quality"
+        case .saver: return "Power saving"
         }
     }
 
@@ -515,14 +533,15 @@ extension EnergyMode {
 }
 
 extension EnergyDecision {
-    /// Short German description for the menu and the stats overlay.
+    /// Short description for the menu and the stats overlay (one format per reason).
     var summary: String {
-        let profile = usesSaver ? "Energiesparen" : "Voll"
+        let profile = usesSaver ? String(localized: "Power saving")
+            : String(localized: "Full", comment: "Picture profile: full quality (opposite of power saving).")
         switch reason {
-        case .lowPowerMode: return "\(profile) – Stromsparmodus"
-        case .thermal: return "\(profile) – iPad warm"
-        case .lowBattery: return "\(profile) – Akku niedrig"
-        case .expensiveNetwork: return "\(profile) – Mobile Daten"
+        case .lowPowerMode: return String(localized: "\(profile) – Low Power Mode", comment: "Picture profile and reason; argument is the profile name.")
+        case .thermal: return String(localized: "\(profile) – iPad warm", comment: "Picture profile and reason; argument is the profile name.")
+        case .lowBattery: return String(localized: "\(profile) – battery low", comment: "Picture profile and reason; argument is the profile name.")
+        case .expensiveNetwork: return String(localized: "\(profile) – mobile data", comment: "Picture profile and reason; argument is the profile name.")
         case .userChoice, .none: return profile
         }
     }

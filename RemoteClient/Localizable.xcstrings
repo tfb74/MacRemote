@@ -1,5 +1,2478 @@
 {
-  "sourceLanguage": "en",
-  "strings": {},
-  "version": "1.0"
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ – Low Power Mode" : {
+      "comment" : "Picture profile and reason; argument is the profile name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ – Stromsparmodus"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ – Low Power Mode"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ – Modo de bajo consumo"
+          }
+        }
+      }
+    },
+    "%@ – battery low" : {
+      "comment" : "Picture profile and reason; argument is the profile name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ – Akku niedrig"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ – battery low"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ – batería baja"
+          }
+        }
+      }
+    },
+    "%@ – iPad warm" : {
+      "comment" : "Picture profile and reason; argument is the profile name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ – iPad warm"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ – iPad warm"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ – iPad caliente"
+          }
+        }
+      }
+    },
+    "%@ – mobile data" : {
+      "comment" : "Picture profile and reason; argument is the profile name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ – Mobile Daten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ – mobile data"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ – datos móviles"
+          }
+        }
+      }
+    },
+    "000000" : {
+      "shouldTranslate" : false
+    },
+    "Add Mac" : {
+      "comment" : "Button and title of the sheet that pairs a Mac by its ID.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac hinzufügen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Mac"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Añadir Mac"
+          }
+        }
+      }
+    },
+    "Another Mac with the same ID is already paired. Please remove it first." : {
+      "comment" : "Pairing failed.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein anderer Mac mit derselben Kennung ist schon gekoppelt. Bitte ihn zuerst entfernen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another Mac with the same ID is already paired. Please remove it first."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ya hay otro Mac con el mismo ID vinculado. Quítalo primero."
+          }
+        }
+      }
+    },
+    "Apple Pencil" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Pencil"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Pencil"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apple Pencil"
+          }
+        }
+      }
+    },
+    "Asleep or offline · tap to wake (on Wi-Fi)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schläft oder offline · antippen zum Aufwecken (im WLAN)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asleep or offline · tap to wake (on Wi-Fi)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "En reposo o sin conexión · toca para activarlo (por Wi-Fi)"
+          }
+        }
+      }
+    },
+    "Authenticator code" : {
+      "comment" : "Placeholder for the 6-digit code.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Authenticator-Code"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Authenticator code"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Código de autenticación"
+          }
+        }
+      }
+    },
+    "Automatic" : {
+      "comment" : "Picture profile: chosen by the app depending on battery, heat and network.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisch"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatic"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Automático"
+          }
+        }
+      }
+    },
+    "Automatic saves battery in Low Power Mode, when warm, on low battery and on mobile data (15 fps, iPad resolution). Or fixed: Best quality / Power saving." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisch spart Akku bei Stromsparmodus, Wärme, niedrigem Akku und mobilen Daten (15 fps, Auflösung des iPads). Oder fest: Beste Qualität / Energiesparen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatic saves battery in Low Power Mode, when warm, on low battery and on mobile data (15 fps, iPad resolution). Or fixed: Best quality / Power saving."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Automático ahorra batería con el modo de bajo consumo, calor, batería baja y datos móviles (15 fps, resolución del iPad). O fijo: Mejor calidad / Ahorro de energía."
+          }
+        }
+      }
+    },
+    "Back" : {
+      "comment" : "Button on the \"session ended\" card.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurück"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Atrás"
+          }
+        }
+      }
+    },
+    "Bars" : {
+      "comment" : "Gesture help section: the bars over the picture (top bar, special keys).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leisten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bars"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Barras"
+          }
+        }
+      }
+    },
+    "Best quality" : {
+      "comment" : "Picture profile.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beste Qualität"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Best quality"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mejor calidad"
+          }
+        }
+      }
+    },
+    "Cancel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbrechen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cancelar"
+          }
+        }
+      }
+    },
+    "Click or drag with the mouse button held down – e.g. to select or draw" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klick bzw. Ziehen mit gedrückter Maustaste – z. B. markieren oder zeichnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Click or drag with the mouse button held down – e.g. to select or draw"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Clic o arrastre con el botón del ratón pulsado, p. ej., para seleccionar o dibujar"
+          }
+        }
+      }
+    },
+    "Code from your authenticator app" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Code aus deiner Authenticator-App"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Code from your authenticator app"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Código de tu app de autenticación"
+          }
+        }
+      }
+    },
+    "Confirm on the Mac that it shows the same number." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bestätige am Mac, dass dort dieselbe Zahl steht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm on the Mac that it shows the same number."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Confirma en el Mac que muestra el mismo número."
+          }
+        }
+      }
+    },
+    "Connect" : {
+      "comment" : "Button below the code field.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbinden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Conectar"
+          }
+        }
+      }
+    },
+    "Connect locally" : {
+      "comment" : "Context menu item.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lokal verbinden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect locally"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Conectar en local"
+          }
+        }
+      }
+    },
+    "Connect via iCloud" : {
+      "comment" : "Context menu item.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Über iCloud verbinden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect via iCloud"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Conectar por iCloud"
+          }
+        }
+      }
+    },
+    "Connecting …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbinde …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecting …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Conectando …"
+          }
+        }
+      }
+    },
+    "Connection display" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbindungsanzeige"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connection display"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Indicador de conexión"
+          }
+        }
+      }
+    },
+    "Connection ended." : {
+      "comment" : "Session ended.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbindung beendet."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connection ended."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Conexión finalizada."
+          }
+        }
+      }
+    },
+    "Connection failed." : {
+      "comment" : "Session ended.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbindung fehlgeschlagen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connection failed."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La conexión ha fallado."
+          }
+        }
+      }
+    },
+    "Connection interrupted – retrying (%lld) …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbindung unterbrochen – neuer Versuch (%lld) …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connection interrupted – retrying (%lld) …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Conexión interrumpida: nuevo intento (%lld) …"
+          }
+        }
+      }
+    },
+    "Connection to the Mac lost." : {
+      "comment" : "Session ended.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbindung zum Mac verloren."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connection to the Mac lost."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se perdió la conexión con el Mac."
+          }
+        }
+      }
+    },
+    "Connects locally over Wi-Fi · long-press for iCloud" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbindet lokal im WLAN · lange drücken für iCloud"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connects locally over Wi-Fi · long-press for iCloud"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se conecta en local por Wi-Fi · mantén pulsado para iCloud"
+          }
+        }
+      }
+    },
+    "Connects via iCloud" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbindet über iCloud"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connects via iCloud"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se conecta por iCloud"
+          }
+        }
+      }
+    },
+    "Currently: %@" : {
+      "comment" : "Menu line in automatic picture mode; argument describes the current profile.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gerade: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Currently: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ahora: %@"
+          }
+        }
+      }
+    },
+    "Direct" : {
+      "comment" : "Input mode: the finger is the cursor.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Direkt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Direct"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Directo"
+          }
+        }
+      }
+    },
+    "Direct LAN" : {
+      "comment" : "Stats overlay: connection route.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LAN direkt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Direct LAN"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "LAN directa"
+          }
+        }
+      }
+    },
+    "Direct or trackpad" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Direkt oder Trackpad"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Direct or trackpad"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Directo o trackpad"
+          }
+        }
+      }
+    },
+    "Direct: your finger is the pointer (default). Trackpad: like on a MacBook, the pointer moves relatively." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Direkt: der Finger ist der Zeiger (Standard). Trackpad: wie am MacBook, der Zeiger bewegt sich relativ."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Direct: your finger is the pointer (default). Trackpad: like on a MacBook, the pointer moves relatively."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Directo: tu dedo es el puntero (predeterminado). Trackpad: como en un MacBook, el puntero se mueve de forma relativa."
+          }
+        }
+      }
+    },
+    "Disconnected." : {
+      "comment" : "Session ended: the user left on purpose.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Getrennt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disconnected."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Desconectado."
+          }
+        }
+      }
+    },
+    "Does the Mac show exactly the same number? Only then confirm." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steht am Mac genau dieselbe Zahl? Nur dann bestätigen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Does the Mac show exactly the same number? Only then confirm."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "¿Muestra el Mac exactamente el mismo número? Confirma solo entonces."
+          }
+        }
+      }
+    },
+    "Double-tap or squeeze the Pencil" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Doppeltippen oder Drücken am Pencil"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Double-tap or squeeze the Pencil"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Toca dos veces o aprieta el Pencil"
+          }
+        }
+      }
+    },
+    "Drag, e.g. move windows or select text" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ziehen, z. B. Fenster oder Text markieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag, e.g. move windows or select text"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Arrastrar, p. ej., mover ventanas o seleccionar texto"
+          }
+        }
+      }
+    },
+    "For pairing with this Mac. Afterwards you confirm the same number here and on the Mac." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Koppeln mit diesem Mac. Danach bestätigst du hier und am Mac dieselbe Zahl."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For pairing with this Mac. Afterwards you confirm the same number here and on the Mac."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Para vincular con este Mac. Después confirmas aquí y en el Mac el mismo número."
+          }
+        }
+      }
+    },
+    "Full" : {
+      "comment" : "Picture profile: full quality (opposite of power saving).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voll"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Completa"
+          }
+        }
+      }
+    },
+    "Got it" : {
+      "comment" : "Button that closes the gesture help.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los geht’s"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Got it"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Entendido"
+          }
+        }
+      }
+    },
+    "Handles at the top and bottom center" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Griffe oben und unten in der Mitte"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Handles at the top and bottom center"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tiradores arriba y abajo en el centro"
+          }
+        }
+      }
+    },
+    "Hold your finger still on a text field for 2 seconds until it vibrates – the keyboard then appears by itself. Otherwise use the bar at the top. A hardware keyboard works directly." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finger 2 Sekunden still in ein Textfeld halten, bis es vibriert – dann kommt sie von selbst. Sonst über die Leiste oben. Eine Hardware-Tastatur funktioniert direkt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold your finger still on a text field for 2 seconds until it vibrates – the keyboard then appears by itself. Otherwise use the bar at the top. A hardware keyboard works directly."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mantén el dedo quieto 2 segundos sobre un campo de texto hasta que vibre; el teclado aparece solo. Si no, usa la barra superior. Un teclado físico funciona directamente."
+          }
+        }
+      }
+    },
+    "How to control your Mac" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "So bedienst du deinen Mac"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How to control your Mac"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cómo controlar tu Mac"
+          }
+        }
+      }
+    },
+    "Ignored while the Pencil is in use" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird ignoriert, solange der Pencil im Einsatz ist"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignored while the Pencil is in use"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se ignora mientras se usa el Pencil"
+          }
+        }
+      }
+    },
+    "Image from the Mac clipboard applied" : {
+      "comment" : "Info after the Mac clipboard image was put on the iPad clipboard.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bild aus der Mac-Zwischenablage übernommen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Image from the Mac clipboard applied"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Imagen del portapapeles del Mac aplicada"
+          }
+        }
+      }
+    },
+    "Input" : {
+      "comment" : "Picker title in the menu: input mode (direct / trackpad).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eingabe"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Input"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Entrada"
+          }
+        }
+      }
+    },
+    "Keyboard" : {
+      "comment" : "Button in the lock banner; also gesture help row.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tastatur"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keyboard"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Teclado"
+          }
+        }
+      }
+    },
+    "Lands on the Mac in Downloads › MacRemote." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Landet am Mac in Downloads › MacRemote."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lands on the Mac in Downloads › MacRemote."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Llega al Mac en Descargas › MacRemote."
+          }
+        }
+      }
+    },
+    "Local Wi-Fi only – iCloud unavailable: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur lokales WLAN – iCloud nicht verfügbar: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Local Wi-Fi only – iCloud unavailable: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Solo Wi-Fi local: iCloud no disponible: %@"
+          }
+        }
+      }
+    },
+    "Mac asleep?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac schläft?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac asleep?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "¿El Mac está en reposo?"
+          }
+        }
+      }
+    },
+    "Mac locked – enter password, then Return" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac gesperrt – Passwort eingeben, dann Return"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac locked – enter password, then Return"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mac bloqueado: introduce la contraseña y pulsa Intro"
+          }
+        }
+      }
+    },
+    "MacRemote ID, e.g. K7QM-4XPA" : {
+      "comment" : "Placeholder; keep the example ID.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacRemote-ID, z. B. K7QM-4XPA"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacRemote ID, e.g. K7QM-4XPA"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ID de MacRemote, p. ej., K7QM-4XPA"
+          }
+        }
+      }
+    },
+    "Macs on the same Wi-Fi and paired Macs (via iCloud) appear here." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Macs im selben WLAN und gekoppelte Macs (über iCloud) erscheinen hier."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Macs on the same Wi-Fi and paired Macs (via iCloud) appear here."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Los Mac en la misma red Wi-Fi y los Mac vinculados (por iCloud) aparecen aquí."
+          }
+        }
+      }
+    },
+    "Macs on the same Wi-Fi appear automatically. To connect from afar, add a Mac with its MacRemote ID and authenticator code." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Macs im selben WLAN erscheinen von selbst. Für unterwegs: Mac mit MacRemote-ID und Authenticator-Code hinzufügen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Macs on the same Wi-Fi appear automatically. To connect from afar, add a Mac with its MacRemote ID and authenticator code."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Los Mac en la misma red Wi-Fi aparecen solos. Para conectarte desde lejos, añade un Mac con su ID de MacRemote y su código de autenticación."
+          }
+        }
+      }
+    },
+    "Macs on the same Wi-Fi appear here. Connecting to iCloud …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Macs im selben WLAN erscheinen hier. iCloud wird verbunden …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Macs on the same Wi-Fi appear here. Connecting to iCloud …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Los Mac en la misma red Wi-Fi aparecen aquí. Conectando con iCloud …"
+          }
+        }
+      }
+    },
+    "Matches" : {
+      "comment" : "Button: the number matches the one on the Mac.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stimmt überein"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Matches"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Coincide"
+          }
+        }
+      }
+    },
+    "Mouse" : {
+      "comment" : "Gesture help section.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maus"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mouse"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ratón"
+          }
+        }
+      }
+    },
+    "Move the pointer without clicking" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mauszeiger bewegen, ohne zu klicken"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move the pointer without clicking"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mover el puntero sin hacer clic"
+          }
+        }
+      }
+    },
+    "Moves the pointer (iPad Pro with M2 or later)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bewegt den Zeiger (iPad Pro ab M2)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moves the pointer (iPad Pro with M2 or later)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mueve el puntero (iPad Pro con M2 o posterior)"
+          }
+        }
+      }
+    },
+    "No Mac yet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch kein Mac"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Mac yet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Todavía no hay ningún Mac"
+          }
+        }
+      }
+    },
+    "Now confirm on the Mac that it shows the same number." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jetzt am Mac bestätigen, dass dort dieselbe Zahl steht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Now confirm on the Mac that it shows the same number."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ahora confirma en el Mac que muestra el mismo número."
+          }
+        }
+      }
+    },
+    "Offline" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sin conexión"
+          }
+        }
+      }
+    },
+    "On Wi-Fi · tap to pair" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im WLAN · zum Koppeln antippen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On Wi-Fi · tap to pair"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "En Wi-Fi · toca para vincular"
+          }
+        }
+      }
+    },
+    "Pair" : {
+      "comment" : "Button: pair this iPad with the Mac (verb).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koppeln"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pair"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vincular"
+          }
+        }
+      }
+    },
+    "Pairing cancelled." : {
+      "comment" : "Session ended: the numbers did not match.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopplung abgebrochen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pairing cancelled."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vinculación cancelada."
+          }
+        }
+      }
+    },
+    "Paste" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einfügen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pegar"
+          }
+        }
+      }
+    },
+    "Pencil hovering over the display" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pencil über dem Display"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pencil hovering over the display"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pencil sobre la pantalla"
+          }
+        }
+      }
+    },
+    "Picture" : {
+      "comment" : "Stats overlay label: picture profile (full / power saving).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bild"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Picture"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Imagen"
+          }
+        }
+      }
+    },
+    "Picture (leaf symbol)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bild (Blatt-Symbol)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Picture (leaf symbol)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Imagen (símbolo de hoja)"
+          }
+        }
+      }
+    },
+    "Please confirm the connection on the Mac." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bitte die Verbindung am Mac bestätigen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Please confirm the connection on the Mac."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Confirma la conexión en el Mac."
+          }
+        }
+      }
+    },
+    "Power saving" : {
+      "comment" : "Picture profile (opposite of best quality).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Energiesparen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Power saving"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ahorro de energía"
+          }
+        }
+      }
+    },
+    "Press and hold, then drag" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lange drücken und ziehen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Press and hold, then drag"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mantén pulsado y arrastra"
+          }
+        }
+      }
+    },
+    "Rate" : {
+      "comment" : "Stats overlay label: data rate.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rate"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rate"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tasa"
+          }
+        }
+      }
+    },
+    "Remove pairing" : {
+      "comment" : "Context menu item (destructive).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopplung entfernen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove pairing"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Quitar vinculación"
+          }
+        }
+      }
+    },
+    "Response time, frames per second, data rate, route (Wi-Fi, internet, relay)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antwortzeit, Bilder pro Sekunde, Datenrate, Weg (WLAN, Internet, Relay)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Response time, frames per second, data rate, route (Wi-Fi, internet, relay)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tiempo de respuesta, fotogramas por segundo, tasa de datos, ruta (Wi-Fi, internet, relay)"
+          }
+        }
+      }
+    },
+    "Rest your hand" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hand auflegen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rest your hand"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apoya la mano"
+          }
+        }
+      }
+    },
+    "Right-click" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechtsklick"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Right-click"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Clic derecho"
+          }
+        }
+      }
+    },
+    "Route" : {
+      "comment" : "Stats overlay label: connection route (LAN, internet, relay).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weg"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Route"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ruta"
+          }
+        }
+      }
+    },
+    "Scroll" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scrollen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scroll"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Desplazar"
+          }
+        }
+      }
+    },
+    "Send file" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datei senden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send file"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Enviar archivo"
+          }
+        }
+      }
+    },
+    "Sends your clipboard to the Mac. Anything copied on the Mac lands on the iPad automatically." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schickt deine Zwischenablage an den Mac. Am Mac Kopiertes landet automatisch auf dem iPad."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sends your clipboard to the Mac. Anything copied on the Mac lands on the iPad automatically."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Envía tu portapapeles al Mac. Lo que copies en el Mac llega solo al iPad."
+          }
+        }
+      }
+    },
+    "Special keys" : {
+      "comment" : "VoiceOver label of the bottom handle.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sondertasten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Special keys"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Teclas especiales"
+          }
+        }
+      }
+    },
+    "Special keys (handle at the bottom)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sondertasten (Griff unten)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Special keys (handle at the bottom)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Teclas especiales (tirador inferior)"
+          }
+        }
+      }
+    },
+    "Spread two fingers apart" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwei Finger auseinanderziehen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spread two fingers apart"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Separa dos dedos"
+          }
+        }
+      }
+    },
+    "Swipe with one finger" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit einem Finger wischen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swipe with one finger"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Desliza con un dedo"
+          }
+        }
+      }
+    },
+    "Swipe with two fingers" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit zwei Fingern wischen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swipe with two fingers"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Desliza con dos dedos"
+          }
+        }
+      }
+    },
+    "Tap / draw a stroke" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippen / Strich ziehen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap / draw a stroke"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Toca / traza una línea"
+          }
+        }
+      }
+    },
+    "Tap it in the list: the iPad wakes it on the same Wi-Fi. “Keep awake” on the Mac (Settings) makes it reachable from anywhere." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In der Liste antippen: Das iPad weckt ihn im selben WLAN auf. Am Mac „Wach halten“ (Einstellungen) macht ihn auch unterwegs erreichbar."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap it in the list: the iPad wakes it on the same Wi-Fi. “Keep awake” on the Mac (Settings) makes it reachable from anywhere."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tócalo en la lista: el iPad lo activa si está en la misma red Wi-Fi. «Mantener activo» en el Mac (Ajustes) lo hace accesible desde cualquier lugar."
+          }
+        }
+      }
+    },
+    "Tap or swipe: brings the bars over the picture – the rest of the display belongs to the Mac." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antippen oder wegziehen: holt die Leisten über das Bild – der Rest des Displays gehört dem Mac."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap or swipe: brings the bars over the picture – the rest of the display belongs to the Mac."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Toca o desliza: muestra las barras sobre la imagen; el resto de la pantalla es del Mac."
+          }
+        }
+      }
+    },
+    "Tap with two fingers" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit zwei Fingern tippen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap with two fingers"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Toca con dos dedos"
+          }
+        }
+      }
+    },
+    "Text too long for the clipboard (max. %@ characters)." : {
+      "comment" : "Argument is the formatted character limit.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text zu lang für die Zwischenablage (max. %@ Zeichen)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text too long for the clipboard (max. %@ characters)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Texto demasiado largo para el portapapeles (máx. %@ caracteres)."
+          }
+        }
+      }
+    },
+    "The ID is shown in the MacRemote Host menu, the code in your authenticator app. Afterwards the Mac shows the same number as here – confirm it there." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die ID steht im Menü von MacRemote Host, der Code in deiner Authenticator-App. Danach erscheint am Mac dieselbe Zahl wie hier – dort bestätigen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The ID is shown in the MacRemote Host menu, the code in your authenticator app. Afterwards the Mac shows the same number as here – confirm it there."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El ID aparece en el menú de MacRemote Host y el código en tu app de autenticación. Después el Mac muestra el mismo número que aquí: confírmalo allí."
+          }
+        }
+      }
+    },
+    "The Mac could not identify itself. Pairing aborted." : {
+      "comment" : "Session ended during pairing.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Mac konnte sich nicht ausweisen. Kopplung abgebrochen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Mac could not identify itself. Pairing aborted."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El Mac no pudo identificarse. Vinculación cancelada."
+          }
+        }
+      }
+    },
+    "The Mac declined the connection." : {
+      "comment" : "Session ended.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Mac hat die Verbindung abgelehnt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Mac declined the connection."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El Mac rechazó la conexión."
+          }
+        }
+      }
+    },
+    "The Mac ended the connection." : {
+      "comment" : "Session ended.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Mac hat die Verbindung beendet."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Mac ended the connection."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El Mac finalizó la conexión."
+          }
+        }
+      }
+    },
+    "The device on the Wi-Fi could not identify itself as “%@”. Connection aborted for security reasons." : {
+      "comment" : "Session ended: LAN host failed the key check; argument is the Mac name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Gerät im WLAN konnte sich nicht als „%@“ ausweisen. Verbindung aus Sicherheitsgründen abgebrochen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The device on the Wi-Fi could not identify itself as “%@”. Connection aborted for security reasons."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El dispositivo de la red Wi-Fi no pudo identificarse como «%@». Conexión cancelada por motivos de seguridad."
+          }
+        }
+      }
+    },
+    "Top bar" : {
+      "comment" : "VoiceOver label of the top handle.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leiste oben"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top bar"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Barra superior"
+          }
+        }
+      }
+    },
+    "Trackpad" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trackpad"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trackpad"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Trackpad"
+          }
+        }
+      }
+    },
+    "Try without code" : {
+      "comment" : "Small button under the code field: connect without a code.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Code versuchen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try without code"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Probar sin código"
+          }
+        }
+      }
+    },
+    "View" : {
+      "comment" : "Gesture help section.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ansicht"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vista"
+          }
+        }
+      }
+    },
+    "Wake (on Wi-Fi)" : {
+      "comment" : "Context menu item: sends a Wake-on-LAN packet.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufwecken (im WLAN)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wake (on Wi-Fi)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Activar (por Wi-Fi)"
+          }
+        }
+      }
+    },
+    "Wake signal sent – the Mac will appear shortly if it is on the same Wi-Fi" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weckruf gesendet – Mac erscheint gleich, wenn er im selben WLAN ist"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wake signal sent – the Mac will appear shortly if it is on the same Wi-Fi"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Señal de activación enviada: el Mac aparecerá enseguida si está en la misma red Wi-Fi"
+          }
+        }
+      }
+    },
+    "Wherever you tap, it clicks – tap twice quickly to double-click" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wo du tippst, wird geklickt – zweimal schnell für Doppelklick"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wherever you tap, it clicks – tap twice quickly to double-click"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Donde toques, se hace clic; toca dos veces rápido para hacer doble clic"
+          }
+        }
+      }
+    },
+    "Your finger is the mouse pointer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Finger ist der Mauszeiger"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your finger is the mouse pointer"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tu dedo es el puntero del ratón"
+          }
+        }
+      }
+    },
+    "Zoom – the view follows the pointer or the finger at the edge" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoomen – die Ansicht folgt dem Zeiger bzw. dem Finger am Rand"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoom – the view follows the pointer or the finger at the edge"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Zoom: la vista sigue al puntero o al dedo en el borde"
+          }
+        }
+      }
+    },
+    "esc, ⇥, ⌃, ⌥, ⇧, ⌘, arrows – modifier keys apply to the next key." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "esc, ⇥, ⌃, ⌥, ⇧, ⌘, Pfeile – Sondertasten gelten für die nächste Taste."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "esc, ⇥, ⌃, ⌥, ⇧, ⌘, arrows – modifier keys apply to the next key."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "esc, ⇥, ⌃, ⌥, ⇧, ⌘, flechas: las teclas especiales se aplican a la siguiente tecla."
+          }
+        }
+      }
+    },
+    "“%@” could not be read." : {
+      "comment" : "Argument is a file name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ konnte nicht gelesen werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” could not be read."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "«%@» no se pudo leer."
+          }
+        }
+      }
+    },
+    "“%@” could not be saved." : {
+      "comment" : "Argument is a file name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ konnte nicht gespeichert werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” could not be saved."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "«%@» no se pudo guardar."
+          }
+        }
+      }
+    },
+    "“%@” received – Files › MacRemote › MacRemote" : {
+      "comment" : "Info after receiving a file; argument is the file name. The folder names are literal (Files app: app folder, then receive folder).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ empfangen – Dateien › MacRemote › MacRemote"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” received – Files › MacRemote › MacRemote"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "«%@» recibido – Archivos › MacRemote › MacRemote"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
 }

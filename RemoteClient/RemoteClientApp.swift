@@ -150,15 +150,15 @@ struct HostListView: View {
         .overlay {
             if browser.hosts.isEmpty {
                 ContentUnavailableView {
-                    Label("Noch kein Mac", systemImage: "desktopcomputer")
+                    Label("No Mac yet", systemImage: "desktopcomputer")
                 } description: {
-                    Text("Macs im selben WLAN erscheinen von selbst. Für unterwegs: Mac mit MacRemote-ID und Authenticator-Code hinzufügen.")
+                    Text("Macs on the same Wi-Fi appear automatically. To connect from afar, add a Mac with its MacRemote ID and authenticator code.")
                 } actions: {
-                    Button("Mac hinzufügen") { showsAddMac = true }.buttonStyle(.borderedProminent)
+                    Button("Add Mac") { showsAddMac = true }.buttonStyle(.borderedProminent)
                 }
             }
         }
-        .navigationTitle("MacRemote")
+        .navigationTitle(Text(verbatim: "MacRemote"))
         .toolbar {
             Button { showsAddMac = true } label: { Image(systemName: "plus") }
         }
@@ -173,11 +173,11 @@ struct HostListView: View {
         .onDisappear(perform: browser.stop)
     }
 
-    private var footerText: String {
+    private var footerText: LocalizedStringKey {
         switch browser.cloudStatus {
-        case .ready: return "Macs im selben WLAN und gekoppelte Macs (über iCloud) erscheinen hier."
-        case .starting: return "Macs im selben WLAN erscheinen hier. iCloud wird verbunden …"
-        case let .unavailable(reason): return "Nur lokales WLAN – iCloud nicht verfügbar: \(reason)"
+        case .ready: return "Macs on the same Wi-Fi and paired Macs (via iCloud) appear here."
+        case .starting: return "Macs on the same Wi-Fi appear here. Connecting to iCloud …"
+        case let .unavailable(reason): return "Local Wi-Fi only – iCloud unavailable: \(reason)"
         }
     }
 }
@@ -204,30 +204,30 @@ private struct HostRow: View {
         }
         .contextMenu {
             if wakeInfo != nil {
-                Button("Aufwecken (im WLAN)", systemImage: "power", action: wake)
+                Button("Wake (on Wi-Fi)", systemImage: "power", action: wake)
             }
             if let endpoint = host.endpoint {
-                NavigationLink("Lokal verbinden", value: SessionTarget(name: host.name, route: .lan(endpoint, host: host.paired),
+                NavigationLink("Connect locally", value: SessionTarget(name: host.name, route: .lan(endpoint, host: host.paired),
                                                                        needsPairing: host.paired == nil))
             }
             if let peer = host.paired, host.isCloudOnline {
-                NavigationLink("Über iCloud verbinden", value: SessionTarget(name: host.name, route: .cloud(deviceID: peer.id)))
+                NavigationLink("Connect via iCloud", value: SessionTarget(name: host.name, route: .cloud(deviceID: peer.id)))
             }
             if host.paired != nil {
-                Button("Kopplung entfernen", role: .destructive, action: onForget)
+                Button("Remove pairing", role: .destructive, action: onForget)
             }
         }
     }
 
     /// Says what a tap does, so nobody expects iCloud and silently gets the LAN.
-    private var subtitle: String {
+    private var subtitle: LocalizedStringKey {
         switch host.preferredRoute {
-        case .lan where host.paired == nil: return "Im WLAN · zum Koppeln antippen"
-        case .lan: return "Verbindet lokal im WLAN · lange drücken für iCloud"
-        case .cloud: return "Verbindet über iCloud"
+        case .lan where host.paired == nil: return "On Wi-Fi · tap to pair"
+        case .lan: return "Connects locally over Wi-Fi · long-press for iCloud"
+        case .cloud: return "Connects via iCloud"
         case nil where wakeSentAt.map({ Date().timeIntervalSince($0) < 60 }) == true:
-            return "Weckruf gesendet – Mac erscheint gleich, wenn er im selben WLAN ist"
-        case nil where wakeInfo != nil: return "Schläft oder offline · antippen zum Aufwecken (im WLAN)"
+            return "Wake signal sent – the Mac will appear shortly if it is on the same Wi-Fi"
+        case nil where wakeInfo != nil: return "Asleep or offline · tap to wake (on Wi-Fi)"
         case nil: return "Offline"
         }
     }
@@ -280,22 +280,22 @@ private struct AddMacView: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("MacRemote-ID, z. B. K7QM-4XPA", text: $macID)
+                    TextField("MacRemote ID, e.g. K7QM-4XPA", text: $macID)
                         .textInputAutocapitalization(.characters)
                         .autocorrectionDisabled()
                         .font(.body.monospaced())
-                    TextField("Authenticator-Code", text: $code)
+                    TextField("Authenticator code", text: $code)
                         .keyboardType(.numberPad)
                         .textContentType(.oneTimeCode)
                         .font(.body.monospaced())
                 } footer: {
-                    Text("Die ID steht im Menü von MacRemote Host, der Code in deiner Authenticator-App. Danach erscheint am Mac dieselbe Zahl wie hier – dort bestätigen.")
+                    Text("The ID is shown in the MacRemote Host menu, the code in your authenticator app. Afterwards the Mac shows the same number as here – confirm it there.")
                 }
                 if let comparisonCode {
                     Section {
                         VStack(spacing: 8) {
                             Text(comparisonCode).font(.system(size: 44, weight: .semibold, design: .monospaced))
-                            Text("Bestätige am Mac, dass dort dieselbe Zahl steht.").foregroundStyle(.secondary)
+                            Text("Confirm on the Mac that it shows the same number.").foregroundStyle(.secondary)
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
@@ -305,15 +305,15 @@ private struct AddMacView: View {
                     Section { Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
                 }
             }
-            .navigationTitle("Mac hinzufügen")
+            .navigationTitle("Add Mac")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     if isPairing {
                         ProgressView()
                     } else {
-                        Button("Koppeln", action: pair).disabled(!isValid)
+                        Button("Pair", action: pair).disabled(!isValid)
                     }
                 }
             }

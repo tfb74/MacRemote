@@ -7,10 +7,6 @@ final class CatalogTests: XCTestCase {
     /// Files not yet migrated to English literals (German umlauts / ß / „ in string literals).
     /// Every localization task shrinks this list; T10 leaves it empty.
     static let germanLiteralExceptions: Set<String> = [
-        "RemoteClient/GestureHelpView.swift",
-        "RemoteClient/RemoteClientApp.swift",
-        "RemoteClient/SessionController.swift",
-        "RemoteClient/SessionView.swift",
     ]
 
     // MARK: Paths
