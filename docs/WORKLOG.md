@@ -2,6 +2,9 @@
 
 Neueste Einträge oben.
 
+## 2026-10-30 – Sprachen am Gerät geprüft
+- Nutzer hat die Oberflächen in den neuen Sprachen am Gerät angesehen: „ist gut“. Englisch/Deutsch freigegeben, keine abgeschnittenen Texte gemeldet. Offen bleibt nur die Spanisch-Prüfung durch einen Muttersprachler vor dem App Store.
+
 ## 2026-10-30 – Sprachen Deutsch, Englisch, Spanisch (D23, T0–T12)
 - Beide Apps und das Kit: Englisch im Code, Deutsch wortgetreu und spanischer Entwurf in String Catalogs (Mac 106, iPad 111 Texte, Kit mit Ablehnungsgründen/Hinweisen und Plural). Kein deutsches Literal mehr im Code (Ausnahmeliste leer).
 - Meldungen vom Mac (Ablehnung, Aufnahme-Hinweis, „Datei liegt am Mac“) kommen mit Schlüssel und erscheinen in der iPad-Sprache; ältere Gegenstellen sehen weiter den Mac-Text (Legacy-Decoder-Tests).
