@@ -136,6 +136,7 @@ final class HostBrowser: ObservableObject {
 struct HostListView: View {
     @StateObject private var browser = HostBrowser()
     @State private var showsAddMac = false
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         List {
@@ -160,7 +161,17 @@ struct HostListView: View {
         }
         .navigationTitle(Text(verbatim: "MacRemote"))
         .toolbar {
-            Button { showsAddMac = true } label: { Image(systemName: "plus") }
+            // iOS switches an app's language only in Settings (MacRemote › Language); this opens that page.
+            ToolbarItem(placement: .topBarLeading) {
+                Button {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                } label: {
+                    Label("Language", systemImage: "globe")
+                }
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Button { showsAddMac = true } label: { Image(systemName: "plus") }
+            }
         }
         .sheet(isPresented: $showsAddMac) {
             AddMacView(relay: browser.relay)

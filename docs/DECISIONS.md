@@ -130,6 +130,12 @@ Wunsch des Nutzers: Der Mac soll während einer Sitzung dunkel sein; „lokal sp
 - Beim Beenden des Hosts wird Helligkeit und Sichtschutz immer zurückgesetzt.
 *Verworfen*: lokale Eingaben blockieren (Person am Mac könnte nicht eingreifen, widerspricht D22), Bildschirm ausschalten (ScreenCaptureKit liefert dann nichts mehr), externe Monitore dimmen (DDC, unzuverlässig – der Sichtschutz deckt sie ab).
 
+### D25 – Sprachumschalter in den Apps (2026-11-01)
+Wunsch des Nutzers: Sprache in beiden Apps umschaltbar, nicht nur über das System.
+- **Mac**: Auswahl „Sprache“ in Einstellungen › Allgemein (Wie System / English / Deutsch / Español, Namen jeweils in der eigenen Sprache). Gespeichert als `AppleLanguages` in den Defaults der App – dieselbe Einstellung wie Systemeinstellungen › Sprache & Region › Apps. Wirkt nach Neustart; die App fragt „Jetzt neu starten“ und startet sich über ein kleines Shell-Skript neu, das auf das Ende des alten Prozesses wartet (normales Beenden, damit iPads die Offline-Meldung bekommen).
+- **iPad**: Globus-Knopf in der Mac-Liste öffnet die Einstellungen (`openSettingsURLString`), dort MacRemote › Sprache. iOS erlaubt keinen Sprachwechsel zur Laufzeit, private Einstellungs-URLs würden im Review abgelehnt. Im Simulator landet ein Kaltstart von Einstellungen auf „Allgemein“; auf dem Gerät noch prüfen.
+*Verworfen*: Sprache zur Laufzeit ohne Neustart umschalten (eigenes Bundle-Laden, betrifft nicht System-Texte und Info.plist), `AppleLanguages` auf dem iPad selbst setzen (wirkt erst nach Neustart, den die App nicht auslösen darf).
+
 ### D21 – Release-Weg: Skripte, Hardened Runtime nur im Release (2026-10-30)
 - Mac-Host: `scripts/release-mac.sh` (Archiv → Export Developer ID → Notarisierung + Stapeln der App → signiertes, notarisiertes DMG). iOS: `scripts/release-ios.sh` (Archiv → Upload zu App Store Connect). Ablauf und Einrichtung in `docs/RELEASE.md`.
 - Hardened Runtime nur in der Release-Konfiguration: Pflicht für die Notarisierung; Debug bleibt unverändert, damit laufende Tests und Rechte nicht gestört werden. WebRTC.framework wird beim Archivieren mit dem eigenen Team signiert, daher keine Ausnahme für Library Validation nötig.

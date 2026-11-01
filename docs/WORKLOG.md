@@ -2,6 +2,15 @@
 
 Neueste Einträge oben.
 
+## 2026-11-01 – Sprachumschalter (D25)
+- Mac: Einstellungen › Allgemein › Sprache, mit Frage „Jetzt neu starten“. Neue Texte in de/es (es als `needs_review`). Build ok; gebaute Bundles enthalten die Übersetzungen, Neustart-Wartelogik einzeln geprüft. Picker selbst nicht angeklickt (Host ist ein Menüleisten-Agent, für die Computersteuerung nicht erreichbar).
+- iPad: Globus-Knopf links oben öffnet die Einstellungen; MacRemote › Sprache vorhanden und funktioniert. Im Simulator landet ein Kaltstart von Einstellungen auf „Allgemein“ – auf dem echten iPad prüfen.
+
+## 2026-11-01 – Neue App-Icons, gestaltetes DMG
+- Icons als Paar (`scripts/make-icon.swift host|client`): Mac = Monitor mit Cursor und Funkwellen (macOS-Kachel mit Schatten), iPad = iPad mit Mini-Mac und Cursor (randlos, ohne Alphakanal wegen App Store).
+- DMG über `scripts/make-dmg.sh` (von `release-mac.sh` aufgerufen): Hintergrund mit Pfeil und Hinweis (`make-dmg-background.swift`, @1x/@2x), Volume-Icon, festes Finder-Layout. Finder löscht `.VolumeIcon.icns` beim Layout, darum wird das Icon danach gesetzt. Mit der Debug-App getestet, Release-Lauf steht aus.
+- Der Finder-Schritt braucht beim ersten Lauf die Automation-Freigabe (Terminal → Finder).
+
 ## 2026-10-30 – iOS-Build in App Store Connect
 - Xcode 27.1 (27A9275) nach `/Applications/Xcode-27.1.app` installiert, `release-ios.sh` kann per `XCODE=…` damit bauen.
 - Build 202610301744 hochgeladen („Uploaded RemoteClient“), erscheint nach Apples Verarbeitung in TestFlight.

@@ -844,6 +844,52 @@
         }
       }
     },
+    "Language" : {
+      "comment" : "Settings › General: picker label for the app language.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprache"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Language"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Idioma"
+          }
+        }
+      }
+    },
+    "Later" : {
+      "comment" : "Alert button: keep running, apply language at next launch.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Später"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Later"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Más tarde"
+          }
+        }
+      }
+    },
     "MacRemote ID" : {
       "localizations" : {
         "de" : {
@@ -1448,6 +1494,75 @@
         }
       }
     },
+    "Restart MacRemote now?" : {
+      "comment" : "Alert title after changing the app language.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacRemote jetzt neu starten?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restart MacRemote now?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "¿Reiniciar MacRemote ahora?"
+          }
+        }
+      }
+    },
+    "Restart Now" : {
+      "comment" : "Alert button: relaunch the app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jetzt neu starten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restart Now"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reiniciar ahora"
+          }
+        }
+      }
+    },
+    "Same as system" : {
+      "comment" : "Language picker option: follow the macOS language.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie System"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Same as system"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Igual que el sistema"
+          }
+        }
+      }
+    },
     "Save & Test" : {
       "localizations" : {
         "de" : {
@@ -1981,6 +2096,29 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "ID de clave TURN"
+          }
+        }
+      }
+    },
+    "The new language is used after a restart. A running remote session is disconnected." : {
+      "comment" : "Alert message after changing the app language.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die neue Sprache gilt nach einem Neustart. Eine laufende Fernsteuerung wird dabei getrennt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The new language is used after a restart. A running remote session is disconnected."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El nuevo idioma se aplica tras reiniciar. Se desconectará la sesión remota en curso."
           }
         }
       }

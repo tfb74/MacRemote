@@ -1,63 +1,123 @@
-// Renders the 1024 px app icon: screen with a cursor on a blue gradient.
-// Usage: swift scripts/make-icon.swift <output.png> [--mac]  (--mac: rounded tile with margin)
+// Renders the 1024 px app icons. Both share the brand: blue gradient, dark cursor, connection waves.
+// Host = Mac display on a stand, client = iPad showing the remote Mac.
+// Usage: swift scripts/make-icon.swift <output.png> host|client
+//   host is drawn as a macOS tile (transparent margin, rounded, shadow); client is full bleed without alpha (App Store).
 import AppKit
 
 let args = CommandLine.arguments
 let out = args[1]
-let mac = args.contains("--mac")
+let host = args.count > 2 && args[2] == "host"
 let size: CGFloat = 1024
 let cs = CGColorSpace(name: CGColorSpace.sRGB)!
 let ctx = CGContext(data: nil, width: Int(size), height: Int(size), bitsPerComponent: 8, bytesPerRow: 0,
-                    space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+                    space: cs, bitmapInfo: (host ? CGImageAlphaInfo.premultipliedLast : .noneSkipLast).rawValue)!
+
+func rgb(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat = 1) -> CGColor {
+    CGColor(srgbRed: r, green: g, blue: b, alpha: a)
+}
+let white = rgb(1, 1, 1)
+let ink = rgb(0.05, 0.10, 0.28)
 
 // macOS icons sit on a transparent canvas with ~10 % margin and rounded corners; iOS is full bleed.
-let tile = mac ? CGRect(x: 100, y: 100, width: 824, height: 824) : CGRect(x: 0, y: 0, width: size, height: size)
-if mac {
-    ctx.addPath(CGPath(roundedRect: tile, cornerWidth: 185, cornerHeight: 185, transform: nil))
-    ctx.clip()
-}
-let gradient = CGGradient(colorsSpace: cs, colors: [
-    CGColor(srgbRed: 0.10, green: 0.45, blue: 0.98, alpha: 1),
-    CGColor(srgbRed: 0.03, green: 0.20, blue: 0.62, alpha: 1),
-] as CFArray, locations: [0, 1])!
-ctx.drawLinearGradient(gradient, start: CGPoint(x: tile.minX, y: tile.maxY), end: CGPoint(x: tile.maxX, y: tile.minY), options: [])
-
-func scaled(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
-    CGPoint(x: tile.minX + x / 1024 * tile.width, y: tile.minY + y / 1024 * tile.height)
-}
+let tile = host ? CGRect(x: 100, y: 100, width: 824, height: 824) : CGRect(x: 0, y: 0, width: size, height: size)
 let s = tile.width / 1024
+func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: tile.minX + x * s, y: tile.minY + y * s) }
+func r(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> CGRect {
+    CGRect(origin: p(x, y), size: CGSize(width: w * s, height: h * s))
+}
+func rounded(_ rect: CGRect, _ radius: CGFloat) -> CGPath {
+    CGPath(roundedRect: rect, cornerWidth: radius * s, cornerHeight: radius * s, transform: nil)
+}
+func fill(_ path: CGPath, _ color: CGColor) {
+    ctx.addPath(path)
+    ctx.setFillColor(color)
+    ctx.fillPath()
+}
+func fillGradient(_ path: CGPath, _ top: CGColor, _ bottom: CGColor) {
+    let box = path.boundingBox
+    ctx.saveGState()
+    ctx.addPath(path)
+    ctx.clip()
+    let g = CGGradient(colorsSpace: cs, colors: [top, bottom] as CFArray, locations: [0, 1])!
+    ctx.drawLinearGradient(g, start: CGPoint(x: box.minX, y: box.maxY), end: CGPoint(x: box.maxX, y: box.minY), options: [])
+    ctx.restoreGState()
+}
 
-// Screen
-let screen = CGRect(origin: scaled(182, 330), size: CGSize(width: 660 * s, height: 430 * s))
-ctx.setFillColor(CGColor(gray: 1, alpha: 1))
-ctx.addPath(CGPath(roundedRect: screen, cornerWidth: 44 * s, cornerHeight: 44 * s, transform: nil))
-ctx.fillPath()
-let inner = screen.insetBy(dx: 30 * s, dy: 30 * s)
-ctx.setFillColor(CGColor(srgbRed: 0.85, green: 0.91, blue: 1, alpha: 1))
-ctx.addPath(CGPath(roundedRect: inner, cornerWidth: 20 * s, cornerHeight: 20 * s, transform: nil))
-ctx.fillPath()
-// Stand
-ctx.setFillColor(CGColor(gray: 1, alpha: 1))
-ctx.fill(CGRect(origin: scaled(462, 250), size: CGSize(width: 100 * s, height: 80 * s)))
-ctx.addPath(CGPath(roundedRect: CGRect(origin: scaled(352, 222), size: CGSize(width: 320 * s, height: 40 * s)),
-                   cornerWidth: 20 * s, cornerHeight: 20 * s, transform: nil))
-ctx.fillPath()
+// Background tile
+let tilePath = host ? CGPath(roundedRect: tile, cornerWidth: 185, cornerHeight: 185, transform: nil) : CGPath(rect: tile, transform: nil)
+if host {
+    ctx.saveGState()
+    ctx.setShadow(offset: CGSize(width: 0, height: -12), blur: 28, color: rgb(0, 0, 0, 0.35))
+    fill(tilePath, rgb(0.08, 0.30, 0.80))
+    ctx.restoreGState()
+}
+fillGradient(tilePath, rgb(0.13, 0.62, 1.00), rgb(0.16, 0.18, 0.66))
+// Soft highlight in the upper left
+ctx.saveGState()
+ctx.addPath(tilePath)
+ctx.clip()
+let glow = CGGradient(colorsSpace: cs, colors: [rgb(1, 1, 1, 0.22), rgb(1, 1, 1, 0)] as CFArray, locations: [0, 1])!
+ctx.drawRadialGradient(glow, startCenter: p(250, 860), startRadius: 0, endCenter: p(250, 860), endRadius: 700 * s, options: [])
+ctx.restoreGState()
+
+// Device
+let screenTop = rgb(0.90, 0.95, 1.00)
+let screenBottom = rgb(0.70, 0.83, 1.00)
+func shadowed(_ draw: () -> Void) {
+    ctx.saveGState()
+    ctx.setShadow(offset: CGSize(width: 0, height: -14 * s), blur: 40 * s, color: rgb(0.02, 0.05, 0.25, 0.45))
+    draw()
+    ctx.restoreGState()
+}
+let cursorTip: CGPoint
+if host {
+    // Mac display on a stand
+    shadowed {
+        fill(rounded(r(410, 200, 100, 90), 0), white)
+        fill(rounded(r(300, 172, 320, 44), 22), white)
+        fill(rounded(r(130, 270, 660, 420), 46), white)
+    }
+    fillGradient(rounded(r(162, 302, 596, 356), 20), screenTop, screenBottom)
+    cursorTip = p(420, 596)
+} else {
+    // iPad in landscape with an even bezel, showing the remote Mac's display
+    shadowed { fill(rounded(r(110, 230, 690, 480), 68), white) }
+    fillGradient(rounded(r(142, 262, 626, 416), 36), screenTop, screenBottom)
+    // Miniature Mac on the iPad screen
+    let mini = rgb(0.43, 0.60, 0.92)
+    fill(rounded(r(375, 318, 140, 22), 11), mini)
+    fill(rounded(r(430, 336, 30, 36), 0), mini)
+    fill(rounded(r(275, 370, 340, 230), 22), mini)
+    fill(rounded(r(291, 386, 308, 198), 12), rgb(0.82, 0.89, 1.00))
+    cursorTip = p(512, 548)
+}
+
+// Connection waves in the upper right corner of the device
+ctx.setLineCap(.round)
+ctx.setLineWidth(38 * s)
+ctx.setStrokeColor(white)
+let waveCenter = host ? p(790, 690) : p(800, 710)
+for radius: CGFloat in [92, 166] {
+    ctx.addArc(center: waveCenter, radius: radius * s, startAngle: .pi * 0.06, endAngle: .pi * 0.44, clockwise: false)
+    ctx.strokePath()
+}
 
 // Cursor arrow (tip at upper left), dark with white outline
-let tip = scaled(470, 640)
+let k: CGFloat = host ? 0.95 : 0.80
 let pts: [CGPoint] = [(0, 0), (0, -300), (70, -235), (125, -350), (180, -325), (125, -212), (215, -212)]
-    .map { CGPoint(x: tip.x + $0.0 * s, y: tip.y + $0.1 * s) }
+    .map { CGPoint(x: cursorTip.x + $0.0 * s * k, y: cursorTip.y + $0.1 * s * k) }
 let arrow = CGMutablePath()
 arrow.addLines(between: pts)
 arrow.closeSubpath()
+ctx.saveGState()
+ctx.setShadow(offset: CGSize(width: 0, height: -8 * s), blur: 18 * s, color: rgb(0, 0, 0, 0.35))
 ctx.addPath(arrow)
 ctx.setLineJoin(.round)
-ctx.setLineWidth(36 * s)
-ctx.setStrokeColor(CGColor(gray: 1, alpha: 1))
+ctx.setLineWidth(38 * s * k)
+ctx.setStrokeColor(white)
 ctx.strokePath()
-ctx.addPath(arrow)
-ctx.setFillColor(CGColor(srgbRed: 0.05, green: 0.12, blue: 0.30, alpha: 1))
-ctx.fillPath()
+ctx.restoreGState()
+fill(arrow, ink)
 
 let rep = NSBitmapImageRep(cgImage: ctx.makeImage()!)
 try! rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: out))

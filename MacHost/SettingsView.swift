@@ -24,12 +24,30 @@ struct SettingsView: View {
 
 private struct GeneralSettings: View {
     @ObservedObject var controller: HostController
+    @State private var language = AppLanguage.current
+    @State private var asksRestart = false
 
     var body: some View {
         Form {
             Toggle("Start automatically at login", isOn: Binding(
                 get: { controller.launchesAtLogin },
                 set: { controller.setLaunchesAtLogin($0) }))
+            Picker("Language", selection: $language) {
+                Text("Same as system").tag(nil as String?)
+                ForEach(AppLanguage.supported, id: \.code) { option in
+                    Text(verbatim: option.name).tag(option.code as String?)
+                }
+            }
+            .onChange(of: language) { _, code in
+                AppLanguage.current = code
+                asksRestart = true
+            }
+            .alert("Restart MacRemote now?", isPresented: $asksRestart) {
+                Button("Restart Now", action: AppLanguage.relaunch)
+                Button("Later", role: .cancel) {}
+            } message: {
+                Text("The new language is used after a restart. A running remote session is disconnected.")
+            }
             Section {
                 Toggle("Keep Mac awake while plugged in", isOn: $controller.keepsAwake)
                 LabeledContent("Wake over Wi-Fi (Wake-on-LAN)") {
@@ -174,6 +192,42 @@ private struct RelaySettings: View {
         }
         .formStyle(.grouped)
         .onAppear { keyID = controller.turnKeyID }
+    }
+}
+
+/// Per-app language, the same setting as System Settings › General › Language & Region › Applications.
+private enum AppLanguage {
+    /// Native names, so everyone finds their language regardless of the current one.
+    static let supported = [(code: "en", name: "English"), (code: "de", name: "Deutsch"), (code: "es", name: "Español")]
+
+    /// The chosen language code, or nil to follow the system.
+    static var current: String? {
+        get {
+            let domain = UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "")
+            return (domain?["AppleLanguages"] as? [String])?.first
+        }
+        set {
+            if let newValue {
+                UserDefaults.standard.set([newValue], forKey: "AppleLanguages")
+            } else {
+                UserDefaults.standard.removeObject(forKey: "AppleLanguages")
+            }
+        }
+    }
+
+    /// Starts a new instance once this one has quit (normal quit, so paired iPads see the Mac go offline).
+    static func relaunch() {
+        let waiter = Process()
+        waiter.executableURL = URL(fileURLWithPath: "/bin/sh")
+        waiter.arguments = ["-c", "while kill -0 $1 2>/dev/null; do sleep 0.2; done; /usr/bin/open \"$0\"",
+                            Bundle.main.bundlePath, String(ProcessInfo.processInfo.processIdentifier)]
+        do {
+            try waiter.run()
+        } catch {
+            Log.session.error("Relaunch failed: \(error.localizedDescription, privacy: .public)")
+            return
+        }
+        NSApp.terminate(nil)
     }
 }
 
