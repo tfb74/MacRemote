@@ -2,6 +2,13 @@
 
 Neueste Einträge oben.
 
+## 2026-11-01 – Härtung vor der Veröffentlichung (D27)
+- Angreifer-Review (Opus + Codex): kein Zugang von außen ohne Freigabe + Code. Gefunden: Sichtschutz/Schild verbargen die Sitzung vor dem Menschen am Mac, eingelassener Helfer konnte TOTP-Geheimnis lesen/Code abschalten/heimlich koppeln, Kopplung per Return, Absturz durch riesige Sequenznummer, Protokoll-Anzeige fehlte (mein Fehler aus D22), iCloud-Missbrauch.
+- Umgesetzt: siehe D27. Dazu die kleinen Punkte (Code-Sperre persistent, ICE-Server geprüft, TURN 8 h, Quarantäne, Aufräumen, Release-Prüfung, Online-Status, gleiche Mac-Namen).
+- Review der Änderungen fand: Fenster-Prüfung wirkungslos (Zeiger-Fenster und Dock liegen zuoberst), Schild verschiebbar, Absturz durch kaputte TURN-URL, Release-Skript brach immer ab (SIGPIPE, plutil-Pfade) → behoben, Fenster-Prüfung live am Mac verifiziert, Skript-Prüfungen gegen den Debug-Build getestet.
+- 85 Tests grün (neu: `HardeningTests`, Cursor-Grenzen), beide Builds ok.
+- Offen: auf echtem Mac + iPad testen (Klick vom iPad in MacRemote-Einstellungen → Hinweis; Schild klickbar trotz iPad-Maus; Kopplungsdialog über dem Sichtschutz, Return bricht ab); CloudKit-Rollen und Telemetrie in der Console (Nutzer).
+
 ## 2026-11-01 – Rechtstexte und Zustimmung (D26)
 - Entwürfe Nutzungsbedingungen + Datenschutzerklärung (de/en/es) im Kit, Impressum-Entwurf und Prüfliste in `docs/legal/`. Platzhalter für Anschrift und E-Mail.
 - iPad: Zustimmung als Vollbild beim ersten Start, Menü „Mehr“ (Sprache, beide Texte) – im Simulator geprüft. Darstellung: nur Inline-Markdown, sonst verschwinden die Abschnittsnummern.

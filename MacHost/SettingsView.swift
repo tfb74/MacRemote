@@ -141,14 +141,59 @@ private struct DeviceSettings: View {
                 }
                 ForEach(controller.pairedDevices) { peer in
                     HStack {
-                        Label(peer.name, systemImage: "ipad")
+                        Label(DisplayName.sanitized(peer.name), systemImage: "ipad")
                         Spacer()
                         Button("Unpair", role: .destructive) { controller.unpair(peer) }
                     }
                 }
             }
+            SecurityLogSection(log: controller.securityLog)
         }
         .formStyle(.grouped)
+    }
+}
+
+/// Sessions, pairings and refused attempts (D22). Anything unexpected here: unpair the device
+/// and create a new authenticator secret.
+private struct SecurityLogSection: View {
+    @ObservedObject var log: SecurityLog
+
+    var body: some View {
+        Section {
+            if log.entries.isEmpty {
+                Text("No entries yet.").foregroundStyle(.secondary)
+            }
+            ForEach(log.entries.prefix(100)) { entry in
+                HStack(alignment: .firstTextBaseline) {
+                    Image(systemName: icon(entry.kind))
+                        .foregroundStyle(entry.kind == .refused ? .orange : .secondary)
+                    Text(verbatim: entry.text)
+                    Spacer()
+                    Text(entry.date, format: .dateTime.day().month().hour().minute())
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+        } header: {
+            HStack {
+                Text("Security log")
+                Spacer()
+                if !log.entries.isEmpty {
+                    Button("Clear", action: log.clear).controlSize(.small)
+                }
+            }
+        } footer: {
+            Text("Something you did not do? Unpair the device and create a new secret under General › Authenticator.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    private func icon(_ kind: SecurityLog.Entry.Kind) -> String {
+        switch kind {
+        case .sessionStarted: return "play.circle"
+        case .sessionEnded: return "stop.circle"
+        case .paired: return "link"
+        case .refused: return "exclamationmark.shield"
+        }
     }
 }
 

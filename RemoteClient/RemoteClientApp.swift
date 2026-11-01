@@ -61,12 +61,14 @@ struct SessionTarget: Hashable {
 
 /// A Mac found via Bonjour, paired over iCloud, or both (matched by the TXT device ID).
 struct RemoteHost: Identifiable {
+    /// The device ID (or Bonjour name for a Mac without one): two Macs may share a name.
+    let key: String
     let name: String
     var endpoint: NWEndpoint?
     var paired: PairedPeer?
     var announcement: HostAnnouncement?
 
-    var id: String { name }
+    var id: String { key }
     var isCloudOnline: Bool { announcement?.isOnline == true }
 
     /// LAN when possible: Bonjour signaling is instant, the iCloud relay takes seconds.
@@ -130,11 +132,12 @@ final class HostBrowser: ObservableObject {
     private func merge() {
         var byKey: [String: RemoteHost] = [:]
         for peer in relay.peers where peer.confirmed {
-            byKey[peer.id] = RemoteHost(name: peer.name, paired: peer, announcement: relay.hosts[peer.id])
+            byKey[peer.id] = RemoteHost(key: peer.id, name: DisplayName.sanitized(peer.name), paired: peer,
+                                        announcement: relay.hosts[peer.id])
         }
         for host in lanHosts {
             let key = host.deviceID ?? "lan:\(host.name)"
-            byKey[key, default: RemoteHost(name: host.name)].endpoint = host.endpoint
+            byKey[key, default: RemoteHost(key: key, name: DisplayName.sanitized(host.name))].endpoint = host.endpoint
         }
         hosts = byKey.values.sorted { $0.name < $1.name }
     }

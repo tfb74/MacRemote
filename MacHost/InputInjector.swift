@@ -17,6 +17,11 @@ final class InputInjector {
     }()
     /// Called before any remote mouse event, so windows hidden from the stream can step aside.
     var onRemoteMouse: (() -> Void)?
+    /// MacRemote Host's own windows only take local input (D27): the host says where a remote
+    /// click would land on one, and whether one has the keyboard focus.
+    var blocksPoint: ((CGPoint) -> Bool)?
+    var blocksKeys: (() -> Bool)?
+    var onBlocked: (() -> Void)?
     private var location: CGPoint = .zero
     private var pressedButton: MouseButton?
     /// All buttons held down right now (left and right can overlap).
@@ -36,28 +41,40 @@ final class InputInjector {
             guard x.isFinite, y.isFinite else { return }
             moveTo(normalizedX: x, y: y)
         case let .mouseButton(button, isDown):
+            if isDown, blocksPoint?(location) == true { return blocked() }
+            // A release only for a press that went through.
+            if !isDown, !pressedButtons.contains(button) { return }
             if isDown { pressedButtons.insert(button) } else { pressedButtons.remove(button) }
             pressedButton = isDown ? button : pressedButtons.first
             post(mouse: isDown ? button.downType : button.upType, button: button, clickState: 1)
         case let .click(button, count):
+            if blocksPoint?(location) == true { return blocked() }
             let count = min(max(count, 1), 3)
             post(mouse: button.downType, button: button, clickState: count)
             post(mouse: button.upType, button: button, clickState: count)
         case let .scroll(dx, dy):
+            if blocksPoint?(location) == true { return blocked() }
             // Values come from the network: out-of-range doubles would trap in Int32(_:).
             let event = CGEvent(scrollWheelEvent2Source: source, units: .pixel, wheelCount: 2,
                                 wheel1: Self.wheel(dy), wheel2: Self.wheel(dx), wheel3: 0)
             event?.post(tap: .cghidEventTap)
         case let .key(code, isDown, modifiers):
+            if isDown, blocksKeys?() == true { return blocked() }
+            if !isDown, !pressedKeys.contains(code) { return }
             if isDown { pressedKeys.insert(code) } else { pressedKeys.remove(code) }
             let event = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: isDown)
             event?.flags = modifiers.cgFlags
             event?.post(tap: .cghidEventTap)
         case let .text(text):
+            if blocksKeys?() == true { return blocked() }
             type(text)
         case .displays, .selectDisplay, .cursorPosition, .notice, .info, .textFocus, .wakeInfo, .screenLocked, .clipboard, .videoLimits:
             break
         }
+    }
+
+    private func blocked() {
+        onBlocked?()
     }
 
     /// Session end: nothing stays pressed on the Mac, e.g. after a dropped connection mid-drag.

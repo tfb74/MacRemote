@@ -104,7 +104,7 @@ public enum Base32 {
 /// Pairing attempts – open to anyone who knows the MacRemote ID – count separately from session
 /// codes of paired devices, so strangers cannot lock the owner out of their sessions.
 public final class TOTPGuard {
-    public enum Purpose: Hashable {
+    public enum Purpose: String, Hashable, Codable {
         case pairing
         case session
     }
@@ -116,14 +116,30 @@ public final class TOTPGuard {
     public let baseLockout: TimeInterval = 60
     public let maxLockout: TimeInterval = 60 * 60
 
-    private struct Bucket {
+    private struct Bucket: Codable {
         var failures = 0
         var lockouts = 0
         var lockedUntil = Date.distantPast
     }
 
-    public init(totp: TOTP) {
+    private struct State: Codable {
+        var lastUsedStep: UInt64
+        var buckets: [Purpose: Bucket]
+    }
+
+    /// Restores lockouts and the last used code from `state`, so a restart (update, reboot,
+    /// language switch) neither resets a lockout nor makes a used code valid again (D27).
+    public init(totp: TOTP, state: Data? = nil) {
         self.totp = totp
+        if let state, let saved = try? JSONDecoder().decode(State.self, from: state) {
+            lastUsedStep = saved.lastUsedStep
+            buckets = saved.buckets
+        }
+    }
+
+    /// Everything a restart must keep; store it after each `check`.
+    public var state: Data {
+        (try? JSONEncoder().encode(State(lastUsedStep: lastUsedStep, buckets: buckets))) ?? Data()
     }
 
     public enum Result: Equatable {

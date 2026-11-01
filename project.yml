@@ -29,6 +29,8 @@ targets:
       properties:
         CFBundleDisplayName: MacRemote Host
         LSUIElement: true
+        # Files from the iPad get the quarantine flag, so Gatekeeper checks them when opened (D27).
+        LSFileQuarantineEnabled: true
         NSLocalNetworkUsageDescription: MacRemote Host accepts connections from your iPad and iPhone.
         NSBonjourServices: [_macremote._tcp]
     settings:

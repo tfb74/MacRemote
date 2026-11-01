@@ -61,11 +61,19 @@ final class HostController: ObservableObject {
         }
     }
 
-    /// Windows the iPad must not see: they are only meant for people at the Mac.
-    private var hiddenWindowIDs: Set<CGWindowID> { indicator.windowIDs.union(curtain.windowIDs) }
+    /// Our windows that let remote clicks through to what lies below (D24): the curtain always,
+    /// the badge only while it is in pass-through mode – otherwise a remote click on it is blocked.
+    private var passThroughWindowIDs: Set<CGWindowID> {
+        indicator.isPassThrough ? indicator.windowIDs.union(curtain.windowIDs) : curtain.windowIDs
+    }
+    /// After local input the badge stays clickable this long, however much the iPad moves the mouse.
+    private static let badgeLocalHold: TimeInterval = 15
+    private var badgeClickableUntil = Date.distantPast
+    private var lastBlockedNotice = Date.distantPast
     private var sessionStart: Date?
     private(set) var totp = TOTP(secret: PeerStore.totpSecret())
-    private lazy var codeGuard = TOTPGuard(totp: totp)
+    /// Lockouts and the last used code survive restarts (kept in the Keychain, D27).
+    private lazy var codeGuard = TOTPGuard(totp: totp, state: PeerStore.secret("totpGuard").flatMap { Data(base64Encoded: $0) })
     private var channel: SignalingChannel?
     private var session: PeerSession?
     private var capturer: ScreenCapturer?
@@ -115,10 +123,10 @@ final class HostController: ObservableObject {
         relay.onStatusChange = { [weak self] status in self?.cloudStatus = status }
         relay.onPeersChange = { [weak self] peers in self?.pairedDevices = peers }
         relay.onIncomingSession = { [weak self] channel in self?.accept(channel) }
-        relay.onPairRequest = { [weak self] request in
+        relay.onPairRequest = { [weak self] request, reveal in
             // nil means accepted, so it must not be replaced by a fallback.
             guard let self else { return .macNotReady }
-            return self.checkPairing(request)
+            return self.checkPairing(request, reveal: reveal)
         }
         AppDelegate.onRemoteNotification = { [weak self] in self?.relay.refresh() }
         AppDelegate.onTerminate = { [weak self] in
@@ -126,7 +134,16 @@ final class HostController: ObservableObject {
             self?.endLocalScreen()
             await self?.relay.goOffline()
         }
-        injector.onRemoteMouse = { [weak self] in self?.indicator.setPassThrough(true) }
+        injector.onRemoteMouse = { [weak self] in
+            // Remote mouse use lets clicks pass the (unseen) badge – but never right after local
+            // input, or a remote client could keep the person at the Mac from clicking Disconnect.
+            guard let self, Date() > self.badgeClickableUntil else { return }
+            self.indicator.setPassThrough(true)
+        }
+        injector.blocksPoint = { [weak self] point in self?.isOwnWindow(at: point) ?? false }
+        // One of our windows has the keyboard (settings, alert, menu panel – also while inactive).
+        injector.blocksKeys = { NSApp.keyWindow?.isVisible == true }
+        injector.onBlocked = { [weak self] in self?.noteBlockedInput() }
         localInput.onLocalInput = { [weak self] in self?.localInputSeen() }
         pairedDevices = relay.peers
         relay.start()
@@ -153,21 +170,58 @@ final class HostController: ObservableObject {
             curtain.hide()
             dimmer.restore()
         }
-        capturer?.setExcludedWindows(hiddenWindowIDs)
     }
 
     /// Without the curtain the Mac would never dim, because remote input counts as activity.
     /// Dim after the energy saver's display-sleep time without local input instead.
+    /// With the curtain the screen goes dark a minute after the last local input – local input
+    /// lights it up again, so whoever sits at the Mac always sees the curtain and the badge (D27).
     private func dimIfIdle() {
-        guard !coversScreen, !dimmer.isDimmed, let minutes = displaySleepMinutes, minutes > 0 else { return }
-        if Date().timeIntervalSince(localInput.lastLocalInput) > Double(minutes) * 60 {
+        guard !dimmer.isDimmed else { return }
+        let idle = Date().timeIntervalSince(localInput.lastLocalInput)
+        if coversScreen {
+            if idle > 60 { dimmer.dimToMinimum() }
+        } else if let minutes = displaySleepMinutes, minutes > 0, idle > Double(minutes) * 60 {
             dimmer.dimToMinimum()
         }
     }
 
     private func localInputSeen() {
+        badgeClickableUntil = Date().addingTimeInterval(Self.badgeLocalHold)
         indicator.setPassThrough(false)
-        if !coversScreen { dimmer.restore() }
+        dimmer.restore()
+    }
+
+    // MARK: Own windows are local only (D27)
+
+    /// True if the topmost window at `point` (global display coordinates, top left) is one of
+    /// ours – settings, authenticator, pairing alert, menu bar item. Skips the curtain (and the
+    /// badge in pass-through mode), the Window Server's cursor window and the Dock's full-screen
+    /// layer, which sit above everything without taking clicks.
+    private func isOwnWindow(at point: CGPoint) -> Bool {
+        guard let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+            as? [[String: Any]] else { return false }
+        let ownPID = ProcessInfo.processInfo.processIdentifier
+        let dockPID = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first?.processIdentifier
+        let passThrough = passThroughWindowIDs
+        for window in windows {
+            let owner = window[kCGWindowOwnerPID as String] as? pid_t
+            guard window[kCGWindowOwnerName as String] as? String != "Window Server", owner != dockPID,
+                  let number = window[kCGWindowNumber as String] as? CGWindowID, !passThrough.contains(number),
+                  (window[kCGWindowAlpha as String] as? Double ?? 1) > 0,
+                  let boundsDict = window[kCGWindowBounds as String] as? NSDictionary,
+                  let bounds = CGRect(dictionaryRepresentation: boundsDict), bounds.contains(point) else { continue }
+            return owner == ownPID
+        }
+        return false
+    }
+
+    /// The iPad learns why nothing happened, at most every 10 s.
+    private func noteBlockedInput() {
+        guard Date().timeIntervalSince(lastBlockedNotice) > 10 else { return }
+        lastBlockedNotice = Date()
+        Log.session.info("Remote input on MacRemote's own window blocked")
+        session?.send(.notice(HostNotice.hostWindowsLocalOnly.text, key: .hostWindowsLocalOnly))
     }
 
     private func endLocalScreen() {
@@ -261,6 +315,7 @@ final class HostController: ObservableObject {
     func resetAuthenticator() {
         totp = TOTP(secret: PeerStore.resetTOTPSecret())
         codeGuard = TOTPGuard(totp: totp)
+        PeerStore.setSecret("", for: "totpGuard")
         sessionTokens = SessionTokens()
         for peer in relay.peers { relay.removePeer(id: peer.id) }
         if channel != nil { disconnect() }
@@ -276,7 +331,7 @@ final class HostController: ObservableObject {
     /// Pairing needs both factors (D20): the current authenticator code, and someone at the Mac
     /// confirming that both screens show the same number. The code is checked first, so strangers
     /// cannot pop up dialogs on the Mac.
-    private func checkPairing(_ request: PairRequest) -> DenialReason? {
+    private func checkPairing(_ request: PairRequest, reveal: () -> Void) -> DenialReason? {
         guard LegalConsent.isAccepted else {
             WelcomeWindow.show(controller: self)
             return .macNotReady
@@ -288,6 +343,8 @@ final class HostController: ObservableObject {
                                                 comment: "Security log: pairing request over iCloud was refused; device name, then the reason."))
             return reason
         }
+        // Only now the device gets the nonce for its number: no reply traffic for wrong codes.
+        reveal()
         guard confirmPairing(request.deviceName, comparisonCode: request.comparisonCode) else {
             securityLog.record(.refused, String(localized: "Pairing via iCloud (“\(request.deviceName)”) rejected on the Mac",
                                                 comment: "Security log; argument is the device name."))
@@ -314,6 +371,8 @@ final class HostController: ObservableObject {
         isPairingDialogOpen = true
         defer { isPairingDialogOpen = false }
         NSApp.activate(ignoringOtherApps: true)
+        // The curtain may have darkened the screen; the person at the Mac must see this.
+        dimmer.restore()
         let alert = NSAlert()
         alert.messageText = String(localized: "A device wants to pair with this Mac")
         alert.informativeText = String(localized: "It calls itself “\(deviceName)” and has the correct authenticator code. Does it show exactly the same number? Only confirm then – afterwards it can also control this Mac from anywhere.",
@@ -323,10 +382,29 @@ final class HostController: ObservableObject {
         number.alignment = .center
         number.frame = NSRect(x: 0, y: 0, width: 240, height: 44)
         alert.accessoryView = number
-        alert.addButton(withTitle: String(localized: "Numbers match", comment: "Pairing alert: confirm that both screens show the same number."))
+        // Cancel is the default (Return, Escape); confirming takes a deliberate click, which only
+        // becomes possible after a moment – a stray keystroke never pairs a device (D27).
         alert.addButton(withTitle: String(localized: "Cancel"))
-        return alert.runModal() == .alertFirstButtonReturn
+        let confirm = alert.addButton(withTitle: String(localized: "Numbers match", comment: "Pairing alert: confirm that both screens show the same number."))
+        confirm.keyEquivalent = ""
+        confirm.isEnabled = false
+        // Above the privacy curtain, so the person at the Mac sees it (after layout, which may
+        // set the level itself).
+        alert.layout()
+        alert.window.level = .screenSaver
+        let enable = Timer(timeInterval: 2, repeats: false) { _ in confirm.isEnabled = true }
+        // Nobody answers: give up, as the device does after a few minutes.
+        let expire = Timer(timeInterval: Self.pairingDialogTimeout, repeats: false) { _ in NSApp.abortModal() }
+        RunLoop.main.add(enable, forMode: .modalPanel)
+        RunLoop.main.add(expire, forMode: .modalPanel)
+        defer {
+            enable.invalidate()
+            expire.invalidate()
+        }
+        return alert.runModal() == .alertSecondButtonReturn
     }
+
+    private static let pairingDialogTimeout: TimeInterval = 120
 
     /// A LAN pairing in progress; stored only when both people confirmed the number.
     private final class LANPairing {
@@ -415,7 +493,9 @@ final class HostController: ObservableObject {
     }
 
     private func checkCode(_ code: String, for purpose: TOTPGuard.Purpose) -> DenialReason? {
-        switch codeGuard.check(code, for: purpose) {
+        let result = codeGuard.check(code, for: purpose)
+        PeerStore.setSecret(codeGuard.state.base64EncodedString(), for: "totpGuard")
+        switch result {
         case .accepted: return nil
         case .wrongCode:
             // The fifth wrong code in a row starts a lockout: worth telling the person at the Mac.
@@ -538,7 +618,8 @@ final class HostController: ObservableObject {
                 break
             }
         }
-        if case let .pairRequest(deviceName, deviceID, publicKey, code) = message {
+        if case let .pairRequest(rawName, deviceID, publicKey, code) = message {
+            let deviceName = DisplayName.sanitized(rawName)
             // Over the relay, pairing runs through pairing records instead.
             guard let lan = connection as? SecureConnection, lan.remoteKey == publicKey else { return refuse(connection) }
             handlePairRequest(deviceName: deviceName, deviceID: deviceID, code: code, from: lan)
@@ -579,7 +660,7 @@ final class HostController: ObservableObject {
                 issueToken = true
                 // The paired key is the first factor, the code the second.
                 if let reason = checkCode(code, for: .session) {
-                    securityLog.record(.refused, String(localized: "“\(peer.name)”: \(reason.text)",
+                    securityLog.record(.refused, String(localized: "“\(DisplayName.sanitized(peer.name))”: \(reason.text)",
                                                 comment: "Security log: connection refused; device name, then the reason."))
                     return refuse(connection, reason: reason)
                 }
@@ -591,7 +672,7 @@ final class HostController: ObservableObject {
             if channel != nil { endSession() }
             channel = connection
             activePeerID = peer.id
-            clientName = peer.name
+            clientName = DisplayName.sanitized(peer.name)
             connection.send(.accepted)
             let route = connection is RelaySignalingChannel
                 ? String(localized: "Via iCloud", comment: "How the remote device connected; shown in the session badge.")
@@ -604,10 +685,10 @@ final class HostController: ObservableObject {
                 ? String(localized: "with session token", comment: "How the session was authorized; follows the connection route.")
                 : String(localized: "with authenticator code", comment: "How the session was authorized; follows the connection route.")
             sessionStart = Date()
-            securityLog.record(.sessionStarted, String(localized: "“\(peer.name)” – \(route.lowercased()), \(how)",
+            securityLog.record(.sessionStarted, String(localized: "“\(clientName)” – \(route.lowercased()), \(how)",
                                                        comment: "Security log and notification text: device name, connection route, authorization."),
                                notify: String(localized: "Remote control started", comment: "Notification title."))
-            indicator.show(deviceName: peer.name, route: "\(route) · \(how)") { [weak self] in self?.disconnect() }
+            indicator.show(deviceName: clientName, route: "\(route) · \(how)") { [weak self] in self?.disconnect() }
             beginLocalScreen()
             if issueToken {
                 connection.send(.sessionToken(sessionTokens.issue(for: deviceID)))
@@ -646,7 +727,6 @@ final class HostController: ObservableObject {
                 channel.send(.iceConfig(servers: turn, relayOnly: relayOnly))
             }
             let capturer = ScreenCapturer(source: session.makeVideoSource())
-            capturer.setExcludedWindows(hiddenWindowIDs)
             self.session = session
             self.capturer = capturer
             session.startAsOfferer()
@@ -844,7 +924,7 @@ extension HostController: PeerSessionDelegate {
                 let url = FileManager.default.temporaryDirectory
                     .appendingPathComponent(UUID().uuidString).appendingPathExtension("png")
                 guard (try? png.write(to: url)) != nil else { return }
-                session?.files.send(fileAt: url, purpose: FileTransferManager.clipboardPurpose)
+                session?.files.send(fileAt: url, purpose: FileTransferManager.clipboardPurpose, removeWhenDone: true)
             }
             clipboard.start()
             startCursorWatch()

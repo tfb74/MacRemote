@@ -269,6 +269,22 @@
         }
       }
     },
+    "Clear" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leeren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Borrar"
+          }
+        }
+      }
+    },
     "Close" : {
       "localizations" : {
         "de" : {
@@ -976,6 +992,22 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "No se ha encontrado ninguna pantalla para grabar."
+          }
+        }
+      }
+    },
+    "No entries yet." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Einträge."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Todavía no hay entradas."
           }
         }
       }
@@ -1744,6 +1776,22 @@
         }
       }
     },
+    "Security log" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Protokoll"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Registro de seguridad"
+          }
+        }
+      }
+    },
     "Send" : {
       "comment" : "Confirm button of the panel for choosing files to send to the iPad.",
       "localizations" : {
@@ -2052,6 +2100,22 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Para que el iPad pueda ver tu pantalla. Después, macOS puede reiniciar la app."
+          }
+        }
+      }
+    },
+    "Something you did not do? Unpair the device and create a new secret under General › Authenticator." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etwas, das du nicht warst? Gerät entkoppeln und unter Allgemein › Authenticator ein neues Geheimnis erzeugen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "¿Algo que no hiciste tú? Desvincula el dispositivo y crea un nuevo secreto en General › Autenticador."
           }
         }
       }

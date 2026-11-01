@@ -7,6 +7,10 @@ iOS/iPadOS-App → App Store (TestFlight zuerst). Mac-Host → Download-DMG mit 
 2. Apple-Account in Xcode angemeldet: Signierung (Developer ID, Apple Distribution) und Notarisierung laufen darüber (Cloud-Signierung), kein lokales Zertifikat und kein notarytool-Profil nötig.
 4. **CloudKit-Schema** in der CloudKit Console von Development nach Production deployen (Container `iCloud.com.felixbaumann.macremote`). Release-Builds nutzen Production.
 5. **App Store Connect**: neue App mit Bundle-ID `com.felixbaumann.macremote.client` anlegen (Name, SKU, Sprache).
+6. **CloudKit-Sicherheit** (D27), in der CloudKit Console für Production, vor dem ersten Release und nach jeder Schema-Änderung:
+   - Security Roles der Record-Typen `Host`, `PairRequest`, `Message`, `Head`: *World* nur lesen, *Authenticated* erstellen, *Creator* schreiben. Niemand außer dem Ersteller darf fremde Records ändern – darauf beruht das ganze Relay-Modell.
+   - Telemetrie/Benachrichtigungen für Speicher und Anfragen der Public DB einrichten. Jeder iCloud-Nutzer kann dort Records anlegen; ein plötzlicher Anstieg heißt Missbrauch (Gegenmaßnahme: Server-to-Server-Schlüssel und Aufräum-Skript für alte Records).
+   - `scripts/release-mac.sh` prüft selbst Hardened Runtime, kein `get-task-allow` und Push `production`; bricht sonst ab.
 
 ## Mac-Host bauen
 `scripts/release-mac.sh` → `build/release/mac/MacRemote-Host-<Version>-<Build>.dmg`

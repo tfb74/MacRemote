@@ -1,6 +1,23 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "MacRemote’s own windows on the Mac can only be used by someone at the Mac." : {
+      "comment" : "Notice when a remote click or key hits the host app's settings or dialogs.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Fenster von MacRemote am Mac kann nur jemand direkt am Mac bedienen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Las ventanas de MacRemote en el Mac solo puede usarlas alguien que esté frente al Mac."
+          }
+        }
+      }
+    },
     "“%@” is on the Mac in Downloads › MacRemote." : {
       "comment" : "Info after sending a file to the Mac. The Mac chooses the folder name.",
       "localizations" : {

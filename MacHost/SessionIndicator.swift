@@ -26,7 +26,8 @@ final class SessionIndicator {
         panel.sharingType = .none
         // Above the privacy curtain (screen saver level - 1).
         panel.level = .screenSaver
-        panel.isMovableByWindowBackground = true
+        // Fixed in place: a remote click must never be able to drag it off-screen (D27).
+        panel.isMovableByWindowBackground = false
         panel.hidesOnDeactivate = false
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
         if let screen = NSScreen.main {
@@ -39,6 +40,8 @@ final class SessionIndicator {
 
     /// The badge is not in the stream, so the iPad cannot see it: while the remote side uses
     /// the mouse, clicks go through it to whatever is below; local mouse use makes it clickable again.
+    var isPassThrough: Bool { panel?.ignoresMouseEvents ?? true }
+
     func setPassThrough(_ passThrough: Bool) {
         guard let panel, panel.ignoresMouseEvents != passThrough else { return }
         panel.ignoresMouseEvents = passThrough

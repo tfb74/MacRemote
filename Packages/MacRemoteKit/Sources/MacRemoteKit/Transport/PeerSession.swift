@@ -184,8 +184,10 @@ public final class PeerSession: NSObject {
                 }
             }
         case let .iceConfig(servers, relayOnly):
-            // Client: must be applied before the offer, i.e. before gathering starts.
-            applyIceConfig(servers: servers, relayOnly: relayOnly)
+            // Client: must be applied before the offer, i.e. before gathering starts. The host never
+            // takes ICE servers from the other side, and the client only Cloudflare's (D27).
+            guard role == .client else { return }
+            applyIceConfig(servers: IceServerConfig.trusted(servers), relayOnly: relayOnly)
         case .hello, .accepted, .rejected, .codeRequired, .denied, .sessionToken, .bye, .pairRequest, .pairInfo, .pairNonce, .pairReveal, .pairConfirmed:
             break
         }

@@ -59,6 +59,8 @@ public enum HostNotice: Equatable, Sendable {
     /// `detail` is the error text of the Mac, in the Mac's language.
     case captureFailed(detail: String)
     case fileSavedOnMac(name: String)
+    /// Remote input on MacRemote's own windows (settings, authenticator, pairing) is blocked (D27).
+    case hostWindowsLocalOnly
     case unknown(String)
 
     public var text: String { text(in: KitLocalization.bundle) }
@@ -74,6 +76,9 @@ public enum HostNotice: Equatable, Sendable {
         case let .fileSavedOnMac(name):
             return String(localized: "“\(name)” is on the Mac in Downloads › MacRemote.", bundle: bundle, locale: locale,
                           comment: "Info after sending a file to the Mac. The Mac chooses the folder name.")
+        case .hostWindowsLocalOnly:
+            return String(localized: "MacRemote’s own windows on the Mac can only be used by someone at the Mac.", bundle: bundle,
+                          locale: locale, comment: "Notice when a remote click or key hits the host app's settings or dialogs.")
         case let .unknown(id):
             return id
         }
@@ -143,6 +148,7 @@ extension HostNotice: Codable {
         let wire = try WireKey(from: decoder)
         switch (wire.id, wire.detail, wire.name) {
         case ("captureNotPermitted", _, _): self = .captureNotPermitted
+        case ("hostWindowsLocalOnly", _, _): self = .hostWindowsLocalOnly
         case let ("captureFailed", detail?, _): self = .captureFailed(detail: detail)
         case let ("fileSavedOnMac", _, name?): self = .fileSavedOnMac(name: name)
         default: self = .unknown(wire.id)
@@ -152,6 +158,7 @@ extension HostNotice: Codable {
     public func encode(to encoder: Encoder) throws {
         switch self {
         case .captureNotPermitted: try WireKey(id: "captureNotPermitted").encode(to: encoder)
+        case .hostWindowsLocalOnly: try WireKey(id: "hostWindowsLocalOnly").encode(to: encoder)
         case let .captureFailed(detail): try WireKey(id: "captureFailed", detail: detail).encode(to: encoder)
         case let .fileSavedOnMac(name): try WireKey(id: "fileSavedOnMac", name: name).encode(to: encoder)
         case let .unknown(id): try WireKey(id: id).encode(to: encoder)

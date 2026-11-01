@@ -302,7 +302,7 @@ final class SessionController: ObservableObject {
             do {
                 try FileManager.default.createDirectory(at: copy.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try FileManager.default.copyItem(at: url, to: copy)
-                session.files.send(fileAt: copy)
+                session.files.send(fileAt: copy, removeWhenDone: true)
             } catch {
                 notice = String(localized: "“\(url.lastPathComponent)” could not be read.", comment: "Argument is a file name.")
             }
@@ -357,7 +357,7 @@ final class SessionController: ObservableObject {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString).appendingPathExtension("png")
         guard (try? png.write(to: url)) != nil else { return }
-        session?.files.send(fileAt: url, purpose: FileTransferManager.clipboardPurpose)
+        session?.files.send(fileAt: url, purpose: FileTransferManager.clipboardPurpose, removeWhenDone: true)
     }
 
     /// Content from the Mac stays on this device (no Handoff to other Apple devices) and expires,
@@ -501,7 +501,7 @@ final class SessionController: ObservableObject {
             guard !didPair, pairNonce == nil, (channel as? SecureConnection)?.remoteKey == publicKey else {
                 return end(String(localized: "The Mac could not identify itself. Pairing aborted.", comment: "Session ended during pairing."))
             }
-            pairInfo = (deviceID, name, publicKey, macID, commitment)
+            pairInfo = (deviceID, DisplayName.sanitized(name), publicKey, macID, commitment)
             let nonce = RelayCrypto.pairingNonce()
             pairNonce = nonce
             channel?.send(.pairNonce(nonce))

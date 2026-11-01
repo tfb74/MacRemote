@@ -18,6 +18,9 @@ final class SecurityLog: ObservableObject {
     }
 
     static let maxEntries = 200
+    /// Refused attempts can come from strangers in any number; they only ever push out other
+    /// refused attempts, never the record of sessions and pairings (D27).
+    static let maxRefused = 50
 
     @Published private(set) var entries: [Entry] = []
 
@@ -34,6 +37,10 @@ final class SecurityLog: ObservableObject {
     /// Records the event; sessions and pairings also show a notification on the Mac.
     func record(_ kind: Entry.Kind, _ text: String, notify title: String? = nil) {
         entries.insert(Entry(date: Date(), kind: kind, text: text), at: 0)
+        while entries.filter({ $0.kind == .refused }).count > Self.maxRefused,
+              let oldest = entries.lastIndex(where: { $0.kind == .refused }) {
+            entries.remove(at: oldest)
+        }
         if entries.count > Self.maxEntries { entries.removeLast(entries.count - Self.maxEntries) }
         save()
         Log.session.info("Security log: \(text, privacy: .public)")

@@ -31,7 +31,7 @@ final class RemoteTextTests: XCTestCase {
     ]
     private static let allNotices: [HostNotice] = [
         .captureNotPermitted, .captureFailed(detail: "Kein Display"), .fileSavedOnMac(name: "a.pdf"),
-        .unknown("somethingNew"),
+        .hostWindowsLocalOnly, .unknown("somethingNew"),
     ]
 
     private func langBundle(_ lang: String) throws -> Bundle {

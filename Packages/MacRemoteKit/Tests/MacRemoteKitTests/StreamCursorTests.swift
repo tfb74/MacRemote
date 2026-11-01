@@ -56,6 +56,19 @@ final class StreamCursorTests: XCTestCase {
         XCTAssertEqual(cursor.next, 495)
     }
 
+    /// A malicious peer's head near Int.max must neither crash us nor push us arbitrarily far.
+    func testAbsurdHeadIsIgnored() {
+        var cursor = StreamCursor(next: 10)
+        XCTAssertEqual(advance(&cursor, [], head: Int.max), [])
+        XCTAssertEqual(cursor.next, 10)
+        XCTAssertEqual(advance(&cursor, [], head: -5), [])
+        XCTAssertEqual(cursor.next, 10)
+        XCTAssertEqual(StreamCursor(next: Int.max).next, StreamCursor.maxSequence)
+        XCTAssertEqual(StreamCursor(next: -3).next, 0)
+        var far = StreamCursor(next: StreamCursor.maxSequence)
+        XCTAssertEqual(advance(&far, [], head: StreamCursor.maxSequence), [])
+    }
+
     func testNothingNewStaysPut() {
         var cursor = StreamCursor(next: 7)
         XCTAssertEqual(advance(&cursor, [], head: 7), [])

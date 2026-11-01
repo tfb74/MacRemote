@@ -61,7 +61,14 @@ public final class RelayMailbox {
     public var onIncomingSession: ((RelaySignalingChannel) -> Void)?
     /// Host: decide about a pairing request (check code, confirm on the Mac) and return nil to
     /// accept or a reason to deny. The device is only stored once accepted.
-    public var onPairRequest: ((PairRequest) -> DenialReason?)?
+    /// `reveal` sends the Mac's nonce to the device; call it once the code is accepted, before the
+    /// number comparison, so strangers without a code cause no replies beyond a refusal (D27).
+    public var onPairRequest: ((PairRequest, _ reveal: () -> Void) -> DenialReason?)?
+    /// Pairing requests anyone with the MacRemote ID can file; more than this per window are
+    /// dropped without a reply, so junk cannot flood this Mac's iCloud traffic.
+    private static let maxPairRequests = 10
+    private static let pairRequestWindow: TimeInterval = 10 * 60
+    private var pairRequestTimes: [Date] = []
 
     /// Host: the ID shown to users, e.g. "K7QMR4XP".
     public private(set) lazy var macID: String = Self.storedMacID()
@@ -79,6 +86,7 @@ public final class RelayMailbox {
     private var lastPoll = Date.distantPast
     private var lastAnnouncement = Date.distantPast
     private var lastHostRefresh = Date.distantPast
+    private var lastOnlineCheck = Date.distantPast
     private var isPolling = false
     private var sendChain: Task<Void, Never>?
     private var pendingDeletes: [(id: CKRecord.ID, after: Date)] = []
@@ -295,7 +303,9 @@ public final class RelayMailbox {
                     scheduleDelete(record.recordID)
                     // Lets a receiver skip deleted messages instead of waiting for them. Lagging
                     // behind is harmless: it only ever claims numbers that were written.
-                    if Date().timeIntervalSince(lastHeadWrite[link.outStream] ?? .distantPast) > Self.headInterval {
+                    // Pairing replies go to devices that may never be paired: no head for them.
+                    if session != "pairing",
+                       Date().timeIntervalSince(lastHeadWrite[link.outStream] ?? .distantPast) > Self.headInterval {
                         lastHeadWrite[link.outStream] = Date()
                         let head = CKRecord(recordType: "Head", recordID: CKRecord.ID(recordName: "h-\(link.outStream)"))
                         head["next"] = seq + 1
@@ -373,6 +383,11 @@ public final class RelayMailbox {
         if now < fastPollUntil || now.timeIntervalSince(lastPoll) > idleInterval {
             Task { await poll() }
         }
+        // "Online" expires with time, not only when a record changes: let the list recheck it.
+        if role == .client, now.timeIntervalSince(lastOnlineCheck) > 30 {
+            lastOnlineCheck = now
+            onHostsChange?()
+        }
         flushDeletes()
     }
 
@@ -429,8 +444,10 @@ public final class RelayMailbox {
               let deviceID = record["deviceID"] as? String,
               let publicKey = record["publicKey"] as? Data,
               let lastSeen = record["lastSeen"] as? Date else { return nil }
-        return HostAnnouncement(macID: macID, deviceID: deviceID, name: name, publicKey: publicKey,
-                                lastSeen: lastSeen, nextPairRequest: record["nextPairRequest"] as? Int ?? 0)
+        // Written by whoever owns the record: clean the name, bound the slot number (D27).
+        return HostAnnouncement(macID: macID, deviceID: deviceID, name: DisplayName.sanitized(name), publicKey: publicKey,
+                                lastSeen: lastSeen,
+                                nextPairRequest: StreamCursor.clamped(record["nextPairRequest"] as? Int ?? 0))
     }
 
     // MARK: Polling
@@ -443,7 +460,7 @@ public final class RelayMailbox {
 
         var ids: [CKRecord.ID] = []
         for link in links.values {
-            let next = UserDefaults.standard.integer(forKey: "relay.in.\(link.inStream)")
+            let next = StreamCursor.clamped(UserDefaults.standard.integer(forKey: "relay.in.\(link.inStream)"))
             ids += (next..<next + Self.lookahead).map { CKRecord.ID(recordName: "m-\(link.inStream)-\($0)") }
             ids.append(CKRecord.ID(recordName: "h-\(link.inStream)"))
         }
@@ -476,7 +493,7 @@ public final class RelayMailbox {
 
     private func receive(on link: Link, from records: [String: CKRecord]) {
         let key = "relay.in.\(link.inStream)"
-        let stored = UserDefaults.standard.integer(forKey: key)
+        let stored = StreamCursor.clamped(UserDefaults.standard.integer(forKey: key))
         var cursor = cursors[link.inStream].flatMap { $0.next == stored ? $0 : nil } ?? StreamCursor(next: stored)
         let present = Set((stored..<stored + Self.lookahead).filter { records["m-\(link.inStream)-\($0)"] != nil })
         let read = cursor.advance(present: present, head: records["h-\(link.inStream)"]?["next"] as? Int,
@@ -508,6 +525,8 @@ public final class RelayMailbox {
                 break
             }
         } else if let channel = channels[envelope.session] {
+            // A session belongs to one device: another paired device cannot inject into it.
+            guard channel.peerID == peer.id else { return }
             channel.deliver(envelope.message)
         } else if case .hello = envelope.message, role == .host {
             let channel = RelaySignalingChannel(sessionID: envelope.session, peerID: peer.id, mailbox: self)
@@ -527,23 +546,30 @@ public final class RelayMailbox {
                   let data = try? RelayCrypto.open(box, key: key, recordName: record.recordID.recordName),
                   let payload = try? MessageCoder.decode(PairPayload.self, from: data),
                   Date().timeIntervalSince(record.creationDate ?? Date()) < Self.staleAge else { continue }
+            let now = Date()
+            pairRequestTimes.removeAll { now.timeIntervalSince($0) > Self.pairRequestWindow }
+            guard pairRequestTimes.count < Self.maxPairRequests else {
+                Log.signaling.error("Pairing request dropped: too many requests")
+                continue
+            }
+            pairRequestTimes.append(now)
 
             // A nonce picked only now, after the client's key is fixed, goes into the number.
             let nonce = RelayCrypto.pairingNonce()
-            let request = PairRequest(deviceID: payload.deviceID, deviceName: payload.deviceName,
+            let name = DisplayName.sanitized(payload.deviceName)
+            let request = PairRequest(deviceID: payload.deviceID, deviceName: name,
                                       publicKey: clientKey, code: payload.code,
                                       comparisonCode: RelayCrypto.comparisonCode(hostKey: publicKey, clientKey: clientKey, nonces: nonce))
-            let peer = PairedPeer(id: payload.deviceID, name: payload.deviceName, publicKey: clientKey,
+            let peer = PairedPeer(id: payload.deviceID, name: name, publicKey: clientKey,
                                   presenceRecord: "", confirmed: true)
             // The reply goes over a link of its own: the device is only stored once accepted,
             // so a denied or undecided request never counts as paired.
             let reply = makeLink(for: peer, key: key)
-            send(.pairReveal(nonce), over: reply, session: "pairing")
             let reason: DenialReason?
             if conflicts(id: peer.id, publicKey: clientKey) {
                 reason = .deviceIDTaken
             } else if let decide = onPairRequest {
-                reason = decide(request)
+                reason = decide(request) { self.send(.pairReveal(nonce), over: reply, session: "pairing") }
             } else {
                 reason = .macNotReady
             }

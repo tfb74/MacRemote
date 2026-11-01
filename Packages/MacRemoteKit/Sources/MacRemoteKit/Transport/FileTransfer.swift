@@ -48,7 +48,7 @@ public final class FileTransferManager: NSObject {
 
     private let queue = DispatchQueue(label: "macremote.files")
     private var channel: RTCDataChannel?
-    private var pending: [(url: URL, purpose: String?)] = []
+    private var pending: [(url: URL, purpose: String?, removeWhenDone: Bool)] = []
     private var current: Outgoing?
     /// Recently finished outgoing transfers, so a refusal that arrives late is still reported.
     private var finished: [(id: UUID, name: String)] = []
@@ -58,15 +58,18 @@ public final class FileTransferManager: NSObject {
         let id = UUID()
         let url: URL
         let purpose: String?
+        /// A temporary copy (e.g. a clipboard image): deleted once the transfer is over.
+        let removeWhenDone: Bool
         let handle: FileHandle
         let size: Int64
         var sent: Int64 = 0
         var hasher = SHA256()
         var lastReport: Int64 = 0
 
-        init(url: URL, purpose: String?) throws {
+        init(url: URL, purpose: String?, removeWhenDone: Bool) throws {
             self.url = url
             self.purpose = purpose
+            self.removeWhenDone = removeWhenDone
             handle = try FileHandle(forReadingFrom: url)
             size = Int64((try FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.int64Value ?? 0)
         }
@@ -99,17 +102,20 @@ public final class FileTransferManager: NSObject {
         }
     }
 
-    public func send(fileAt url: URL, purpose: String? = nil) {
+    /// `removeWhenDone`: the file is a temporary copy made for sending; it is deleted afterwards,
+    /// whatever the outcome, together with its folder if that ends up empty.
+    public func send(fileAt url: URL, purpose: String? = nil, removeWhenDone: Bool = false) {
         queue.async {
-            self.pending.append((url, purpose))
+            self.pending.append((url, purpose, removeWhenDone))
             self.pump()
         }
     }
 
     func close() {
         queue.async {
-            try? self.current?.handle.close()
+            if let job = self.current { self.end(job) }
             self.current = nil
+            for item in self.pending where item.removeWhenDone { Self.removeTemporary(item.url) }
             self.pending.removeAll()
             for transfer in self.incoming.values {
                 try? transfer.handle.close()
@@ -128,7 +134,7 @@ public final class FileTransferManager: NSObject {
             if current == nil {
                 guard !pending.isEmpty else { return }
                 let next = pending.removeFirst()
-                start(next.url, purpose: next.purpose)
+                start(next.url, purpose: next.purpose, removeWhenDone: next.removeWhenDone)
                 continue
             }
             guard let job = current else { return }
@@ -154,19 +160,37 @@ public final class FileTransferManager: NSObject {
         }
     }
 
-    private func start(_ url: URL, purpose: String?) {
+    private func start(_ url: URL, purpose: String?, removeWhenDone: Bool) {
         do {
-            let job = try Outgoing(url: url, purpose: purpose)
+            let job = try Outgoing(url: url, purpose: purpose, removeWhenDone: removeWhenDone)
             current = job
             sendControl(.offer(id: job.id, name: url.lastPathComponent, size: job.size, purpose: purpose))
             Log.session.info("Sending file \(url.lastPathComponent, privacy: .public) (\(job.size) bytes)")
         } catch {
+            if removeWhenDone { Self.removeTemporary(url) }
             notifyFailure(String(localized: "\(url.lastPathComponent) could not be opened.", bundle: KitLocalization.bundle))
         }
     }
 
-    private func finish(_ job: Outgoing) {
+    /// Closes the file of an outgoing transfer and deletes it if it was a temporary copy.
+    private func end(_ job: Outgoing) {
         try? job.handle.close()
+        if job.removeWhenDone { Self.removeTemporary(job.url) }
+    }
+
+    private static func removeTemporary(_ url: URL) {
+        try? FileManager.default.removeItem(at: url)
+        // Only a per-file folder inside the temporary directory, never that directory itself.
+        let folder = url.deletingLastPathComponent().standardizedFileURL
+        let temporary = FileManager.default.temporaryDirectory.standardizedFileURL
+        if folder.deletingLastPathComponent().path == temporary.path,
+           (try? FileManager.default.contentsOfDirectory(atPath: folder.path))?.isEmpty == true {
+            try? FileManager.default.removeItem(at: folder)
+        }
+    }
+
+    private func finish(_ job: Outgoing) {
+        end(job)
         current = nil
         finished.append((job.id, Self.displayName(job)))
         if finished.count > 16 { finished.removeFirst() }
@@ -176,7 +200,7 @@ public final class FileTransferManager: NSObject {
     }
 
     private func fail(_ job: Outgoing, _ message: String) {
-        try? job.handle.close()
+        end(job)
         current = nil
         sendControl(.cancel(id: job.id))
         notifyFailure(message)
@@ -240,7 +264,7 @@ public final class FileTransferManager: NSObject {
         case let .cancel(id):
             if let job = current, job.id == id {
                 // The receiver refused our file.
-                try? job.handle.close()
+                end(job)
                 current = nil
                 notifyFailure(String(localized: "\(Self.displayName(job)) was refused by the other side.", bundle: KitLocalization.bundle, comment: "Outgoing file refused by the receiver; argument is a file name."))
                 pump()
@@ -272,7 +296,11 @@ public final class FileTransferManager: NSObject {
         do {
             try transfer.handle.write(contentsOf: data)
         } catch {
+            // Disk full or similar: drop the partial file and stop the sender.
             incoming[id] = nil
+            try? transfer.handle.close()
+            try? FileManager.default.removeItem(at: transfer.url)
+            sendControl(.cancel(id: id))
             notifyFailure(String(localized: "\(transfer.name) could not be written.", bundle: KitLocalization.bundle))
             return
         }

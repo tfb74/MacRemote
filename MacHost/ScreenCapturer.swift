@@ -12,8 +12,6 @@ final class ScreenCapturer: NSObject {
     /// Resolution and frame rate at the source. `full` = native up to 3840 px: Retina MacBooks
     /// (≤ 3456 px) stream natively, so zooming in shows real detail; 5K/6K displays are scaled.
     private(set) var limits = VideoLimits.full
-    /// Our own windows that must not appear in the stream (badge and privacy curtain).
-    private(set) var excludedWindowIDs: Set<CGWindowID> = []
 
     private let source: RTCVideoSource
     private let rtcCapturer: RTCVideoCapturer
@@ -56,22 +54,12 @@ final class ScreenCapturer: NSObject {
 
     /// Changes which of our windows the stream leaves out; a running stream gets a new filter.
     @MainActor
-    func setExcludedWindows(_ ids: Set<CGWindowID>) {
-        guard ids != excludedWindowIDs else { return }
-        excludedWindowIDs = ids
-        Task {
-            await serial {
-                guard let stream = self.stream, let displayID = self.displayID,
-                      let content = try? await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true),
-                      let display = content.displays.first(where: { $0.displayID == displayID }) else { return }
-                let excluded = content.windows.filter { self.excludedWindowIDs.contains($0.windowID) }
-                do {
-                    try await stream.updateContentFilter(SCContentFilter(display: display, excludingWindows: excluded))
-                } catch {
-                    Log.capture.error("Filter update failed: \(error.localizedDescription, privacy: .public)")
-                }
-            }
-        }
+    /// MacRemote Host's own windows – badge, curtain, settings, authenticator QR code, pairing
+    /// alerts, menus – are for the person at the Mac only and never part of the stream (D24, D27).
+    /// Excluding the whole app also covers windows opened later.
+    private static func filter(for display: SCDisplay, in content: SCShareableContent) -> SCContentFilter {
+        let own = content.applications.filter { $0.processID == ProcessInfo.processInfo.processIdentifier }
+        return SCContentFilter(display: display, excludingApplications: own, exceptingWindows: [])
     }
 
     @MainActor
@@ -124,19 +112,20 @@ final class ScreenCapturer: NSObject {
         guard let display = content.displays.first(where: { $0.displayID == displayID }) ?? content.displays.first else {
             throw CaptureError.noDisplay
         }
-        let excluded = content.windows.filter { excludedWindowIDs.contains($0.windowID) }
-        let filter = SCContentFilter(display: display, excludingWindows: excluded)
+        let filter = Self.filter(for: display, in: content)
         let scale = CGFloat(filter.pointPixelScale)
         displayPixelSize = (Int(filter.contentRect.width * scale), Int(filter.contentRect.height * scale))
 
-        let config = configuration(for: limits)
+        // The limits this stream really starts with; a change during startup is applied after.
+        let started = limits
+        let config = configuration(for: started)
         let stream = SCStream(filter: filter, configuration: config, delegate: self)
         try stream.addStreamOutput(self, type: .screen, sampleHandlerQueue: queue)
         try await stream.startCapture()
         Log.capture.info("Capturing display \(displayID) at \(config.width)x\(config.height), \(self.limits.maxFramesPerSecond) fps")
         self.stream = stream
         self.displayID = displayID
-        appliedLimits = limits
+        appliedLimits = started
         startRepeatTimer()
     }
 
