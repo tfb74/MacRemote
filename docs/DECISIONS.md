@@ -130,6 +130,14 @@ Wunsch des Nutzers: Der Mac soll während einer Sitzung dunkel sein; „lokal sp
 - Beim Beenden des Hosts wird Helligkeit und Sichtschutz immer zurückgesetzt.
 *Verworfen*: lokale Eingaben blockieren (Person am Mac könnte nicht eingreifen, widerspricht D22), Bildschirm ausschalten (ScreenCaptureKit liefert dann nichts mehr), externe Monitore dimmen (DDC, unzuverlässig – der Sichtschutz deckt sie ab).
 
+### D26 – Rechtstexte und Zustimmung vor der ersten Nutzung (2026-11-01)
+Wunsch des Nutzers: klarstellen, dass er möglichst nicht haftet.
+- Nutzungsbedingungen mit Haftungsbegrenzung und Datenschutzerklärung als Markdown im Kit (de maßgeblich, en, es), angezeigt in beiden Apps (`LegalDocumentView`). Ein vollständiger Haftungsausschluss ist in Deutschland unwirksam (§ 309 Nr. 7 BGB, ProdHaftG); die Texte begrenzen auf das Zulässige und setzen eine unentgeltliche Überlassung voraus.
+- Zustimmung pro Gerät mit Versionsnummer (`LegalConsent.currentVersion`); eine neue Version fragt erneut.
+- **Mac**: Willkommensfenster zeigt zuerst die Zustimmung; bis dahin lehnt der Host `hello` und Kopplungen (WLAN und iCloud) mit „Mac nicht bereit“ ab. **iPad**: Vollbild beim ersten Start, Texte im Menü „Mehr“.
+- Status Entwurf, offene Punkte für die anwaltliche Prüfung in `docs/legal/README.md`.
+*Verworfen*: Lizenztext im DMG (`hdiutil`-SLA ist veraltet und umständlich; die Zustimmung in der App reicht und deckt auch Updates ab), nur Apples Standard-EULA (gilt nicht für den Mac-Host außerhalb des App Store).
+
 ### D25 – Sprachumschalter in den Apps (2026-11-01)
 Wunsch des Nutzers: Sprache in beiden Apps umschaltbar, nicht nur über das System.
 - **Mac**: Auswahl „Sprache“ in Einstellungen › Allgemein (Wie System / English / Deutsch / Español, Namen jeweils in der eigenen Sprache). Gespeichert als `AppleLanguages` in den Defaults der App – dieselbe Einstellung wie Systemeinstellungen › Sprache & Region › Apps. Wirkt nach Neustart; die App fragt „Jetzt neu starten“ und startet sich über ein kleines Shell-Skript neu, das auf das Ende des alten Prozesses wartet (normales Beenden, damit iPads die Offline-Meldung bekommen).

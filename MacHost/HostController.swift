@@ -277,6 +277,10 @@ final class HostController: ObservableObject {
     /// confirming that both screens show the same number. The code is checked first, so strangers
     /// cannot pop up dialogs on the Mac.
     private func checkPairing(_ request: PairRequest) -> DenialReason? {
+        guard LegalConsent.isAccepted else {
+            WelcomeWindow.show(controller: self)
+            return .macNotReady
+        }
         // Busy first, so a valid code is not used up for nothing.
         guard !isPairingDialogOpen else { return .pairingBusy }
         if let reason = checkPairingCode(request.code) {
@@ -523,6 +527,17 @@ final class HostController: ObservableObject {
     }
 
     private func handleSignal(_ message: SignalMessage, from connection: SignalingChannel) {
+        if !LegalConsent.isAccepted {
+            switch message {
+            case .hello, .pairRequest:
+                // No remote control before the terms are accepted on this Mac (D26).
+                Log.session.info("Connection refused: terms not accepted yet")
+                WelcomeWindow.show(controller: self)
+                return refuse(connection, reason: .macNotReady)
+            default:
+                break
+            }
+        }
         if case let .pairRequest(deviceName, deviceID, publicKey, code) = message {
             // Over the relay, pairing runs through pairing records instead.
             guard let lan = connection as? SecureConnection, lan.remoteKey == publicKey else { return refuse(connection) }

@@ -2,6 +2,12 @@
 
 Neueste Einträge oben.
 
+## 2026-11-01 – Rechtstexte und Zustimmung (D26)
+- Entwürfe Nutzungsbedingungen + Datenschutzerklärung (de/en/es) im Kit, Impressum-Entwurf und Prüfliste in `docs/legal/`. Platzhalter für Anschrift und E-Mail.
+- iPad: Zustimmung als Vollbild beim ersten Start, Menü „Mehr“ (Sprache, beide Texte) – im Simulator geprüft. Darstellung: nur Inline-Markdown, sonst verschwinden die Abschnittsnummern.
+- Mac: Zustimmung im Willkommensfenster (per Screenshot geprüft), Host lehnt vorher Verbindungen ab (im Log geprüft: „terms not accepted yet“), Links in Einstellungen › Allgemein › Rechtliches. Klick auf „Zustimmen“ und die Fenstergröße danach nicht getestet (Menüleisten-App nicht steuerbar).
+- Offen: Platzhalter füllen, anwaltliche Prüfung, Datenschutzerklärung als Webseite für App Store Connect.
+
 ## 2026-11-01 – Sprachumschalter (D25)
 - Mac: Einstellungen › Allgemein › Sprache, mit Frage „Jetzt neu starten“. Neue Texte in de/es (es als `needs_review`). Build ok; gebaute Bundles enthalten die Übersetzungen, Neustart-Wartelogik einzeln geprüft. Picker selbst nicht angeklickt (Host ist ein Menüleisten-Agent, für die Computersteuerung nicht erreichbar).
 - iPad: Globus-Knopf links oben öffnet die Einstellungen; MacRemote › Sprache vorhanden und funktioniert. Im Simulator landet ein Kaltstart von Einstellungen auf „Allgemein“ – auf dem echten iPad prüfen.

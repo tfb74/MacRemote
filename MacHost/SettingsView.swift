@@ -26,6 +26,7 @@ private struct GeneralSettings: View {
     @ObservedObject var controller: HostController
     @State private var language = AppLanguage.current
     @State private var asksRestart = false
+    @State private var shownDocument: LegalDocument?
 
     var body: some View {
         Form {
@@ -77,8 +78,16 @@ private struct GeneralSettings: View {
             LabeledContent("Introduction") {
                 Button("Show Again …") { WelcomeWindow.show(controller: controller) }
             }
+            LabeledContent("Legal") {
+                HStack {
+                    ForEach(LegalDocument.allCases) { document in
+                        Button(document.title) { shownDocument = document }
+                    }
+                }
+            }
         }
         .formStyle(.grouped)
+        .sheet(item: $shownDocument) { LegalDocumentSheet(document: $0) }
     }
 }
 

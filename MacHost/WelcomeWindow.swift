@@ -13,7 +13,7 @@ enum WelcomeWindow {
     static func showIfNeeded(controller: HostController) {
         controller.refreshPermissions()
         let missingPermission = !controller.hasScreenPermission || !controller.hasAccessibilityPermission
-        if !UserDefaults.standard.bool(forKey: doneKey) || missingPermission {
+        if !UserDefaults.standard.bool(forKey: doneKey) || missingPermission || !LegalConsent.isAccepted {
             show(controller: controller)
         }
     }
@@ -34,6 +34,15 @@ enum WelcomeWindow {
         window?.makeKeyAndOrderFront(nil)
     }
 
+    /// Follows the content after it changed (consent → steps), keeping the top edge in place.
+    static func fitToContent() {
+        guard let window, let content = window.contentView else { return }
+        let frame = window.frameRect(forContentRect: NSRect(origin: .zero, size: content.fittingSize))
+        let old = window.frame
+        window.setFrame(NSRect(x: old.minX, y: old.maxY - frame.height, width: frame.width, height: frame.height),
+                        display: true, animate: true)
+    }
+
     private static func close() {
         UserDefaults.standard.set(true, forKey: doneKey)
         window?.close()
@@ -44,9 +53,24 @@ private struct WelcomeView: View {
     @ObservedObject var controller: HostController
     let onDone: () -> Void
     @State private var showsAuthenticator = false
+    @State private var accepted = LegalConsent.isAccepted
     private let refresh = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some View {
+        if accepted {
+            steps
+        } else {
+            // Nothing else until the user agrees; the host refuses connections until then (D26).
+            LegalConsentView {
+                accepted = true
+                DispatchQueue.main.async(execute: WelcomeWindow.fitToContent)
+            }
+                .padding(24)
+                .frame(width: 520)
+        }
+    }
+
+    private var steps: some View {
         VStack(alignment: .leading, spacing: 18) {
             HStack(spacing: 12) {
                 Image(systemName: "display").font(.system(size: 36))

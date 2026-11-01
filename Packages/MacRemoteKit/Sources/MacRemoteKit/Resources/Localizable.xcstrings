@@ -185,6 +185,29 @@
         }
       }
     },
+    "Accept" : {
+      "comment" : "Button: agree to the terms and the privacy policy.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zustimmen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accept"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aceptar"
+          }
+        }
+      }
+    },
     "Another Mac with the same ID is already paired. Please remove it first." : {
       "comment" : "Pairing error.",
       "localizations" : {
@@ -227,6 +250,29 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Ya hay una vinculación esperando en el Mac. Inténtalo de nuevo en un momento."
+          }
+        }
+      }
+    },
+    "Before you start" : {
+      "comment" : "Heading of the first-launch consent.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bevor es losgeht"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Before you start"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Antes de empezar"
           }
         }
       }
@@ -296,6 +342,29 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Rechazado en el Mac."
+          }
+        }
+      }
+    },
+    "Done" : {
+      "comment" : "Button: close a legal document.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fertig"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "OK"
           }
         }
       }
@@ -530,6 +599,29 @@
         }
       }
     },
+    "Only control Macs that belong to you or that you are allowed to control. Please read the Terms of Use and the Privacy Policy. By choosing Accept, you agree to them." : {
+      "comment" : "First-launch consent text.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steuere nur Macs fern, die dir gehören oder die du steuern darfst. Bitte lies die Nutzungsbedingungen und die Datenschutzerklärung. Mit „Zustimmen“ erklärst du dich damit einverstanden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only control Macs that belong to you or that you are allowed to control. Please read the Terms of Use and the Privacy Policy. By choosing Accept, you agree to them."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Controla solo Macs que te pertenezcan o que tengas permiso para controlar. Lee las condiciones de uso y la política de privacidad. Al elegir «Aceptar», las aceptas."
+          }
+        }
+      }
+    },
     "Pairing timed out." : {
       "comment" : "Refusal reason.",
       "localizations" : {
@@ -549,6 +641,29 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Se agotó el tiempo para la vinculación."
+          }
+        }
+      }
+    },
+    "Privacy Policy" : {
+      "comment" : "Title of the privacy policy document.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datenschutzerklärung"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy Policy"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Política de privacidad"
           }
         }
       }
@@ -595,6 +710,29 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "La sesión ha caducado. Introduce el código de nuevo."
+          }
+        }
+      }
+    },
+    "Terms of Use" : {
+      "comment" : "Title of the legal terms document.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nutzungsbedingungen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terms of Use"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Condiciones de uso"
           }
         }
       }

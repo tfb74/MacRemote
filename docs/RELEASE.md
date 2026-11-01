@@ -24,7 +24,8 @@ Archiv (Release, Hardened Runtime) → Export Developer ID mit Upload zur Notari
 - Build-Nummer setzen die Skripte aus Datum/Uhrzeit (`BUILD_NUMBER` überschreibt).
 
 ## Vor der Einreichung (App Store)
-- Datenschutzerklärung-URL, Privacy-Labels (iCloud-Daten, kein Tracking).
+- Rechtstexte (D26): Platzhalter in `Terms.md`/`Privacy.md` füllen, anwaltlich prüfen lassen (`docs/legal/README.md`), Datenschutzerklärung und Impressum als Webseite veröffentlichen und die URL eintragen.
+- Privacy-Labels: Gerätekennung und Gerätename (Mac) für App-Funktionalität, nicht verknüpft mit der Identität, kein Tracking.
 - Screenshots iPad 13" und iPhone 6.9".
 - Review-Notes: Download-Link zum Mac-Host und kurzes Video, da die Prüfer keinen Host haben.
 - TURN-Zugangsdaten über Cloudflare Worker statt im Client (NEXT_STEPS 10a).

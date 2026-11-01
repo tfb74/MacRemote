@@ -1309,6 +1309,29 @@
         }
       }
     },
+    "More" : {
+      "comment" : "Toolbar menu: language and legal documents.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehr"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Más"
+          }
+        }
+      }
+    },
     "Mouse" : {
       "comment" : "Gesture help section.",
       "localizations" : {

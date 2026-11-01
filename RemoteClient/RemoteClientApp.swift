@@ -23,11 +23,18 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 @main
 struct RemoteClientApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    @State private var acceptedTerms = LegalConsent.isAccepted
 
     var body: some Scene {
         WindowGroup {
             NavigationStack {
                 HostListView()
+            }
+            // Asked once before first use; again only when the documents change in substance (D26).
+            .fullScreenCover(isPresented: .constant(!acceptedTerms)) {
+                LegalConsentView { acceptedTerms = true }
+                    .padding(32)
+                    .frame(maxWidth: 560)
             }
         }
     }
@@ -136,6 +143,7 @@ final class HostBrowser: ObservableObject {
 struct HostListView: View {
     @StateObject private var browser = HostBrowser()
     @State private var showsAddMac = false
+    @State private var shownDocument: LegalDocument?
     @Environment(\.openURL) private var openURL
 
     var body: some View {
@@ -161,12 +169,18 @@ struct HostListView: View {
         }
         .navigationTitle(Text(verbatim: "MacRemote"))
         .toolbar {
-            // iOS switches an app's language only in Settings (MacRemote › Language); this opens that page.
             ToolbarItem(placement: .topBarLeading) {
-                Button {
-                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                Menu {
+                    // iOS switches an app's language only in Settings (MacRemote › Language); this opens that page.
+                    Button("Language", systemImage: "globe") {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                    }
+                    Divider()
+                    ForEach(LegalDocument.allCases) { document in
+                        Button(document.title, systemImage: "doc.text") { shownDocument = document }
+                    }
                 } label: {
-                    Label("Language", systemImage: "globe")
+                    Label("More", systemImage: "ellipsis.circle")
                 }
             }
             ToolbarItem(placement: .primaryAction) {
@@ -176,6 +190,7 @@ struct HostListView: View {
         .sheet(isPresented: $showsAddMac) {
             AddMacView(relay: browser.relay)
         }
+        .sheet(item: $shownDocument) { LegalDocumentSheet(document: $0) }
         .navigationDestination(for: SessionTarget.self) { target in
             SessionView(target: target, relay: browser.relay)
         }

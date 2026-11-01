@@ -890,6 +890,29 @@
         }
       }
     },
+    "Legal" : {
+      "comment" : "Settings › General: row with links to the terms and the privacy policy.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechtliches"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legal"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Información legal"
+          }
+        }
+      }
+    },
     "MacRemote ID" : {
       "localizations" : {
         "de" : {
