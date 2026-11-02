@@ -67,7 +67,14 @@ struct HostMenuView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(verbatim: "MacRemote").font(.headline)
+            HStack(alignment: .firstTextBaseline) {
+                Text(verbatim: "MacRemote").font(.headline)
+                Spacer()
+                Text("Version \(AppVersion.display)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .textSelection(.enabled)
+            }
             Label(controller.statusText, systemImage: controller.statusIcon)
             Label(controller.cloudStatusText, systemImage: "icloud")
                 .font(.caption)

@@ -2287,6 +2287,29 @@
         }
       }
     },
+    "Version %@" : {
+      "comment" : "App version and build number, e.g. 0.1.0 (42).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Versión %@"
+          }
+        }
+      }
+    },
     "Via iCloud" : {
       "comment" : "How the remote device connected; shown in the session badge.",
       "localizations" : {

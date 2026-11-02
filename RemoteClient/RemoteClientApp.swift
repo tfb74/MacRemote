@@ -186,6 +186,13 @@ struct HostListView: View {
                     Label("More", systemImage: "ellipsis.circle")
                 }
             }
+            ToolbarItem(placement: .topBarLeading) {
+                Menu {
+                    Text("Version \(AppVersion.display)")
+                } label: {
+                    Label("About", systemImage: "info.circle")
+                }
+            }
             ToolbarItem(placement: .primaryAction) {
                 Button { showsAddMac = true } label: { Image(systemName: "plus") }
             }

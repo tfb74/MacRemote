@@ -96,6 +96,29 @@
     "000000" : {
       "shouldTranslate" : false
     },
+    "About" : {
+      "comment" : "Toolbar menu that shows the app version.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Info"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Información"
+          }
+        }
+      }
+    },
     "Add Mac" : {
       "comment" : "Button and title of the sheet that pairs a Mac by its ID.",
       "localizations" : {
@@ -2290,6 +2313,29 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Probar sin código"
+          }
+        }
+      }
+    },
+    "Version %@" : {
+      "comment" : "App version and build number, e.g. 0.1.0 (42).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Versión %@"
           }
         }
       }
