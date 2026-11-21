@@ -194,7 +194,15 @@ final class InputSurfaceView: UIView, UIGestureRecognizerDelegate, UIPencilInter
 
     @objc private func handleScroll(_ gesture: UIPanGestureRecognizer) {
         let translation = gesture.translation(in: self)
-        if gesture.state == .began { lastScroll = .zero }
+        if gesture.state == .began {
+            lastScroll = .zero
+            // Direct mode: scroll the window under the fingers. Move the cursor once to where
+            // the two fingers first touched (centroid), not along with them while scrolling.
+            if let controller, controller.mode == .direct {
+                let location = gesture.location(in: self)
+                controller.moveCursor(to: normalized(CGPoint(x: location.x - translation.x, y: location.y - translation.y)))
+            }
+        }
         // Natural scrolling, like on a Mac trackpad.
         controller?.scroll(dx: (translation.x - lastScroll.x) * 2, dy: (translation.y - lastScroll.y) * 2)
         lastScroll = translation

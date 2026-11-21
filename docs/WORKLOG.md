@@ -2,6 +2,10 @@
 
 Neueste Einträge oben.
 
+## 2026-11-21 – Zwei-Finger-Scrollen setzt den Zeiger
+- iPad, Direkt-Modus: Beim Start einer Zwei-Finger-Wischgeste springt der Mac-Zeiger einmal an die Stelle, an der die Finger aufgesetzt wurden (Mittelpunkt). Danach bleibt er stehen, gescrollt wird das Fenster darunter. Trackpad-Modus unverändert (Zeiger bleibt, wo er ist).
+- iPad-Build ok. Offen: am echten iPad testen.
+
 ## 2026-11-01 – Versionsanzeige in beiden Apps
 - Mac: Version + Build oben rechts im Menüleisten-Fenster (neben „MacRemote“), markierbar. iPad: (i)-Knopf links oben, Menü zeigt „Version 0.1.0 (1)“ – im Simulator geprüft. Gemeinsamer Helfer `AppVersion` im Kit; Texte de/es im Katalog (es `needs_review`).
 - Fehler behoben: xcodegen schrieb fest `1.0 (1)` in beide Info.plists, `MARKETING_VERSION` und die Build-Nummer der Release-Skripte kamen nie an (bisherige DMG/TestFlight-Builds hatten alle Build 1). Jetzt `$(MARKETING_VERSION)`/`$(CURRENT_PROJECT_VERSION)` in `project.yml`.
