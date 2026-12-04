@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <base href="/">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MacRemote</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="tests/mock-tauri.js"></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <!-- First start: terms and privacy (D26) -->
+  <section id="consent" class="screen" hidden>
+    <div class="card narrow">
+      <img src="icon.png" alt="" class="logo">
+      <h1 data-t="consentTitle"></h1>
+      <p data-t="consentBody"></p>
+      <div class="tabs">
+        <button class="tab active" data-doc="terms" data-t="terms"></button>
+        <button class="tab" data-doc="privacy" data-t="privacy"></button>
+      </div>
+      <div id="legal-text" class="legal"></div>
+      <div class="actions">
+        <button id="consent-quit" class="secondary" data-t="quit"></button>
+        <button id="consent-accept" class="primary" data-t="accept"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Home: Macs, iCloud, settings -->
+  <section id="home" class="screen" hidden>
+    <header class="topbar">
+      <img src="icon.png" alt="" class="logo-small">
+      <h1>MacRemote</h1>
+      <span id="device-name" class="muted"></span>
+    </header>
+    <main class="columns">
+      <div class="column">
+        <h2 data-t="yourMacs"></h2>
+        <ul id="paired" class="list"></ul>
+        <p id="paired-empty" class="muted" data-t="noMacs" hidden></p>
+        <h2 data-t="nearby"></h2>
+        <ul id="discovered" class="list"></ul>
+        <p id="discovered-empty" class="muted" data-t="noNearby" hidden></p>
+        <button id="pair-internet" class="link" data-t="pairInternet"></button>
+      </div>
+      <div class="column side">
+        <div class="card">
+          <h2 data-t="icloud"></h2>
+          <p id="icloud-text" class="muted"></p>
+          <div class="actions start">
+            <button id="icloud-sign-in" class="primary" data-t="signIn" hidden></button>
+            <button id="icloud-sign-out" class="secondary" data-t="signOut" hidden></button>
+          </div>
+        </div>
+        <div class="card">
+          <h2 data-t="settings"></h2>
+          <label class="check"><input type="checkbox" id="set-ctrl"><span data-t="ctrlAsCommand"></span></label>
+          <label class="check"><input type="checkbox" id="set-syskeys"><span data-t="captureSystemKeys"></span></label>
+          <label class="check"><input type="checkbox" id="set-clipboard"><span data-t="syncClipboard"></span></label>
+          <label class="row"><span data-t="language"></span>
+            <select id="set-language">
+              <option value="" data-t="languageSystem"></option>
+              <option value="en">English</option>
+              <option value="de">Deutsch</option>
+              <option value="es">Español</option>
+            </select>
+          </label>
+        </div>
+        <footer class="muted small">
+          <span id="version"></span> ·
+          <button class="link small" data-show-doc="terms" data-t="terms"></button> ·
+          <button class="link small" data-show-doc="privacy" data-t="privacy"></button>
+        </footer>
+      </div>
+    </main>
+  </section>
+
+  <!-- Remote session -->
+  <section id="session" class="screen" hidden>
+    <div id="toolbar" class="toolbar">
+      <span id="session-name" class="title"></span>
+      <span id="session-route" class="badge"></span>
+      <select id="display-select" hidden></select>
+      <div class="menu">
+        <button id="keys-button" class="tool" data-t="sendKeys"></button>
+        <div id="keys-menu" class="menu-items" hidden>
+          <button data-combo="cmdTab" data-t="cmdTab"></button>
+          <button data-combo="cmdSpace" data-t="cmdSpace"></button>
+          <button data-combo="missionControl" data-t="missionControl"></button>
+          <button data-combo="lock" data-t="ctrlAltDel"></button>
+        </div>
+      </div>
+      <button id="send-file" class="tool" data-t="sendFile"></button>
+      <button id="fullscreen" class="tool" data-t="fullscreen"></button>
+      <button id="disconnect" class="tool danger" data-t="disconnect"></button>
+      <input type="file" id="file-input" multiple hidden>
+    </div>
+    <div id="stage" class="stage" tabindex="0">
+      <video id="video" autoplay playsinline muted></video>
+      <div id="video-wait" class="overlay-text" data-t="waitingVideo"></div>
+      <div id="drop-hint" class="drop-hint" data-t="dropHint" hidden></div>
+    </div>
+    <div id="locked-banner" class="banner" data-t="screenLocked" hidden></div>
+  </section>
+
+  <!-- Dialogs -->
+  <div id="modal" class="modal" hidden>
+    <div class="card narrow">
+      <h2 id="modal-title"></h2>
+      <p id="modal-text"></p>
+      <div id="modal-code" class="compare" hidden></div>
+      <form id="modal-form" hidden>
+        <label id="modal-field-macid" class="field" hidden><span data-t="macId"></span>
+          <input id="modal-macid" autocomplete="off" spellcheck="false" maxlength="20">
+        </label>
+        <label class="field" id="modal-field-code"><span data-t="code"></span>
+          <input id="modal-input" inputmode="numeric" autocomplete="one-time-code" maxlength="7" pattern="[0-9 ]*">
+        </label>
+        <p id="modal-error" class="error" hidden></p>
+      </form>
+      <div class="spinner" id="modal-spinner" hidden></div>
+      <div class="actions" id="modal-actions"></div>
+    </div>
+  </div>
+
+  <div id="toasts" class="toasts"></div>
+</body>
+</html>

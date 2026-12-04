@@ -39,3 +39,16 @@ Reihenfolge = Priorität. Oberster Punkt wird nach Abschluss von CURRENT_TASK do
     - T8 Messung am echten iPad, D18, ARCHITECTURE.md
     - Entscheidung (Nutzer, 2026-10-30): „Automatisch“ darf auf 15 fps fallen bei Mobilfunk/Hotspot, Datensparmodus, Stromsparmodus, Wärme, Akku ≤ 20 % ohne Ladekabel; „Beste Qualität“ bleibt wählbar. Ausnahme zu „≥ 30 fps“ steht in `GOALS.md`, später auch in D18.
     - Folgeideen: Zoom-Ausschnitt streamen (3a) mit Energiesparprofil koppeln, HEVC prüfen, Relay-Polling auf Mobilfunk verlangsamen, Hinweis „Mac-Dunkelmodus spart iPad-Akku“.
+
+## M6 – Windows-Client (D28)
+Erst nach den offenen iPad-Tests nach `CURRENT_TASK.md` ziehen. Test-PC: Windows 11 des Nutzers, für 20–25 (Nutzer startet dort Builds und meldet Ergebnisse).
+17. ~~Protokoll-Beschreibung und Testvektoren~~ – fertig (2026-12-04): `docs/PROTOCOL.md`, `Packages/MacRemoteKit/TestVectors/protocol-v1.json`, `ProtocolVectorTests`.
+18. ✓ (2026-12-04) Gerüst `WindowsClient/` (Tauri 2): Rust-Kern mit Krypto (x25519-dalek, chacha20poly1305, hkdf), läuft gegen die Testvektoren – auch auf dem Mac per `cargo test`.
+19. ✓ (2026-12-04) Build: NSIS-Setup (nur aktueller Nutzer) und portable ZIP mit `portable`-Datei, Skript `scripts/release-windows.*`. Cross-Build vom Mac mit dem gnu-Target und makensis.
+20. ✓ (2026-12-04) WLAN: Bonjour-Suche (Windows DNS-SD), Handshake, Kopplung mit Code + Zahlenvergleich, Mac-Liste.
+21. ✓ (2026-12-04) Sitzung: WebRTC im WebView2, Bild, Maus (absolut), Mausrad/Touchpad, Tastatur (Scancodes → `MacKeyCode`, deutsches Layout, Strg/Win ↔ ⌘/⌥ einstellbar, Win-Taste und Alt+Tab abfangen), Monitore.
+22. ✓ (2026-12-04) Zwischenablage (Text + Bild) und Dateien (Drag & Drop) mit den Grenzen aus D27.
+23. ✓ (2026-12-04) Rechtstexte + Zustimmung (D26), Sprachen de/en/es (D23), `docs/WINDOWS.md` (SmartScreen, „Zulassen“, Prüfsummen).
+24. Test auf Windows 10 und 11: portabel vom USB-Stick, Setup ohne Adminrechte, Windows-Firewall-Abfrage, Neu-Koppeln auf zweitem PC.
+25. Internet über Apple-ID (D28): zuerst Machbarkeit auf dem Windows-PC – API-Token in der CloudKit Console (Nutzer), Anmeldung im WebView2, `records/lookup` von `host-<MacID>`, Lebensdauer des `ckWebAuthToken`. Danach Kopplung und Sitzung über das Relay (§6 PROTOCOL.md).
+26. Optional: Azure Trusted Signing, Tauri-Updater.

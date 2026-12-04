@@ -1,0 +1,104 @@
+# MacRemote für Windows (M6, D28)
+
+Windows-Client, mit dem man vom PC aus einen Mac mit MacRemote Host steuert. Windows als Host ist kein Ziel.
+
+## Für Nutzer
+
+### Installieren
+Zwei Varianten, beide ohne Administratorrechte:
+
+| Datei | Wofür |
+|---|---|
+| `MacRemote-<Version>-Setup.exe` | Installation für den aktuellen Windows-Nutzer (Startmenü, Deinstallation über „Apps“). |
+| `MacRemote-<Version>-Portable.zip` | Entpacken und `MacRemote.exe` starten. Daten liegen in `data\` daneben (USB-Stick geeignet). |
+
+Die Dateien sind nicht signiert. Darum zeigt Windows beim ersten Start „Der Computer wurde durch Windows geschützt“ (SmartScreen). So geht es trotzdem: **Weitere Informationen → Trotzdem ausführen**. Ob die Datei echt ist, zeigt der Vergleich mit `SHA256SUMS.txt`:
+```powershell
+Get-FileHash .\MacRemote-0.1.0-Setup.exe -Algorithm SHA256
+```
+Beim ersten Start fragt die Windows-Firewall eventuell nach dem Zugriff auf **private Netzwerke**. Mit „Zulassen“ werden Macs im WLAN gefunden. Ohne diese Freigabe geht nur der Internet-Weg.
+
+Voraussetzung ist die Microsoft Edge WebView2 Runtime. Unter Windows 11 und aktuellem Windows 10 ist sie vorhanden; das Setup lädt sie sonst nach.
+
+### Koppeln und verbinden
+- **Im WLAN:** Der Mac erscheint unter „In diesem Netzwerk“. Auf „Koppeln“ klicken, dann den Authenticator-Code eingeben und die Vergleichszahl auf beiden Geräten bestätigen.
+- **Übers Internet:** Zuerst „Mit Apple-ID anmelden“, und zwar mit derselben Apple-ID wie auf dem Mac. Dann „Über das Internet koppeln …“ wählen und die MacRemote-ID vom Mac sowie den Code eingeben. Die Zahl wird am Mac bestätigt.
+- Danach „Verbinden“. Pro Anmeldung braucht es einen Code; der Mac merkt sich die Sitzung 12 Stunden.
+
+### Bedienung
+- **Maus:** Linke und rechte Taste, Ziehen, Doppel- und Dreifachklick (über die Klickzahl in `click`) und Mausrad. Der Mac zeichnet seinen Zeiger ins Bild, darum ist der Windows-Zeiger über dem Bild ausgeblendet.
+- **Tastatur:**
+  - Tasten gehen nach ihrer Lage auf der Tastatur an den Mac; das Tastaturlayout des Macs entscheidet über das Zeichen.
+  - Standard: **Strg wirkt als ⌘**, die Windows-Taste als Control. Strg+C/V/Z verhalten sich also wie gewohnt.
+  - AltGr-Zeichen (@, €, {, …) werden als Text gesendet.
+  - Windows-Taste, Alt+Tab und Strg/Alt+Esc fängt die App ab, solange ihr Fenster vorn ist (abschaltbar).
+  - Strg+Alt+Entf bleibt immer bei Windows.
+- **Menü „Tasten“:** ⌘Tab, ⌘Leertaste, Mission Control, Bildschirm sperren.
+- **Zwischenablage:** Text und Bilder in beide Richtungen (abschaltbar).
+- **Dateien:**
+  - Zum Mac: „Datei senden …“ oder per Drag-and-drop aufs Bild; sie landen auf dem Mac in Downloads › MacRemote.
+  - Vom Mac: landen im Windows-Ordner „Downloads“.
+- **Aufwecken:** Kennt die App die Netzwerkdaten des Macs aus einer früheren Sitzung, erscheint „Aufwecken“ (Wake-on-LAN, nur im selben Netz).
+
+### Wo die Daten liegen
+- Installiert: `%APPDATA%\MacRemote\state.bin`.
+- Portabel: `data\state.bin` neben der Exe.
+
+Die Datei ist mit DPAPI an den Windows-Nutzer gebunden. Kopiert auf einen anderen PC oder in ein anderes Konto ist sie unlesbar, und man muss neu koppeln.
+
+## Für Entwickler
+
+### Aufbau
+- `WindowsClient/src-tauri`: Rust (Tauri 2). Enthält Protokoll (`proto/`), Bonjour und TCP-Handshake (`lan.rs`), Relay über CloudKit Web Services (`relay.rs`), Sitzungssteuerung (`controller.rs`), Speicher (`store.rs`, DPAPI), Dateien, Zwischenablage, Wake-on-LAN und den Systemtasten-Hook.
+- `WindowsClient/ui`: HTML/JS im WebView2. Enthält WebRTC, Video, Eingabe, Dateikanal und alle Dialoge. Es gibt keinen Build-Schritt.
+- Kompatibilität zum Swift-Kit: `Packages/MacRemoteKit/TestVectors/protocol-v1.json` (siehe `docs/PROTOCOL.md`).
+
+### Werkzeuge (Mac)
+```bash
+brew install rustup nsis mingw-w64 node
+rustup-init -y && rustup target add x86_64-pc-windows-gnu
+cargo install tauri-cli --version '^2'
+```
+
+### Tests
+```bash
+cd WindowsClient/src-tauri && cargo test           # Vektoren, Controller gegen Test-Mac
+cd WindowsClient/ui && node --test tests/*.test.mjs  # Nachrichten, Tastentabelle, SHA-256
+```
+Oberfläche im Browser ansehen, ohne Tauri, mit nachgebauter Schnittstelle:
+```bash
+cd WindowsClient/ui && python3 -m http.server 8765
+# http://localhost:8765/tests/preview.html?lang=de   (Parameter: consent, relay=ready|unconfigured|error)
+```
+Nativ auf dem Mac starten (zum Ausprobieren gegen den echten Host im WLAN): `cargo build` und dann `target/debug/macremote`. Mit einer Datei `portable` daneben landen die Daten in `target/debug/data`.
+
+### Release
+```bash
+MACREMOTE_CK_API_TOKEN=… scripts/release-windows.sh
+```
+Ergebnis in `build/release/windows/`: Setup-Exe, portables ZIP und `SHA256SUMS.txt`.
+
+### Internet-Zugang (CloudKit Web Services)
+Der Mac nutzt den Container `iCloud.com.felixbaumann.macremote`, Public Database. Windows spricht dieselben Records über die Web-API an.
+
+Einmalig richtet der Entwickler das in der CloudKit Console ein (nicht jeder Nutzer):
+1. CloudKit Console → Container → **Tokens & Keys** → **API Tokens** → neu anlegen.
+2. Name z. B. „Windows“.
+3. Bei **Sign in Callback** „URL Redirect“ wählen, mit einer Adresse wie `https://macremote.invalid/callback`. Die App fängt die Weiterleitung ab und lädt sie nie.
+4. Zuerst die Umgebung **Development** testen. Vor dem Release das Schema nach Production deployen und dann `MACREMOTE_CK_ENVIRONMENT=production` setzen (das ist der Standard).
+5. Den Token beim Build über `MACREMOTE_CK_API_TOKEN` setzen. Er ist kein Geheimnis im engeren Sinn, weil er in jeder Exe steckt, gehört aber trotzdem nicht ins Repo.
+
+Ohne Token baut die App normal. Sie zeigt dann „kein Internetzugang eingerichtet“, und das WLAN funktioniert weiter. Zum Testen kann `cloudkit.json` mit `{"apiToken": "…", "environment": "development"}` im Datenordner liegen.
+
+### Ereignisse Rust → Oberfläche
+| Ereignis | Inhalt |
+|---|---|
+| `session` | `{type}` mit `connecting`, `comparing{code, confirmHere, name}`, `waitingForMac`, `paired{mac, route}`, `accepted{route, mac}`, `needsCode{reason?, key?}`, `signal{message}`, `ended{reason, text?, key?}` |
+| `macs-changed` | Liste neu laden (`macs`) |
+| `relay` | `{status: unconfigured \| signedOut \| ready \| error, message?}` |
+| `syskey` | `{code, down}`: abgefangene Systemtaste (`KeyboardEvent.code`) |
+
+### Offene Punkte
+- Ablauf der Apple-Anmeldung im WebView2-Fenster, Lebensdauer des `ckWebAuthToken`: erst mit echtem Token prüfbar.
+- ISO-Taste links neben Y (`IntlBackslash`) und `^` (`Backquote`): Auf dem iPad waren die Codes 10 und 50 vertauscht. Das ist auf einer deutschen PC-Tastatur zu prüfen.
+- Die Rechtstexte nennen bisher nur iPad/iOS als Client.

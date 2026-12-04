@@ -1,4 +1,23 @@
-# Aktueller Task: Test mit echtem iPad
+# Aktueller Task: Windows-Client testen (M6, Aufgaben 24–25)
+
+**Ziel**: Der fertig gebaute Windows-Client läuft auf dem Windows-11-PC des Nutzers, im WLAN und über die Apple-ID.
+
+## Checkliste
+- [x] Aufgabe 17: `docs/PROTOCOL.md`, Testvektoren, unabhängig in Python nachgerechnet (2026-12-04)
+- [x] Aufgabe 18: Rust-Kern gegen die Testvektoren (`cargo test`)
+- [x] Aufgaben 20–23: WLAN, Relay-Code, Sitzung, Zwischenablage, Dateien, Rechtstexte, Sprachen, `docs/WINDOWS.md`
+- [x] Aufgabe 19: Cross-Build vom Mac, `scripts/release-windows.sh` (Setup + portables ZIP + Prüfsummen)
+- [x] Oberfläche im Browser mit nachgebauter Schnittstelle geprüft (Startseite, Code-, Vergleichsdialog, Sitzungsansicht)
+- [ ] Ende-zu-Ende im WLAN gegen den echten Mac-Host (braucht Authenticator-Code und Bestätigung am Mac)
+- [ ] Windows 11: Setup und portabel starten, SmartScreen, Firewall, Koppeln, Sitzung, Tastatur (deutsches Layout, AltGr, ISO-Taste), Zwischenablage, Dateien
+- [ ] CloudKit-API-Token anlegen (gemeinsam mit dem Nutzer), dann Anmeldung, Kopplung und Sitzung übers Internet
+
+## Blocker
+- Windows-PC, Authenticator-Code und Apple-Developer-Login: braucht den Nutzer.
+
+---
+
+# Parallel (wartet auf den Nutzer): Test mit echtem iPad
 
 **Ziel**: MacRemote auf einem echten iPad (und später iPhone) – im WLAN und über Mobilfunk.
 

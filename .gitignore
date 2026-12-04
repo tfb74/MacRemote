@@ -6,3 +6,8 @@ build/
 .build/
 .swiftpm/
 .claude/worktrees/
+
+# Windows client (Tauri)
+WindowsClient/src-tauri/target/
+WindowsClient/src-tauri/gen/
+WindowsClient/dist/

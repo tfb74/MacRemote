@@ -1,0 +1,235 @@
+//! Everything the client keeps between runs (D28): one JSON document, encrypted with DPAPI for
+//! the current Windows user. A copy on another PC or user account does not open, so the portable
+//! version on a lost USB stick gives no access to a Mac; there the Mac is simply paired again.
+//!
+//! Location: `data\` next to the exe when a file `portable` lies there, else `%APPDATA%\MacRemote`.
+//! On macOS (development only) the file is plain JSON with owner-only permissions.
+
+use crate::proto::crypto::Identity;
+use base64::engine::general_purpose::STANDARD;
+use base64::Engine;
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PairedMac {
+    /// The Mac's device ID (UUID).
+    pub id: String,
+    pub name: String,
+    /// Base64 of the Mac's X25519 public key.
+    pub public_key: String,
+    /// MacRemote ID, for the relay (`host-<MacID>`).
+    pub mac_id: String,
+}
+
+impl PairedMac {
+    pub fn key(&self) -> Option<[u8; 32]> {
+        STANDARD.decode(&self.public_key).ok()?.try_into().ok()
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Settings {
+    /// Windows Ctrl acts as ⌘ and the Windows key as Control (Ctrl+C copies on the Mac).
+    pub ctrl_as_command: bool,
+    /// Windows key, Alt+Tab and Ctrl+Esc go to the Mac while the session window is in front.
+    pub capture_system_keys: bool,
+    pub sync_clipboard: bool,
+    /// "en", "de", "es"; `None` follows Windows.
+    pub language: Option<String>,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Settings { ctrl_as_command: true, capture_system_keys: true, sync_clipboard: true, language: None }
+    }
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct RelayState {
+    pub web_auth_token: Option<String>,
+    /// Next number to write per outgoing stream.
+    pub out_seq: HashMap<String, i64>,
+    /// Next number to read per incoming stream.
+    pub in_next: HashMap<String, i64>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct State {
+    /// Base64 of the 32-byte X25519 private key.
+    pub identity: String,
+    pub device_id: String,
+    pub consent_version: u32,
+    pub settings: Settings,
+    pub macs: Vec<PairedMac>,
+    pub relay: RelayState,
+    /// Last `wakeInfo` per Mac ID, as sent by the Mac (validated before use).
+    pub wake: HashMap<String, serde_json::Value>,
+}
+
+pub struct Store {
+    path: PathBuf,
+    pub dir: PathBuf,
+    pub portable: bool,
+    pub state: State,
+}
+
+impl Store {
+    pub fn data_dir() -> (PathBuf, bool) {
+        if let Some(exe_dir) = std::env::current_exe().ok().and_then(|p| p.parent().map(Path::to_path_buf)) {
+            if exe_dir.join("portable").exists() {
+                return (exe_dir.join("data"), true);
+            }
+        }
+        let base = dirs::config_dir().unwrap_or_else(std::env::temp_dir);
+        (base.join("MacRemote"), false)
+    }
+
+    pub fn open() -> Self {
+        let (dir, portable) = Self::data_dir();
+        Self::open_in(dir, portable)
+    }
+
+    pub fn open_in(dir: PathBuf, portable: bool) -> Self {
+        let _ = std::fs::create_dir_all(&dir);
+        let path = dir.join("state.bin");
+        let mut state = std::fs::read(&path)
+            .ok()
+            .and_then(|data| unprotect(&data))
+            .and_then(|json| serde_json::from_slice::<State>(&json).ok())
+            .unwrap_or_default();
+        if Self::identity_of(&state).is_none() {
+            // New, unreadable (other PC or user) or damaged: start over with a fresh identity.
+            state = State { settings: state.settings, consent_version: state.consent_version, ..State::default() };
+            state.identity = STANDARD.encode(Identity::generate().to_bytes());
+        }
+        if state.device_id.is_empty() {
+            state.device_id = uuid::Uuid::new_v4().to_string().to_uppercase();
+        }
+        let store = Store { path, dir, portable, state };
+        store.save();
+        store
+    }
+
+    fn identity_of(state: &State) -> Option<Identity> {
+        let bytes: [u8; 32] = STANDARD.decode(&state.identity).ok()?.try_into().ok()?;
+        Some(Identity::from_bytes(bytes))
+    }
+
+    pub fn identity(&self) -> Identity {
+        Self::identity_of(&self.state).expect("identity is set on open")
+    }
+
+    pub fn save(&self) {
+        let json = serde_json::to_vec(&self.state).expect("state encodes");
+        let Some(data) = protect(&json) else {
+            log::error!("could not protect the state");
+            return;
+        };
+        let temp = self.path.with_extension("tmp");
+        if std::fs::write(&temp, data).is_ok() {
+            restrict_permissions(&temp);
+            let _ = std::fs::rename(&temp, &self.path);
+        }
+    }
+
+    pub fn mac(&self, id: &str) -> Option<&PairedMac> {
+        self.state.macs.iter().find(|m| m.id == id)
+    }
+
+    /// Adds or updates a paired Mac. A known ID with a different key is refused: that would let
+    /// another machine take over an existing pairing.
+    pub fn add_mac(&mut self, mac: PairedMac) -> bool {
+        if let Some(existing) = self.state.macs.iter_mut().find(|m| m.id == mac.id) {
+            if existing.public_key != mac.public_key {
+                return false;
+            }
+            *existing = mac;
+        } else {
+            self.state.macs.push(mac);
+        }
+        self.save();
+        true
+    }
+
+    pub fn remove_mac(&mut self, id: &str) {
+        self.state.macs.retain(|m| m.id != id);
+        self.state.wake.remove(id);
+        self.save();
+    }
+}
+
+#[cfg(unix)]
+fn restrict_permissions(path: &Path) {
+    use std::os::unix::fs::PermissionsExt;
+    let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600));
+}
+
+#[cfg(not(unix))]
+fn restrict_permissions(_path: &Path) {}
+
+#[cfg(windows)]
+mod dpapi {
+    use windows::core::PCWSTR;
+    use windows::Win32::Foundation::{LocalFree, HLOCAL};
+    use windows::Win32::Security::Cryptography::{
+        CryptProtectData, CryptUnprotectData, CRYPTPROTECT_UI_FORBIDDEN, CRYPT_INTEGER_BLOB,
+    };
+
+    const ENTROPY: &[u8] = b"MacRemote state v1";
+
+    fn blob(data: &[u8]) -> CRYPT_INTEGER_BLOB {
+        CRYPT_INTEGER_BLOB { cbData: data.len() as u32, pbData: data.as_ptr() as *mut u8 }
+    }
+
+    unsafe fn take(out: CRYPT_INTEGER_BLOB) -> Vec<u8> {
+        let bytes = std::slice::from_raw_parts(out.pbData, out.cbData as usize).to_vec();
+        let _ = LocalFree(HLOCAL(out.pbData as *mut core::ffi::c_void));
+        bytes
+    }
+
+    pub fn protect(data: &[u8]) -> Option<Vec<u8>> {
+        let entropy = blob(ENTROPY);
+        let mut out = CRYPT_INTEGER_BLOB::default();
+        unsafe {
+            CryptProtectData(&blob(data), PCWSTR::null(), Some(&entropy), None, None, CRYPTPROTECT_UI_FORBIDDEN, &mut out)
+                .ok()?;
+            Some(take(out))
+        }
+    }
+
+    pub fn unprotect(data: &[u8]) -> Option<Vec<u8>> {
+        let entropy = blob(ENTROPY);
+        let mut out = CRYPT_INTEGER_BLOB::default();
+        unsafe {
+            CryptUnprotectData(&blob(data), None, Some(&entropy), None, None, CRYPTPROTECT_UI_FORBIDDEN, &mut out)
+                .ok()?;
+            Some(take(out))
+        }
+    }
+}
+
+#[cfg(windows)]
+fn protect(data: &[u8]) -> Option<Vec<u8>> {
+    dpapi::protect(data)
+}
+
+#[cfg(windows)]
+fn unprotect(data: &[u8]) -> Option<Vec<u8>> {
+    dpapi::unprotect(data)
+}
+
+#[cfg(not(windows))]
+fn protect(data: &[u8]) -> Option<Vec<u8>> {
+    Some(data.to_vec())
+}
+
+#[cfg(not(windows))]
+fn unprotect(data: &[u8]) -> Option<Vec<u8>> {
+    Some(data.to_vec())
+}

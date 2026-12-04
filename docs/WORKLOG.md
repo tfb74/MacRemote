@@ -2,6 +2,41 @@
 
 Neueste Einträge oben.
 
+## 2026-12-04 – Windows-Client gebaut (M6, Aufgaben 18–23)
+- `WindowsClient/` (Tauri 2):
+  - Rust: Protokoll, Handshake, Frames, Relay-Krypto, Bonjour, Kopplung mit Zahlenvergleich, Relay über CloudKit Web Services, Speicher mit DPAPI, Dateien mit den Grenzen aus D27, Zwischenablage (Text und Bild), Wake-on-LAN, Hook für Windows-Taste und Alt+Tab.
+  - Oberfläche (`ui/`): Zustimmung, Mac-Liste, Koppeln (WLAN und Internet), iCloud-Anmeldung, Einstellungen; Sitzung mit WebRTC, Maus inklusive Doppelklick, Mausrad, Tastatur (Strg↔⌘, AltGr als Text), Monitore, Dateien per Drag-and-drop, Vollbild. Sprachen en/de/es.
+- Tests:
+  - `cargo test`: 10 Vektor-Tests und 4 Tests gegen einen Test-Mac, darunter falscher Host, falsches Commitment, unerlaubte Signale.
+  - `node --test`: Nachrichten und Tastentabelle gegen die Vektoren, SHA-256.
+  - Oberfläche im Browser mit nachgebauter Tauri-Schnittstelle angesehen (`ui/tests/preview.html`). Gefunden und behoben: Return im Code-Dialog schickte nichts ab.
+- Build:
+  - `scripts/release-windows.sh` liefert `build/release/windows/` mit Setup (2,2 MB), portablem ZIP (2,8 MB) und Prüfsummen.
+  - Fund: Homebrew-`makensis` 3.13 stürzt ohne gesetzte Locale mit `bad_alloc` ab. Das Skript setzt deshalb `LC_ALL=en_US.UTF-8`.
+- Doppelklick braucht keine Änderung am Mac: Das Protokoll hat schon `click(button, count)`.
+- `docs/WINDOWS.md`: Installation, SmartScreen, Bedienung, Entwickler-Infos, CloudKit-Einrichtung, Ereignisse.
+- Offen:
+  - Ende-zu-Ende gegen den echten Host (Code und Bestätigung vom Nutzer).
+  - Test auf dem Windows-11-PC.
+  - CloudKit-API-Token anlegen und Internet-Weg prüfen.
+  - ISO-Taste und `^` auf deutscher PC-Tastatur prüfen.
+  - Rechtstexte um Windows ergänzen.
+
+## 2026-12-04 – Protokoll-Beschreibung und Testvektoren (M6, Aufgabe 17)
+- `docs/PROTOCOL.md`: Identitäten, Bonjour, TCP-Frames, LAN-Handshake, JSON-Regeln, Anmeldung/Token, Koppeln (WLAN und Relay), DataChannels, Dateikanal, CloudKit-Records, TOTP.
+- `Packages/MacRemoteKit/TestVectors/protocol-v1.json` aus festen Schlüsseln (SHA-256 von Labels), erzeugt und geprüft von `ProtocolVectorTests`. Dafür im Kit nur interne Einstiege für feste Ephemeral-Schlüssel und feste Relay-Nonces, `PairPayload` intern statt privat. Kein Verhalten geändert.
+- Fund: Swifts `JSONEncoder` schreibt die Schlüssel nicht in fester Reihenfolge (zwei Läufe, zwei Byte-Folgen). Die Vektoren halten versiegelte Klartexte deshalb als feste Bytes. PROTOCOL.md schreibt vor, JSON immer zu parsen.
+- Gegenprobe: unabhängiges Python-Skript (nur `cryptography`, nur nach PROTOCOL.md) kommt auf alle Werte, 31 Prüfungen.
+- 86 Tests grün, Mac- und iPad-Build ok.
+- Entscheidung Nutzer: Internet für Windows über Apple-ID (CloudKit Web Services), kein Cloudflare. Auf dem PC wird nichts zusätzlich installiert. Test-PC mit Windows 11 ist vorhanden. D28 und NEXT_STEPS 25 ergänzt.
+- Offen: API-Token in der CloudKit Console (Nutzer, erst bei Aufgabe 25).
+
+## 2026-12-04 – Windows-Client geplant (D28, M6)
+- Nutzer möchte von Windows auf den Mac. Plan: Tauri-Client, Mac-Host bleibt unverändert, Protokolle werden mit Testvektoren nachgebaut.
+- Vertrieb nach Wunsch: portable ZIP und Setup ohne Adminrechte, beide ohne Pflicht-Signatur (SmartScreen-Hinweis einmal pro Version); Schlüssel per DPAPI, auf neuem PC neu koppeln.
+- GOALS: Windows als Client aus den Nicht-Zielen genommen, M6 angelegt; Aufgaben 17–26 in NEXT_STEPS.
+- Offen: Internet-Weg (CloudKit Web Services mit Apple-ID oder Cloudflare Worker); Windows-Rechner/VM für Tests.
+
 ## 2026-11-21 – Zwei-Finger-Scrollen setzt den Zeiger
 - iPad, Direkt-Modus: Beim Start einer Zwei-Finger-Wischgeste springt der Mac-Zeiger einmal an die Stelle, an der die Finger aufgesetzt wurden (Mittelpunkt). Danach bleibt er stehen, gescrollt wird das Fenster darunter. Trackpad-Modus unverändert (Zeiger bleibt, wo er ist).
 - iPad-Build ok. Offen: am echten iPad testen.

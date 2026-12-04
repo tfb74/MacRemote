@@ -24,6 +24,7 @@ iPad/iPhone (RemoteClient)                         Mac (MacHost, Menüleiste)
   - `Log`, `DeviceIdentity`
 - **`MacHost/`** – `HostController` (Sitzungen, Autorisierung, Kopplung), `ScreenCapturer` (ScreenCaptureKit, nativ bis 3840 px), `InputInjector` (CGEvent), `ClipboardSync`, `WelcomeWindow`, `SettingsView`, `AuthenticatorSetupView`
 - **`RemoteClient/`** – `HostBrowser`/`HostListView` (WLAN + gekoppelte Macs), `SessionController`, `SessionView`, `InputSurfaceView` (Gesten, Tastatur), `GestureHelpView`
+- **`WindowsClient/`** (D28, Tauri 2): `src-tauri/` in Rust (Protokoll nachgebaut, geprüft gegen `TestVectors/protocol-v1.json`; Bonjour, Relay über CloudKit Web Services, DPAPI-Speicher), `ui/` in HTML/JS (WebRTC, Eingabe, Dialoge). Siehe `docs/WINDOWS.md` und `docs/PROTOCOL.md`.
 
 ## Verbindungsaufbau
 1. **WLAN**: Bonjour findet den Mac, verschlüsseltes TCP-Signaling (D20), Trickle-ICE. Ungekoppelt → Code + Zahlenvergleich auf beiden Geräten (D14, D20), danach gekoppelt.

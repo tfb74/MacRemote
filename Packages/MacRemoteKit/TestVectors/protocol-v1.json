@@ -1,0 +1,408 @@
+{
+  "hidToMacKeyCode" : {
+    "0x04" : 0,
+    "0x05" : 11,
+    "0x06" : 8,
+    "0x07" : 2,
+    "0x08" : 14,
+    "0x09" : 3,
+    "0x0A" : 5,
+    "0x0B" : 4,
+    "0x0C" : 34,
+    "0x0D" : 38,
+    "0x0E" : 40,
+    "0x0F" : 37,
+    "0x10" : 46,
+    "0x11" : 45,
+    "0x12" : 31,
+    "0x13" : 35,
+    "0x14" : 12,
+    "0x15" : 15,
+    "0x16" : 1,
+    "0x17" : 17,
+    "0x18" : 32,
+    "0x19" : 9,
+    "0x1A" : 13,
+    "0x1B" : 7,
+    "0x1C" : 16,
+    "0x1D" : 6,
+    "0x1E" : 18,
+    "0x1F" : 19,
+    "0x20" : 20,
+    "0x21" : 21,
+    "0x22" : 23,
+    "0x23" : 22,
+    "0x24" : 26,
+    "0x25" : 28,
+    "0x26" : 25,
+    "0x27" : 29,
+    "0x28" : 36,
+    "0x29" : 53,
+    "0x2A" : 51,
+    "0x2B" : 48,
+    "0x2C" : 49,
+    "0x2D" : 27,
+    "0x2E" : 24,
+    "0x2F" : 33,
+    "0x30" : 30,
+    "0x31" : 42,
+    "0x32" : 42,
+    "0x33" : 41,
+    "0x34" : 39,
+    "0x35" : 50,
+    "0x36" : 43,
+    "0x37" : 47,
+    "0x38" : 44,
+    "0x39" : 57,
+    "0x3A" : 122,
+    "0x3B" : 120,
+    "0x3C" : 99,
+    "0x3D" : 118,
+    "0x3E" : 96,
+    "0x3F" : 97,
+    "0x40" : 98,
+    "0x41" : 100,
+    "0x42" : 101,
+    "0x43" : 109,
+    "0x44" : 103,
+    "0x45" : 111,
+    "0x4A" : 115,
+    "0x4B" : 116,
+    "0x4C" : 117,
+    "0x4D" : 119,
+    "0x4E" : 121,
+    "0x4F" : 124,
+    "0x50" : 123,
+    "0x51" : 125,
+    "0x52" : 126,
+    "0x64" : 10,
+    "0xE0" : 59,
+    "0xE1" : 56,
+    "0xE2" : 58,
+    "0xE3" : 55,
+    "0xE4" : 62,
+    "0xE5" : 60,
+    "0xE6" : 61,
+    "0xE7" : 54
+  },
+  "keys" : {
+    "client-ephemeral" : {
+      "privateKey" : "8432f7af4069e9e5586052fbd2c6c64ba0f58a0841f884f9ae658387eb4753ba",
+      "publicKey" : "e4571d1c355271b576e1e913ae35620311be1b5b11051828b9cbc9111c498b7d"
+    },
+    "client-identity" : {
+      "privateKey" : "214b4e8707938b2b582e0d59c041382460e9fb20340149b601faf216a1b755d9",
+      "publicKey" : "ec3f2dbd51ee5fccdae7872421cbc121b968bbaf202bd86fea335215e1e5ba31"
+    },
+    "host-ephemeral" : {
+      "privateKey" : "f046e9d6e2d020f9b3ad40be9266433e4255906aae650010b2dee70d316d2da5",
+      "publicKey" : "73df59e0063f542465a0492d149a7d6083691b4f4a1e9db60c50b55257129d51"
+    },
+    "host-identity" : {
+      "privateKey" : "5dc12d7ae4ef844ae8bd0d1710dc9ed785e29171a1a478e7f182a8c0d1fc106b",
+      "publicKey" : "5f5d9bf1fcb1969ce120b6342551b7bfb2f8ad2920685f4a8be4771e43d42766"
+    }
+  },
+  "lanHandshake" : {
+    "clientReceiveKey" : "c5ac63a6089056bcc0651f5617a57cbef4b40e6b2bdd7b2094763a5b7319b7a5",
+    "clientSendKey" : "16fcbfaa63c8ed6a5b54670626d2294dcee6f8af08d65fea4a762127d9a1ebef",
+    "frames" : [
+      {
+        "counter" : 0,
+        "frame" : "d3c8356a35b0f6565402303b9a316be44046d88a3904b301f18dab7801cbbc0254127afa668e2c4da839f144e65a777b0fcc97fa0e1d9a5480c9eb1ba1984fbaa732ad835df899c832c3f986b2fd6a5083262e616dae7f7fc3930199416f826011edd91a8eb3d703",
+        "from" : "client",
+        "plaintext" : "7b2268656c6c6f223a7b226465766963654e616d65223a2246656c6978e28099205043222c226465766963654944223a2241324434463645382d314233432d344435452d384637302d394131423243334434453546227d7d",
+        "wire" : "00000068d3c8356a35b0f6565402303b9a316be44046d88a3904b301f18dab7801cbbc0254127afa668e2c4da839f144e65a777b0fcc97fa0e1d9a5480c9eb1ba1984fbaa732ad835df899c832c3f986b2fd6a5083262e616dae7f7fc3930199416f826011edd91a8eb3d703"
+      },
+      {
+        "counter" : 1,
+        "frame" : "56e0c0d3575552748dc7b0a65026585b288adfed3db25eec230a",
+        "from" : "client",
+        "plaintext" : "7b22627965223a7b7d7d",
+        "wire" : "0000001a56e0c0d3575552748dc7b0a65026585b288adfed3db25eec230a"
+      },
+      {
+        "counter" : 0,
+        "frame" : "fa30f98af281a081788a83c879f2325041fcd7a624bd2f9d0b17e64bab45ab",
+        "from" : "host",
+        "plaintext" : "7b226163636570746564223a7b7d7d",
+        "wire" : "0000001ffa30f98af281a081788a83c879f2325041fcd7a624bd2f9d0b17e64bab45ab"
+      }
+    ],
+    "message1" : "e4571d1c355271b576e1e913ae35620311be1b5b11051828b9cbc9111c498b7d",
+    "message1Wire" : "00000020e4571d1c355271b576e1e913ae35620311be1b5b11051828b9cbc9111c498b7d",
+    "message2" : "73df59e0063f542465a0492d149a7d6083691b4f4a1e9db60c50b55257129d515f5d9bf1fcb1969ce120b6342551b7bfb2f8ad2920685f4a8be4771e43d42766",
+    "message3" : "e01af77068220589639d0e5473de1a9045586e7557b8c2b4a98e49872d41f28a61e92ff6ca79fcded3a8d65baaf0bcd3"
+  },
+  "messages" : [
+    {
+      "channel" : "signaling",
+      "json" : "{\"hello\":{\"deviceID\":\"A2D4F6E8-1B3C-4D5E-8F70-9A1B2C3D4E5F\",\"deviceName\":\"Felix’ PC\"}}",
+      "name" : "signal/hello"
+    },
+    {
+      "channel" : "signaling",
+      "json" : "{\"hello\":{\"deviceID\":\"A2D4F6E8-1B3C-4D5E-8F70-9A1B2C3D4E5F\",\"deviceName\":\"Felix’ PC\",\"code\":\"287082\"}}",
+      "name" : "signal/hello-code"
+    },
+    {
+      "channel" : "signaling",
+      "json" : "{\"hello\":{\"deviceID\":\"A2D4F6E8-1B3C-4D5E-8F70-9A1B2C3D4E5F\",\"deviceName\":\"Felix’ PC\",\"code\":\"t:q83vEjRWeJA=\"}}",
+      "name" : "signal/hello-token"
+    },
+    {
+      "channel" : "signaling",
+      "json" : "{\"accepted\":{}}",
+      "name" : "signal/accepted"
+    },
+    {
+      "channel" : "signaling",
+      "json" : "{\"rejected\":{}}",
+      "name" : "signal/rejected"
+    },
+    {
+      "channel" : "signaling",
+      "json" : "{\"codeRequired\":{}}",
+      "name" : "signal/codeRequired"
+    },
+    {
+      "channel" : "signaling",
+      "json" : "{\"denied\":{\"reason\":\"Wrong code.\",\"key\":{\"id\":\"wrongCode\"}}}",
+      "name" : "signal/denied"
+    },
+    {
+      "channel" : "signaling",
+      "json" : "{\"denied\":{\"reason\":\"Too many failed attempts. Please wait 4 minutes.\",\"key\":{\"minutes\":4,\"id\":\"lockedOut\"}}}",
+      "name" : "signal/denied-lockedOut"
+    },
+    {
+      "channel" : "signaling",
+      "json" : "{\"denied\":{\"reason\":\"Mac not ready.\"}}",
+      "name" : "signal/denied-old"
+    },
+    {
+      "channel" : "signaling",
+      "json" : "{\"sessionToken\":{\"_0\":\"q83vEjRWeJA=\"}}",
+      "name" : "signal/sessionToken"
+    },
+    {
+      "channel" : "signaling",
+      "json" : "{\"offer\":{\"sdp\":\"v=0\\r\\no=- 1 2 IN IP4 127.0.0.1\\r\\n\"}}",
+      "name" : "signal/offer"
+    },
+    {
+      "channel" : "signaling",
+      "json" : "{\"answer\":{\"sdp\":\"v=0\\r\\n\"}}",
+      "name" : "signal/answer"
+    },
+    {
+      "channel" : "signaling",
+      "json" : "{\"candidate\":{\"sdp\":\"candidate:1 1 udp 2122260223 192.168.1.20 54321 typ host\",\"sdpMid\":\"0\",\"sdpMLineIndex\":0}}",
+      "name" : "signal/candidate"
+    },
+    {
+      "channel" : "signaling",
+      "json" : "{\"bye\":{}}",
+      "name" : "signal/bye"
+    },
+    {
+      "channel" : "signaling",
+      "json" : "{\"pairRequest\":{\"deviceID\":\"A2D4F6E8-1B3C-4D5E-8F70-9A1B2C3D4E5F\",\"deviceName\":\"Felix’ PC\",\"publicKey\":\"q6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6s=\",\"code\":\"287082\"}}",
+      "name" : "signal/pairRequest"
+    },
+    {
+      "channel" : "signaling",
+      "json" : "{\"pairInfo\":{\"macID\":\"K7QXM4TZ\",\"deviceID\":\"6F1C2B9E-4D3A-4E8B-9C11-2A7F5D0E3B44\",\"commitment\":\"q6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6s=\",\"publicKey\":\"q6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6s=\",\"name\":\"Felix’ MacBook\"}}",
+      "name" : "signal/pairInfo"
+    },
+    {
+      "channel" : "signaling",
+      "json" : "{\"pairNonce\":{\"_0\":\"q6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6s=\"}}",
+      "name" : "signal/pairNonce"
+    },
+    {
+      "channel" : "signaling",
+      "json" : "{\"pairReveal\":{\"_0\":\"q6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6s=\"}}",
+      "name" : "signal/pairReveal"
+    },
+    {
+      "channel" : "signaling",
+      "json" : "{\"pairConfirmed\":{}}",
+      "name" : "signal/pairConfirmed"
+    },
+    {
+      "channel" : "signaling",
+      "json" : "{\"iceConfig\":{\"servers\":[{\"urls\":[\"turns:turn.cloudflare.com:443?transport=tcp\"],\"username\":\"u\",\"credential\":\"c\"}],\"relayOnly\":false}}",
+      "name" : "signal/iceConfig"
+    },
+    {
+      "channel" : "control",
+      "json" : "{\"displays\":{\"_0\":[{\"height\":982,\"name\":\"Built-in Retina Display\",\"width\":1512,\"id\":1}],\"activeID\":1}}",
+      "name" : "control/displays"
+    },
+    {
+      "channel" : "control",
+      "json" : "{\"cursorPosition\":{\"y\":0.25,\"x\":0.5}}",
+      "name" : "control/cursorPosition"
+    },
+    {
+      "channel" : "control",
+      "json" : "{\"notice\":{\"_0\":\"Capture failed\",\"key\":{\"detail\":\"x\",\"id\":\"captureFailed\"}}}",
+      "name" : "control/notice"
+    },
+    {
+      "channel" : "control",
+      "json" : "{\"info\":{\"_0\":\"a.pdf is on the Mac\",\"key\":{\"name\":\"a.pdf\",\"id\":\"fileSavedOnMac\"}}}",
+      "name" : "control/info"
+    },
+    {
+      "channel" : "control",
+      "json" : "{\"textFocus\":{\"_0\":true}}",
+      "name" : "control/textFocus"
+    },
+    {
+      "channel" : "control",
+      "json" : "{\"wakeInfo\":{\"_0\":{\"interfaces\":[{\"ipv4\":\"192.168.1.20\",\"broadcast\":\"192.168.1.255\",\"macAddress\":\"a4:83:e7:12:34:56\"}]}}}",
+      "name" : "control/wakeInfo"
+    },
+    {
+      "channel" : "control",
+      "json" : "{\"screenLocked\":{\"_0\":false}}",
+      "name" : "control/screenLocked"
+    },
+    {
+      "channel" : "control",
+      "json" : "{\"clipboard\":{\"_0\":\"Zeile 1\\nZeile 2 – €\"}}",
+      "name" : "control/clipboard"
+    },
+    {
+      "channel" : "control",
+      "json" : "{\"selectDisplay\":{\"_0\":2}}",
+      "name" : "control/selectDisplay"
+    },
+    {
+      "channel" : "control",
+      "json" : "{\"pointerMove\":{\"y\":0.75,\"x\":0.25}}",
+      "name" : "control/pointerMove"
+    },
+    {
+      "channel" : "control",
+      "json" : "{\"mouseButton\":{\"isDown\":true,\"_0\":\"left\"}}",
+      "name" : "control/mouseButton"
+    },
+    {
+      "channel" : "control",
+      "json" : "{\"click\":{\"_0\":\"right\",\"count\":2}}",
+      "name" : "control/click"
+    },
+    {
+      "channel" : "control",
+      "json" : "{\"scroll\":{\"dy\":-12.5,\"dx\":0}}",
+      "name" : "control/scroll"
+    },
+    {
+      "channel" : "control",
+      "json" : "{\"key\":{\"isDown\":true,\"modifiers\":9,\"code\":36}}",
+      "name" : "control/key"
+    },
+    {
+      "channel" : "control",
+      "json" : "{\"text\":{\"_0\":\"Grüße 👋\"}}",
+      "name" : "control/text"
+    },
+    {
+      "channel" : "control",
+      "json" : "{\"videoLimits\":{\"_0\":{\"maxPixelDimension\":3840,\"isPaused\":false,\"maxFramesPerSecond\":30,\"maxBitrateKbps\":20000}}}",
+      "name" : "control/videoLimits"
+    },
+    {
+      "channel" : "files",
+      "json" : "{\"offer\":{\"size\":123456,\"id\":\"0F1E2D3C-4B5A-4978-8796-A5B4C3D2E1F0\",\"name\":\"Bericht.pdf\"}}",
+      "name" : "files/file-offer"
+    },
+    {
+      "channel" : "files",
+      "json" : "{\"offer\":{\"size\":2048,\"purpose\":\"clipboard\",\"id\":\"0F1E2D3C-4B5A-4978-8796-A5B4C3D2E1F0\",\"name\":\"clipboard.png\"}}",
+      "name" : "files/file-offer-clipboard"
+    },
+    {
+      "channel" : "files",
+      "json" : "{\"complete\":{\"sha256\":\"abababababababababababababababababababababababababababababababab\",\"id\":\"0F1E2D3C-4B5A-4978-8796-A5B4C3D2E1F0\"}}",
+      "name" : "files/file-complete"
+    },
+    {
+      "channel" : "files",
+      "json" : "{\"cancel\":{\"id\":\"0F1E2D3C-4B5A-4978-8796-A5B4C3D2E1F0\"}}",
+      "name" : "files/file-cancel"
+    }
+  ],
+  "note" : "Generated by ProtocolVectorTests.swift; format in docs/PROTOCOL.md. Byte strings are lowercase hex.",
+  "pairing" : {
+    "clientNonce" : "f30893e551207bb7fe1e9e07bd54ebcfe37ae6b697eda0a71961faf01e050d95",
+    "commitment" : "7e154712db7b9b6097134be0e5808335f2cee96b366e531df7407be5a8a94ee7",
+    "hostNonce" : "e74327369d5af8c19862361290e33f469922d901a0878a7d8bae7134423b60e7",
+    "lanComparisonCode" : "117 819",
+    "relayComparisonCode" : "509 086"
+  },
+  "pairingCodes" : [
+    {
+      "input" : "k7qx-m4tz",
+      "normalized" : "K7QXM4TZ"
+    },
+    {
+      "input" : "K7QX M4TZ",
+      "normalized" : "K7QXM4TZ"
+    },
+    {
+      "input" : "K7QXM4T"
+    },
+    {
+      "input" : "IO01K7QX"
+    },
+    {
+      "input" : "k7qx-m4tz-9"
+    }
+  ],
+  "relay" : {
+    "clientDeviceID" : "A2D4F6E8-1B3C-4D5E-8F70-9A1B2C3D4E5F",
+    "clientStreamID" : "c01cc85df01f7d894b4dd287bc620383",
+    "envelopePlaintext" : "7b2273657373696f6e223a2233423545374139302d314332442d344533462d384139422d304331443245334634413542222c2273656e74223a3738363032343030302c226d657373616765223a7b2268656c6c6f223a7b226465766963654e616d65223a2246656c6978e28099205043222c22636f6465223a22323837303832222c226465766963654944223a2241324434463645382d314233432d344435452d384637302d394131423243334434453546227d7d7d",
+    "hostDeviceID" : "6F1C2B9E-4D3A-4E8B-9C11-2A7F5D0E3B44",
+    "hostStreamID" : "cd2c25cd54aa4f5d91a2944440116070",
+    "macID" : "K7QXM4TZ",
+    "messageBox" : "e5d72d5cbdc2dc38daaa6ab38ba479eedf622fd81be94274457b9ee6acd852dd2701c79f5ab878e6ae461ee873c348c03d894c391afc2a9dc831819c16c80de0f2e599396216b545166acbf7fa221883ca679ba1abbdd50a9793d9196a27e99e2c7b7749506b49acc794cb53abd825180a07dedc55c2ba8891df6843539498ce304501c0b3a4a4340e4106d863f1c70e0c0d880795185c28fd1005f3ad231bb99be161106f8e0846826211bad37c2d3aff272711fe0cbf809b33bf49bd92c2dcb72355d1598e2323d01048a3e460fe0649a8",
+    "messageRecordName" : "m-c01cc85df01f7d894b4dd287bc620383-0",
+    "pairRequestBox" : "3470cb70126386dad1b65dd67b172dff315e71a31ca17bef461632adb2a7ecde72e3c38baff5946d9d9620a4e9b87dd62ca33f3a5de5c3b408010bbea7f0ae4ab5e84f682510cd165e619ca3fe82ec70104b7c7c93f550b2cc3aa7eba0bc24497f19102361f3af2d8bc1d513b5c53ecb1044ff25e4cd23fcff7d",
+    "pairRequestPlaintext" : "7b226465766963654944223a2241324434463645382d314233432d344435452d384637302d394131423243334434453546222c22636f6465223a22323837303832222c226465766963654e616d65223a2246656c6978e28099205043227d",
+    "pairRequestRecordName" : "pairreq-K7QXM4TZ-0",
+    "sharedKey" : "bc14df110d3046f7f0a6e7c65356a8af938e4644a75db73b5254278cb5dfb6a6"
+  },
+  "totp" : {
+    "base32" : "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+    "cases" : [
+      {
+        "code" : "287082",
+        "step" : 1,
+        "unixTime" : 59
+      },
+      {
+        "code" : "081804",
+        "step" : 37037036,
+        "unixTime" : 1111111109
+      },
+      {
+        "code" : "005924",
+        "step" : 41152263,
+        "unixTime" : 1234567890
+      },
+      {
+        "code" : "279037",
+        "step" : 66666666,
+        "unixTime" : 2000000000
+      }
+    ],
+    "provisioningURI" : "otpauth://totp/MacRemote:K7QXM4TZ?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&issuer=MacRemote&algorithm=SHA1&digits=6&period=30",
+    "secret" : "3132333435363738393031323334353637383930"
+  },
+  "version" : 1
+}

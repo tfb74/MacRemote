@@ -19,7 +19,8 @@ Einen Mac vom iPad oder iPhone aus steuern – wie TeamViewer, aber Apple-nativ,
 
 ## Nicht-Ziele (vorerst)
 - Steuerung des Login-/Sperrbildschirms (braucht privilegierten Helper).
-- Windows/Android.
+- Android.
+- Windows als Host (Windows-PC fernsteuern) – nur Windows als Client ist geplant (M6).
 - Audio-Streaming.
 
 ## Meilensteine
@@ -30,3 +31,4 @@ Einen Mac vom iPad oder iPhone aus steuern – wie TeamViewer, aber Apple-nativ,
 | M3 | Barrieren: TURN-Fallback für VPN/Firmennetze | offen – braucht Cloudflare-Account |
 | M4 | Mehrere Monitore, Zwischenablage (Text + Bild), Dateien | fertig |
 | M5 | Produktreife: Onboarding, Einstellungen, Notarisierung, TestFlight, CloudKit-Schema Production | Onboarding/Einstellungen fertig, Rest offen |
+| M6 | Windows-Client: portabel oder Installer ohne Adminrechte, erst WLAN, dann Internet (D28) | geplant |

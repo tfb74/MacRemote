@@ -60,13 +60,20 @@ public enum LANHandshake {
     public final class Client {
         private let identity: Curve25519.KeyAgreement.PrivateKey
         private let expectedHostKey: Data?
-        private let ephemeral = Curve25519.KeyAgreement.PrivateKey()
+        private let ephemeral: Curve25519.KeyAgreement.PrivateKey
 
         /// `expectedHostKey` is the paired Mac's key; nil only while pairing, when the
         /// number comparison checks the key instead.
-        public init(identity: Curve25519.KeyAgreement.PrivateKey, expectedHostKey: Data?) {
+        public convenience init(identity: Curve25519.KeyAgreement.PrivateKey, expectedHostKey: Data?) {
+            self.init(identity: identity, expectedHostKey: expectedHostKey, ephemeral: .init())
+        }
+
+        /// Fixed ephemeral key, only for the protocol test vectors (docs/PROTOCOL.md).
+        init(identity: Curve25519.KeyAgreement.PrivateKey, expectedHostKey: Data?,
+             ephemeral: Curve25519.KeyAgreement.PrivateKey) {
             self.identity = identity
             self.expectedHostKey = expectedHostKey
+            self.ephemeral = ephemeral
         }
 
         public var firstMessage: Data { ephemeral.publicKey.rawRepresentation }
@@ -95,11 +102,17 @@ public enum LANHandshake {
 
     public final class Host {
         private let identity: Curve25519.KeyAgreement.PrivateKey
-        private let ephemeral = Curve25519.KeyAgreement.PrivateKey()
+        private let ephemeral: Curve25519.KeyAgreement.PrivateKey
         private var clientEphemeral: Data?
 
-        public init(identity: Curve25519.KeyAgreement.PrivateKey) {
+        public convenience init(identity: Curve25519.KeyAgreement.PrivateKey) {
+            self.init(identity: identity, ephemeral: .init())
+        }
+
+        /// Fixed ephemeral key, only for the protocol test vectors (docs/PROTOCOL.md).
+        init(identity: Curve25519.KeyAgreement.PrivateKey, ephemeral: Curve25519.KeyAgreement.PrivateKey) {
             self.identity = identity
+            self.ephemeral = ephemeral
         }
 
         /// Takes message 1, returns message 2.

@@ -1,0 +1,540 @@
+// One remote session: WebRTC (video + data channels `control` and `files`), mouse, keyboard,
+// clipboard and files. Signaling goes through Rust (`send_signal`), docs/PROTOCOL.md §5.
+
+import {
+  control, files, parse, macKeyCode, modifierMask, normalizedPoint, scrollDelta, uuidBytes, uuidString, MAC,
+  CLIPBOARD_LIMIT, CHUNK_SIZE, MAX_FILE, MAX_CLIPBOARD_FILE,
+} from './protocol.js';
+import { Sha256 } from './sha256.js';
+import { t, noticeText } from './i18n.js';
+
+const DEFAULT_ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
+const FULL = { maxFramesPerSecond: 30, maxPixelDimension: 3840, maxBitrateKbps: 20000, isPaused: false };
+const HIGH_WATER = 4 * 1024 * 1024;
+const RELAY_GATHER_MS = 3000;
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+
+export class Session {
+  /**
+   * @param {object} options
+   *   mac {id, name}, route 'lan'|'relay', settings, invoke, toast(text, {error, action}), onEnd(reason)
+   */
+  constructor(options) {
+    Object.assign(this, options);
+    this.iceServers = DEFAULT_ICE;
+    this.relayOnly = false;
+    this.pc = null;
+    this.control = null;
+    this.filesChannel = null;
+    this.pendingCandidates = [];
+    this.heldKeys = new Map(); // KeyboardEvent.code → Mac key code
+    this.suppressedUps = new Set();
+    this.heldButtons = new Set();
+    this.multiClick = new Map(); // button → click count, for double clicks
+    this.pointer = null;
+    this.scroll = { dx: 0, dy: 0 };
+    this.frame = 0;
+    this.incoming = new Map();
+    this.incomingChain = Promise.resolve();
+    this.outgoing = [];
+    this.sending = null;
+    this.ended = false;
+    this.listeners = [];
+    this.el = {
+      root: document.getElementById('session'),
+      stage: document.getElementById('stage'),
+      video: document.getElementById('video'),
+      wait: document.getElementById('video-wait'),
+      displays: document.getElementById('display-select'),
+      locked: document.getElementById('locked-banner'),
+      toolbar: document.getElementById('toolbar'),
+      drop: document.getElementById('drop-hint'),
+    };
+    this.attach();
+  }
+
+  // MARK: Signaling
+
+  async handleSignal(message) {
+    const m = parse(message);
+    if (!m || this.ended) return;
+    try {
+      if (m.type === 'iceConfig') {
+        // Rust already kept only Cloudflare's servers (D27); they apply before the offer.
+        this.iceServers = DEFAULT_ICE.concat(m.servers || []);
+        this.relayOnly = !!m.relayOnly;
+      } else if (m.type === 'offer') {
+        await this.answer(m.sdp);
+      } else if (m.type === 'candidate') {
+        const candidate = { candidate: m.sdp, sdpMLineIndex: m.sdpMLineIndex, sdpMid: m.sdpMid ?? null };
+        if (this.pc?.remoteDescription) await this.pc.addIceCandidate(candidate);
+        else this.pendingCandidates.push(candidate);
+      }
+    } catch (error) {
+      console.error('signal', error);
+      this.end('videoFailed');
+    }
+  }
+
+  async answer(sdp) {
+    if (this.pc) return; // one offer per session
+    const pc = new RTCPeerConnection({ iceServers: this.iceServers, iceTransportPolicy: this.relayOnly ? 'relay' : 'all' });
+    this.pc = pc;
+    pc.ontrack = (event) => {
+      this.el.video.srcObject = event.streams[0] || new MediaStream([event.track]);
+    };
+    pc.ondatachannel = ({ channel }) => {
+      channel.binaryType = 'arraybuffer';
+      if (channel.label === 'control') {
+        this.control = channel;
+        channel.onmessage = (e) => this.onControl(e.data);
+        channel.onopen = () => this.onControlOpen();
+        if (channel.readyState === 'open') this.onControlOpen();
+      } else if (channel.label === 'files') {
+        this.filesChannel = channel;
+        channel.bufferedAmountLowThreshold = 1024 * 1024;
+        channel.onmessage = (e) => this.onFiles(e.data);
+      }
+    };
+    pc.onconnectionstatechange = () => {
+      if (pc.connectionState === 'failed') this.end(this.control ? 'connectionLost' : 'videoFailed');
+    };
+    const trickle = this.route === 'lan';
+    // Candidates found before the answer went out wait for it, so the Mac sees them in order.
+    let early = [];
+    const sendCandidate = (c) =>
+      this.signal({ candidate: { sdp: c.candidate, sdpMLineIndex: c.sdpMLineIndex ?? 0, sdpMid: c.sdpMid ?? undefined } });
+    if (trickle) {
+      pc.onicecandidate = ({ candidate }) => {
+        if (!candidate || !candidate.candidate) return;
+        if (early) early.push(candidate);
+        else sendCandidate(candidate);
+      };
+    }
+    await pc.setRemoteDescription({ type: 'offer', sdp });
+    for (const candidate of this.pendingCandidates.splice(0)) await pc.addIceCandidate(candidate).catch(() => {});
+    await pc.setLocalDescription(await pc.createAnswer());
+    if (!trickle) {
+      // Over the relay every message costs a round trip: all candidates go into the SDP.
+      await new Promise((resolve) => {
+        if (pc.iceGatheringState === 'complete') return resolve();
+        const timer = setTimeout(resolve, RELAY_GATHER_MS);
+        pc.addEventListener('icegatheringstatechange', () => {
+          if (pc.iceGatheringState === 'complete') { clearTimeout(timer); resolve(); }
+        });
+      });
+    }
+    await this.signal({ answer: { sdp: pc.localDescription.sdp } });
+    const queued = early;
+    early = null;
+    for (const candidate of queued) await sendCandidate(candidate);
+  }
+
+  signal(message) {
+    return this.invoke('send_signal', { message }).catch((error) => console.warn('send_signal', error));
+  }
+
+  // MARK: Control channel
+
+  send(message) {
+    if (this.control?.readyState !== 'open') return;
+    this.control.send(encoder.encode(JSON.stringify(message)));
+  }
+
+  onControlOpen() {
+    this.sendLimits();
+    this.startClipboard();
+    this.el.stage.focus();
+  }
+
+  sendLimits() {
+    this.send(control.videoLimits({ ...FULL, isPaused: document.hidden }));
+  }
+
+  onControl(data) {
+    let message;
+    try {
+      message = parse(JSON.parse(typeof data === 'string' ? data : decoder.decode(data)));
+    } catch {
+      return;
+    }
+    if (!message) return;
+    switch (message.type) {
+      case 'displays': this.showDisplays(message.value || [], message.activeID); break;
+      case 'notice': this.toast(noticeText(message.key, message.value), { error: true }); break;
+      case 'info': this.toast(noticeText(message.key, message.value)); break;
+      case 'screenLocked': this.el.locked.hidden = !message.value; break;
+      case 'wakeInfo': this.invoke('store_wake_info', { macId: this.mac.id, info: message.value }).catch(() => {}); break;
+      case 'clipboard':
+        if (this.settings.syncClipboard && typeof message.value === 'string') {
+          this.invoke('clipboard_set_text', { text: message.value.slice(0, CLIPBOARD_LIMIT) });
+        }
+        break;
+      default: break; // cursorPosition (the Mac draws its cursor into the video), textFocus, newer cases
+    }
+  }
+
+  showDisplays(displays, activeID) {
+    const select = this.el.displays;
+    select.replaceChildren(...displays.map((d) => {
+      const option = document.createElement('option');
+      option.value = d.id;
+      option.textContent = d.name;
+      option.selected = d.id === activeID;
+      return option;
+    }));
+    select.hidden = displays.length < 2;
+  }
+
+  // MARK: Input
+
+  attach() {
+    const { stage, video, displays } = this.el;
+    const on = (target, type, handler, options) => {
+      target.addEventListener(type, handler, options);
+      this.listeners.push(() => target.removeEventListener(type, handler, options));
+    };
+    on(video, 'playing', () => { this.el.wait.hidden = true; });
+    on(video, 'mousemove', (e) => this.queuePointer(e));
+    on(video, 'mousedown', (e) => this.mouseDown(e));
+    on(window, 'mouseup', (e) => this.mouseUp(e));
+    on(stage, 'contextmenu', (e) => e.preventDefault());
+    on(stage, 'wheel', (e) => this.wheel(e), { passive: false });
+    on(window, 'keydown', (e) => this.key(e, true), true);
+    on(window, 'keyup', (e) => this.key(e, false), true);
+    on(window, 'blur', () => this.releaseAll());
+    on(document, 'visibilitychange', () => { this.releaseAll(); this.sendLimits(); });
+    on(displays, 'change', () => this.send(control.selectDisplay(Number(displays.value))));
+    on(stage, 'dragover', (e) => { e.preventDefault(); this.el.drop.hidden = false; });
+    on(stage, 'dragleave', () => { this.el.drop.hidden = true; });
+    on(stage, 'drop', (e) => {
+      e.preventDefault();
+      this.el.drop.hidden = true;
+      for (const file of e.dataTransfer?.files || []) this.sendFile(file, file.name);
+    });
+    on(this.el.toolbar.parentElement, 'mousemove', (e) => {
+      this.el.toolbar.classList.toggle('peek', e.clientY < 6);
+    });
+    this.el.wait.hidden = false;
+    this.el.locked.hidden = true;
+    this.el.displays.hidden = true;
+  }
+
+  point(e) {
+    return normalizedPoint(e.clientX, e.clientY, this.el.video.getBoundingClientRect(), this.el.video.videoWidth, this.el.video.videoHeight);
+  }
+
+  queuePointer(e) {
+    const p = this.point(e);
+    if (!p) return;
+    this.pointer = p;
+    this.schedule();
+  }
+
+  schedule() {
+    if (this.frame) return;
+    this.frame = requestAnimationFrame(() => {
+      this.frame = 0;
+      if (this.pointer) {
+        this.send(control.pointerMove(this.pointer.x, this.pointer.y));
+        this.pointer = null;
+      }
+      if (this.scroll.dx || this.scroll.dy) {
+        this.send(control.scroll(this.scroll.dx, this.scroll.dy));
+        this.scroll = { dx: 0, dy: 0 };
+      }
+    });
+  }
+
+  flushPointer(e) {
+    const p = this.point(e);
+    if (p) this.send(control.pointerMove(p.x, p.y));
+    this.pointer = null;
+  }
+
+  mouseDown(e) {
+    const button = e.button === 0 ? 'left' : e.button === 2 ? 'right' : null;
+    this.el.stage.focus();
+    if (!button) return;
+    e.preventDefault();
+    this.flushPointer(e);
+    if (e.detail >= 2) {
+      // The Mac needs the click count on the event for double and triple clicks.
+      this.multiClick.set(button, Math.min(e.detail, 3));
+      return;
+    }
+    this.heldButtons.add(button);
+    this.send(control.mouseButton(button, true));
+  }
+
+  mouseUp(e) {
+    const button = e.button === 0 ? 'left' : e.button === 2 ? 'right' : null;
+    if (!button) return;
+    if (this.multiClick.has(button)) {
+      this.send(control.click(button, this.multiClick.get(button)));
+      this.multiClick.delete(button);
+      return;
+    }
+    if (!this.heldButtons.delete(button)) return;
+    if (e.target === this.el.video) this.flushPointer(e);
+    this.send(control.mouseButton(button, false));
+  }
+
+  wheel(e) {
+    e.preventDefault();
+    const { dx, dy } = scrollDelta(e);
+    this.scroll.dx += dx;
+    this.scroll.dy += dy;
+    this.schedule();
+  }
+
+  sendKey(code, macCode, down) {
+    if (down) this.heldKeys.set(code, macCode);
+    else this.heldKeys.delete(code);
+    this.send(control.key(macCode, down, modifierMask(this.heldKeys.values())));
+  }
+
+  key(e, down) {
+    if (this.ended || this.el.root.hidden) return;
+    // Let the toolbar's own controls keep their keys.
+    if (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) return;
+    e.preventDefault();
+    e.stopPropagation();
+    this.keyCode(e.code, down, e);
+  }
+
+  /** `e` is a KeyboardEvent, or null for keys from the Windows hook (`syskey`). */
+  keyCode(code, down, e) {
+    if (!down && this.suppressedUps.delete(code)) return;
+    // AltGr on Windows arrives as a fake left Ctrl plus right Alt; the Mac layout puts those
+    // characters elsewhere, so AltGr combinations are sent as text.
+    if (e && down && code === 'AltRight' && this.heldKeys.has('ControlLeft') && e.getModifierState('AltGraph')) {
+      this.sendKey('ControlLeft', this.heldKeys.get('ControlLeft'), false);
+      this.suppressedUps.add('ControlLeft');
+    }
+    if (e && down && e.getModifierState('AltGraph') && e.key.length >= 1 && [...e.key].length === 1 && code !== 'AltRight') {
+      if (this.heldKeys.has('AltRight')) {
+        this.sendKey('AltRight', this.heldKeys.get('AltRight'), false);
+        this.suppressedUps.add('AltRight');
+      }
+      this.send(control.text(e.key));
+      this.suppressedUps.add(code);
+      return;
+    }
+    const macCode = macKeyCode(code, this.settings.ctrlAsCommand);
+    if (macCode === undefined) return;
+    if (!down && !this.heldKeys.has(code)) return;
+    this.sendKey(code, macCode, down);
+  }
+
+  releaseAll() {
+    for (const [code, macCode] of [...this.heldKeys]) this.sendKey(code, macCode, false);
+    for (const button of this.heldButtons) this.send(control.mouseButton(button, false));
+    this.heldButtons.clear();
+    this.multiClick.clear();
+    this.suppressedUps.clear();
+  }
+
+  /** Windows key, Alt+Tab, Ctrl/Alt+Esc taken by the hook in Rust while we are in front. */
+  systemKey({ code, down }) {
+    if (!this.ended) this.keyCode(code, down, null);
+  }
+
+  /** Shortcuts from the toolbar menu, as Mac key codes. */
+  combo(name) {
+    const combos = {
+      cmdTab: [MAC.command, 48],
+      cmdSpace: [MAC.command, 49],
+      missionControl: [MAC.control, 126],
+      lock: [MAC.control, MAC.command, 12],
+    };
+    const keys = combos[name];
+    if (!keys) return;
+    let mask = 0;
+    for (const code of keys) {
+      mask = modifierMask([...keys.slice(0, keys.indexOf(code) + 1)]);
+      this.send(control.key(code, true, mask));
+    }
+    for (const code of [...keys].reverse()) {
+      mask = modifierMask(keys.slice(0, keys.indexOf(code)));
+      this.send(control.key(code, false, mask));
+    }
+    this.el.stage.focus();
+  }
+
+  // MARK: Clipboard
+
+  startClipboard() {
+    if (!this.settings.syncClipboard || this.clipboardTimer) return;
+    const poll = async () => {
+      if (this.ended || document.hidden) return;
+      try {
+        const change = await this.invoke('clipboard_poll');
+        if (change.text != null && change.text.length <= CLIPBOARD_LIMIT) this.send(control.clipboard(change.text));
+        if (change.image) {
+          const png = new Uint8Array(await this.invoke('clipboard_image'));
+          if (png.length && png.length <= MAX_CLIPBOARD_FILE) this.sendFile(png, 'clipboard.png', 'clipboard');
+        }
+      } catch (error) {
+        console.warn('clipboard', error);
+      }
+    };
+    this.clipboardTimer = setInterval(poll, 1000);
+    poll();
+  }
+
+  // MARK: Files to the Mac
+
+  /** `source` is a File or bytes. Files go one after the other. */
+  sendFile(source, name, purpose) {
+    const size = source.size ?? source.length;
+    if (size > MAX_FILE) return this.toast(t('tooLarge'), { error: true });
+    this.outgoing.push({ source, name, purpose, size });
+    if (!this.sending) this.nextFile();
+  }
+
+  async nextFile() {
+    const job = this.outgoing.shift();
+    if (!job || this.ended) { this.sending = null; return; }
+    const channel = this.filesChannel;
+    if (channel?.readyState !== 'open') { this.sending = null; return; }
+    const id = crypto.randomUUID().toUpperCase();
+    this.sending = { id, cancelled: false, ...job };
+    const quiet = job.purpose === 'clipboard';
+    const prefix = uuidBytes(id);
+    const hash = new Sha256();
+    try {
+      channel.send(JSON.stringify(files.offer(id, job.name, job.size, job.purpose)));
+      let lastPercent = -1;
+      for (let offset = 0; offset < job.size; offset += CHUNK_SIZE) {
+        if (this.sending.cancelled || this.ended) throw new Error('cancelled');
+        const end = Math.min(offset + CHUNK_SIZE, job.size);
+        const bytes = job.source instanceof Uint8Array
+          ? job.source.subarray(offset, end)
+          : new Uint8Array(await job.source.slice(offset, end).arrayBuffer());
+        hash.update(bytes);
+        const frame = new Uint8Array(16 + bytes.length);
+        frame.set(prefix, 0);
+        frame.set(bytes, 16);
+        while (channel.bufferedAmount > HIGH_WATER) {
+          await new Promise((resolve) => channel.addEventListener('bufferedamountlow', resolve, { once: true }));
+          if (channel.readyState !== 'open') throw new Error('closed');
+        }
+        channel.send(frame);
+        const percent = Math.floor((end / job.size) * 100);
+        if (!quiet && percent !== lastPercent && percent % 5 === 0) {
+          lastPercent = percent;
+          this.toast(t('sending', { name: job.name, percent }), { id: `out-${id}` });
+        }
+      }
+      channel.send(JSON.stringify(files.complete(id, hash.hex())));
+      if (!quiet) this.toast(t('sent', { name: job.name }), { id: `out-${id}` });
+    } catch {
+      if (channel.readyState === 'open' && !this.sending.cancelled) channel.send(JSON.stringify(files.cancel(id)));
+      if (!quiet && !this.ended) this.toast(t('sendFailed', { name: job.name }), { id: `out-${id}`, error: true });
+    }
+    this.nextFile();
+  }
+
+  // MARK: Files from the Mac
+
+  onFiles(data) {
+    if (typeof data === 'string') {
+      let message;
+      try { message = parse(JSON.parse(data)); } catch { return; }
+      if (!message) return;
+      if (message.type === 'offer') this.fileOffer(message);
+      else if (message.type === 'complete') this.fileComplete(message);
+      else if (message.type === 'cancel') this.fileCancel(message.id);
+      return;
+    }
+    const bytes = new Uint8Array(data);
+    if (bytes.length < 16) return;
+    const id = uuidString(bytes.subarray(0, 16));
+    const transfer = this.incoming.get(id);
+    if (!transfer) return;
+    const chunk = bytes.slice(16);
+    this.incomingChain = this.incomingChain.then(async () => {
+      if (!this.incoming.has(id)) return;
+      try {
+        const received = await this.invoke('file_chunk', chunk, { headers: { 'x-id': id } });
+        transfer.received = received;
+        const percent = Math.floor((received / Math.max(transfer.size, 1)) * 100);
+        if (!transfer.clipboard && percent !== transfer.percent && percent % 5 === 0) {
+          transfer.percent = percent;
+          this.toast(t('receiving', { name: transfer.name, percent }), { id: `in-${id}` });
+        }
+      } catch {
+        this.rejectIncoming(id);
+      }
+    });
+  }
+
+  fileOffer({ id, name, size, purpose }) {
+    if (typeof id !== 'string' || typeof name !== 'string' || typeof size !== 'number') return;
+    const clipboard = purpose === 'clipboard';
+    if (clipboard && !this.settings.syncClipboard) return this.filesChannel?.send(JSON.stringify(files.cancel(id)));
+    this.incoming.set(id, { name, size, clipboard, received: 0, percent: -1 });
+    this.incomingChain = this.incomingChain.then(() =>
+      this.invoke('file_begin', { id, name, size, purpose: purpose ?? null }).catch(() => this.rejectIncoming(id)));
+  }
+
+  fileComplete({ id, sha256 }) {
+    this.incomingChain = this.incomingChain.then(async () => {
+      const transfer = this.incoming.get(id);
+      if (!transfer) return;
+      this.incoming.delete(id);
+      try {
+        const result = await this.invoke('file_finish', { id, sha256 });
+        if (result.clipboard) {
+          this.toast(t('clipboardImage'));
+        } else {
+          this.toast(t('received', { name: transfer.name }), {
+            id: `in-${id}`,
+            action: { label: t('show'), run: () => this.invoke('reveal_file', { path: result.path }) },
+          });
+        }
+      } catch {
+        if (!transfer.clipboard) this.toast(t('receiveFailed', { name: transfer.name }), { id: `in-${id}`, error: true });
+      }
+    });
+  }
+
+  fileCancel(id) {
+    if (this.sending?.id === id) {
+      this.sending.cancelled = true;
+      return;
+    }
+    const transfer = this.incoming.get(id);
+    if (!transfer) return;
+    this.incoming.delete(id);
+    this.invoke('file_abort', { id });
+    if (!transfer.clipboard) this.toast(t('receiveFailed', { name: transfer.name }), { id: `in-${id}`, error: true });
+  }
+
+  rejectIncoming(id) {
+    const transfer = this.incoming.get(id);
+    this.incoming.delete(id);
+    this.invoke('file_abort', { id });
+    if (this.filesChannel?.readyState === 'open') this.filesChannel.send(JSON.stringify(files.cancel(id)));
+    if (transfer && !transfer.clipboard) this.toast(t('receiveFailed', { name: transfer.name }), { id: `in-${id}`, error: true });
+  }
+
+  // MARK: End
+
+  /** Closes everything here; `reason` is passed on to the app unless the app ended it. */
+  end(reason) {
+    if (this.ended) return;
+    this.ended = true;
+    this.releaseAll();
+    clearInterval(this.clipboardTimer);
+    cancelAnimationFrame(this.frame);
+    this.listeners.forEach((remove) => remove());
+    for (const id of this.incoming.keys()) this.invoke('file_abort', { id });
+    this.incoming.clear();
+    try { this.pc?.close(); } catch { /* already closed */ }
+    this.el.video.srcObject = null;
+    if (reason) this.onEnd(reason);
+  }
+}

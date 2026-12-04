@@ -124,7 +124,8 @@ public final class RelayMailbox {
         let onNonce: (Data) -> Void
     }
 
-    private struct PairPayload: Codable {
+    /// Sealed content of a `pairreq-<MacID>-<n>` record (internal for the protocol test vectors).
+    struct PairPayload: Codable {
         let deviceID: String
         let deviceName: String
         let code: String

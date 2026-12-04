@@ -62,6 +62,11 @@ public enum RelayCrypto {
         try ChaChaPoly.seal(plaintext, using: key, authenticating: Data(recordName.utf8)).combined
     }
 
+    /// Fixed nonce, only for the protocol test vectors (docs/PROTOCOL.md).
+    static func seal(_ plaintext: Data, key: SymmetricKey, recordName: String, nonce: ChaChaPoly.Nonce) throws -> Data {
+        try ChaChaPoly.seal(plaintext, using: key, nonce: nonce, authenticating: Data(recordName.utf8)).combined
+    }
+
     public static func open(_ box: Data, key: SymmetricKey, recordName: String) throws -> Data {
         try ChaChaPoly.open(ChaChaPoly.SealedBox(combined: box), using: key, authenticating: Data(recordName.utf8))
     }
