@@ -2,6 +2,17 @@
 
 Neueste Einträge oben.
 
+## 2026-12-04 – Review-Funde behoben (own-review des Zweigs seit origin/master)
+- Review: Opus und Security-Reviewer, Codex nicht verfügbar. Ergebnis: 1 STOP, 6 FIX, 8 SIGN-OFF, 10 FOLLOW-UP. Die 6 FIX-Punkte sind behoben:
+  - **Mark-of-the-Web**: Dateien vom Mac bekommen `Zone.Identifier` (ZoneId=3), bevor sie in Downloads auftauchen. Geht das nicht (FAT/exFAT), wird die Datei verworfen (`files.rs`).
+  - **Tokens in Fehlertexten**: reqwest-Fehler ohne URL. Die URL trägt `ckAPIToken` und `ckWebAuthToken` (`relay.rs`).
+  - **Alte Relay-Nachrichten**: Was älter als 120 s ist, wird nicht zugestellt, wie im Swift-Mailbox (`relay.rs`).
+  - **Passwörter in der Zwischenablage**: Formate, die Passwort-Manager unter Windows setzen, werden erkannt. Solcher Inhalt geht nie an den Mac, auch später nicht (`clipboard.rs`, D22).
+  - **Unlesbare `state.bin`**: wird beiseitegelegt statt überschrieben (`store.rs`).
+  - **gitleaks**: `.gitleaks.toml` nimmt die Testvektoren und die `typealias Key`-Zeilen aus. Geprüft: Dieselben Werte an anderer Stelle und ein echter Token in den Testdateien werden weiter gefunden.
+- 5 neue Rust-Tests, `cargo test` grün. Windows-Check, auch der Testcode, fehlerfrei. Der Test für die Markierung läuft nur unter Windows.
+- Offen: STOP zum eingebauten CloudKit-API-Token (Entscheidung Nutzer), die SIGN-OFFs, die FOLLOW-UPs. `.gitleaks.toml` ist neu und braucht selbst eine Freigabe; sie wirkt im Review erst, wenn sie auf der Basis liegt.
+
 ## 2026-12-04 – Windows-Client gebaut (M6, Aufgaben 18–23)
 - `WindowsClient/` (Tauri 2):
   - Rust: Protokoll, Handshake, Frames, Relay-Krypto, Bonjour, Kopplung mit Zahlenvergleich, Relay über CloudKit Web Services, Speicher mit DPAPI, Dateien mit den Grenzen aus D27, Zwischenablage (Text und Bild), Wake-on-LAN, Hook für Windows-Taste und Alt+Tab.

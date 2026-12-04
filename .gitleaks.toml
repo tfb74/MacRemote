@@ -1,0 +1,17 @@
+# gitleaks: the default rules, minus known non-secrets. Keep every exception narrow.
+title = "MacRemote"
+
+[extend]
+useDefault = true
+
+# Protocol test vectors: keys are SHA256("macremote-vector:<label>"), the TOTP secret is the
+# RFC 6238 test secret (docs/PROTOCOL.md §8). Public by design; real keys never go into this file.
+[[allowlists]]
+description = "Protocol test vectors"
+paths = ['''^Packages/MacRemoteKit/TestVectors/protocol-v1\.json$''']
+
+# A Swift type alias for CryptoKit keys in tests, not a value.
+[[allowlists]]
+description = "CryptoKit key type alias"
+regexTarget = "line"
+regexes = ['''^\s*(private\s+)?typealias\s+Key\s*=\s*Curve25519\.KeyAgreement\.PrivateKey\s*$''']

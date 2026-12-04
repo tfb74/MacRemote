@@ -55,6 +55,28 @@ pub fn safe_file_name(name: &str) -> String {
     clean.chars().take(200).collect()
 }
 
+/// Mark-of-the-Web: what Windows writes on downloads from the internet (zone 3), so SmartScreen,
+/// Office Protected View and the "open file" warning check files that came from the Mac (D27).
+pub const ZONE_IDENTIFIER: &str = "[ZoneTransfer]\r\nZoneId=3\r\n";
+
+/// The NTFS alternate data stream that holds the mark.
+pub fn zone_stream_path(path: &Path) -> PathBuf {
+    let mut stream = path.as_os_str().to_owned();
+    stream.push(":Zone.Identifier");
+    PathBuf::from(stream)
+}
+
+/// Writes the mark; on a volume without streams (FAT, exFAT) this fails and the file is not kept.
+#[cfg(windows)]
+fn mark_from_internet(path: &Path) -> Result<(), String> {
+    std::fs::write(zone_stream_path(path), ZONE_IDENTIFIER).map_err(|e| format!("markOfTheWeb: {e}"))
+}
+
+#[cfg(not(windows))]
+fn mark_from_internet(_path: &Path) -> Result<(), String> {
+    Ok(())
+}
+
 fn unique_path(dir: &Path, name: &str) -> PathBuf {
     let candidate = dir.join(name);
     if !candidate.exists() {
@@ -121,8 +143,17 @@ impl Receiver {
             let _ = std::fs::remove_file(&part);
             return data.map(Finished::Clipboard);
         }
+        // The mark goes on before the rename (the stream moves with the file), so the file never
+        // sits in Downloads unmarked.
+        if let Err(error) = mark_from_internet(&part) {
+            let _ = std::fs::remove_file(&part);
+            return Err(error);
+        }
         let target = unique_path(&downloads_dir(), &name);
-        std::fs::rename(&part, &target).map_err(|e| e.to_string())?;
+        if let Err(error) = std::fs::rename(&part, &target) {
+            let _ = std::fs::remove_file(&part);
+            return Err(error.to_string());
+        }
         self.saved.push(target.clone());
         Ok(Finished::Saved(target))
     }
@@ -158,6 +189,26 @@ mod tests {
         assert_eq!(safe_file_name("a<b>.pdf"), "a_b_.pdf");
         assert_eq!(safe_file_name("..."), "file_");
         assert_eq!(safe_file_name("Bericht.pdf"), "Bericht.pdf");
+    }
+
+    #[test]
+    fn mark_of_the_web() {
+        assert_eq!(ZONE_IDENTIFIER, "[ZoneTransfer]\r\nZoneId=3\r\n");
+        let stream = zone_stream_path(Path::new("C:\\Users\\a\\Downloads\\x.exe"));
+        assert_eq!(stream, PathBuf::from("C:\\Users\\a\\Downloads\\x.exe:Zone.Identifier"));
+    }
+
+    /// Runs on Windows only (NTFS): a saved file carries the mark.
+    #[cfg(windows)]
+    #[test]
+    fn saved_files_carry_the_mark() {
+        let mut receiver = Receiver::default();
+        receiver.begin("m", "motw-test.exe", 3, false).unwrap();
+        receiver.chunk("m", b"abc").unwrap();
+        let Ok(Finished::Saved(path)) = receiver.finish("m", &crate::proto::crypto::sha256_hex(b"abc")) else { panic!() };
+        let mark = std::fs::read_to_string(zone_stream_path(&path)).unwrap();
+        let _ = std::fs::remove_file(&path);
+        assert!(mark.contains("ZoneId=3"));
     }
 
     #[test]

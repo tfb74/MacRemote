@@ -98,11 +98,24 @@ impl Store {
     pub fn open_in(dir: PathBuf, portable: bool) -> Self {
         let _ = std::fs::create_dir_all(&dir);
         let path = dir.join("state.bin");
-        let mut state = std::fs::read(&path)
-            .ok()
-            .and_then(|data| unprotect(&data))
+        let existing = std::fs::read(&path).ok();
+        let mut state = existing
+            .as_ref()
+            .and_then(|data| unprotect(data))
             .and_then(|json| serde_json::from_slice::<State>(&json).ok())
             .unwrap_or_default();
+        if existing.is_some() && Self::identity_of(&state).is_none() {
+            // Never overwrite pairings we could not read (a passing DPAPI error, a newer format):
+            // the old file is kept next to the new one.
+            let aside = dir.join(format!("state-unreadable-{}.bin", std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_secs())
+                .unwrap_or(0)));
+            match std::fs::rename(&path, &aside) {
+                Ok(()) => log::warn!("state.bin unreadable, kept as {}", aside.display()),
+                Err(e) => log::error!("state.bin unreadable and could not be moved aside: {e}"),
+            }
+        }
         if Self::identity_of(&state).is_none() {
             // New, unreadable (other PC or user) or damaged: start over with a fresh identity.
             state = State { settings: state.settings, consent_version: state.consent_version, ..State::default() };
@@ -232,4 +245,32 @@ fn protect(data: &[u8]) -> Option<Vec<u8>> {
 #[cfg(not(windows))]
 fn unprotect(data: &[u8]) -> Option<Vec<u8>> {
     Some(data.to_vec())
+}
+
+#[cfg(test)]
+mod unreadable_tests {
+    use super::*;
+
+    #[test]
+    fn unreadable_state_is_kept_aside() {
+        let dir = std::env::temp_dir().join(format!("macremote-store-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("state.bin"), b"not a state file").unwrap();
+        let store = Store::open_in(dir.clone(), true);
+        assert!(!store.state.identity.is_empty(), "a fresh identity");
+        let kept: Vec<_> = std::fs::read_dir(&dir)
+            .unwrap()
+            .filter_map(|e| e.ok())
+            .filter(|e| e.file_name().to_string_lossy().starts_with("state-unreadable-"))
+            .collect();
+        assert_eq!(kept.len(), 1);
+        assert_eq!(std::fs::read(kept[0].path()).unwrap(), b"not a state file");
+
+        // A readable file stays where it is and keeps its identity.
+        let identity = store.state.identity.clone();
+        drop(store);
+        let again = Store::open_in(dir.clone(), true);
+        assert_eq!(again.state.identity, identity);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

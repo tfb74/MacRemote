@@ -34,17 +34,17 @@ Voraussetzung ist die Microsoft Edge WebView2 Runtime. Unter Windows 11 und aktu
   - Windows-Taste, Alt+Tab und Strg/Alt+Esc fängt die App ab, solange ihr Fenster vorn ist (abschaltbar).
   - Strg+Alt+Entf bleibt immer bei Windows.
 - **Menü „Tasten“:** ⌘Tab, ⌘Leertaste, Mission Control, Bildschirm sperren.
-- **Zwischenablage:** Text und Bilder in beide Richtungen (abschaltbar).
+- **Zwischenablage:** Text und Bilder in beide Richtungen (abschaltbar). Was ein Passwort-Manager als privat markiert, bleibt auf dem PC. Gemeint sind die Windows-Formate `ExcludeClipboardContentFromMonitorProcessing` sowie `CanIncludeInClipboardHistory`/`CanUploadToCloudClipboard` mit dem Wert 0.
 - **Dateien:**
   - Zum Mac: „Datei senden …“ oder per Drag-and-drop aufs Bild; sie landen auf dem Mac in Downloads › MacRemote.
-  - Vom Mac: landen im Windows-Ordner „Downloads“.
+  - Vom Mac: landen im Windows-Ordner „Downloads“. Sie tragen die Markierung „aus dem Internet“ (Mark-of-the-Web), wie ein Browser-Download. Windows prüft sie also vor dem Öffnen mit SmartScreen, und Office öffnet sie in der geschützten Ansicht. Liegt „Downloads“ auf einem Laufwerk ohne diese Markierung (FAT/exFAT), wird die Datei nicht gespeichert.
 - **Aufwecken:** Kennt die App die Netzwerkdaten des Macs aus einer früheren Sitzung, erscheint „Aufwecken“ (Wake-on-LAN, nur im selben Netz).
 
 ### Wo die Daten liegen
 - Installiert: `%APPDATA%\MacRemote\state.bin`.
 - Portabel: `data\state.bin` neben der Exe.
 
-Die Datei ist mit DPAPI an den Windows-Nutzer gebunden. Kopiert auf einen anderen PC oder in ein anderes Konto ist sie unlesbar, und man muss neu koppeln.
+Ist die Datei nicht lesbar (DPAPI-Fehler, beschädigt), legt die App sie als `state-unreadable-<Zeit>.bin` daneben und beginnt neu; sie überschreibt sie nie. Die Datei ist mit DPAPI an den Windows-Nutzer gebunden. Kopiert auf einen anderen PC oder in ein anderes Konto ist sie unlesbar, und man muss neu koppeln.
 
 ## Für Entwickler
 

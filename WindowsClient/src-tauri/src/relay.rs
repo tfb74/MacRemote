@@ -137,7 +137,7 @@ impl CloudKit {
             Some(body) => self.http.post(self.url(path)).json(&body),
             None => self.http.get(self.url(path)),
         };
-        let response = request.send().await.map_err(|e| CkError::Failed(e.to_string()))?;
+        let response = request.send().await.map_err(request_error)?;
         let status = response.status().as_u16();
         let value: Value = response.json().await.unwrap_or(Value::Null);
         // A newer token may come back with any response.
@@ -295,6 +295,19 @@ impl StreamCursor {
         }
         read
     }
+}
+
+/// reqwest's error text contains the URL, and the URL carries both tokens: never pass it on.
+fn request_error(error: reqwest::Error) -> CkError {
+    CkError::Failed(error.without_url().to_string())
+}
+
+/// Messages older than this are not delivered (`RelayMailbox.staleAge` in the kit).
+pub const STALE_AGE: f64 = 120.0;
+
+/// `sent` and `now` in seconds since 2001 (Swift's reference date).
+pub fn is_fresh(sent: f64, now: f64) -> bool {
+    now - sent < STALE_AGE
 }
 
 // MARK: Mailbox
@@ -744,7 +757,9 @@ impl Relay {
                     .bytes("box")
                     .and_then(|b| relay_open(&b, &link.key, &name).ok())
                     .and_then(|plain| serde_json::from_slice::<Envelope>(&plain).ok());
-                if let Some(envelope) = envelope {
+                // Like the Swift mailbox: old messages (a reply to an earlier pairing that is
+                // still within its retention) are read past, never delivered.
+                if let Some(envelope) = envelope.filter(|e| is_fresh(e.sent, now_since_reference())) {
                     self.deliver(envelope, link);
                 }
             }
@@ -824,5 +839,30 @@ mod tests {
         let mut absurd = StreamCursor::new(0);
         absurd.advance(&set(&[]), Some(1 << 30), 5, GAP_TIMEOUT, Instant::now());
         assert_eq!(absurd.next, 0);
+    }
+}
+
+#[cfg(test)]
+mod hardening_tests {
+    use super::*;
+
+    #[test]
+    fn stale_messages_are_dropped() {
+        assert!(is_fresh(1000.0, 1000.0));
+        assert!(is_fresh(1000.0, 1119.0));
+        assert!(!is_fresh(1000.0, 1120.0));
+        assert!(!is_fresh(1000.0, 1000.0 + 300.0));
+    }
+
+    #[tokio::test]
+    async fn errors_never_contain_tokens() {
+        let error = reqwest::Client::new()
+            .get("http://127.0.0.1:9/records?ckAPIToken=API-SECRET&ckWebAuthToken=WEB-SECRET")
+            .send()
+            .await
+            .unwrap_err();
+        assert!(error.to_string().contains("SECRET"), "reqwest puts the URL into its text");
+        let CkError::Failed(text) = request_error(error) else { panic!() };
+        assert!(!text.contains("SECRET"), "{text}");
     }
 }
