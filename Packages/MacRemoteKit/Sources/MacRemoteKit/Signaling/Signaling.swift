@@ -44,4 +44,10 @@ public protocol SignalingChannel: AnyObject {
     func start()
     func send(_ message: SignalMessage)
     func close()
+    /// Slow channels (CloudKit) get one SDP with every ICE candidate instead of trickle ICE (D11).
+    var bundlesCandidates: Bool { get }
+}
+
+public extension SignalingChannel {
+    var bundlesCandidates: Bool { false }
 }

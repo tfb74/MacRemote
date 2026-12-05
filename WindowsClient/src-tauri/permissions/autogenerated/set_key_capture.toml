@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-set-key-capture"
+description = "Enables the set_key_capture command without any pre-configured scope."
+commands.allow = ["set_key_capture"]
+
+[[permission]]
+identifier = "deny-set-key-capture"
+description = "Denies the set_key_capture command without any pre-configured scope."
+commands.deny = ["set_key_capture"]

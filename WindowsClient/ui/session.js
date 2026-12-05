@@ -12,6 +12,10 @@ const DEFAULT_ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudfl
 const FULL = { maxFramesPerSecond: 30, maxPixelDimension: 3840, maxBitrateKbps: 20000, isPaused: false };
 const HIGH_WATER = 4 * 1024 * 1024;
 const RELAY_GATHER_MS = 3000;
+/** Received bytes waiting for the disk. WebRTC has no flow control towards us, so past this the transfer stops. */
+const MAX_PENDING_IN = 128 * 1024 * 1024;
+/** Chunks waiting together go to Rust in one call of at most this size. */
+const MAX_WRITE = 8 * 1024 * 1024;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
@@ -37,6 +41,7 @@ export class Session {
     this.frame = 0;
     this.incoming = new Map();
     this.incomingChain = Promise.resolve();
+    this.pendingIn = 0; // bytes received but not yet written, all transfers
     this.outgoing = [];
     this.sending = null;
     this.ended = false;
@@ -455,36 +460,92 @@ export class Session {
     const transfer = this.incoming.get(id);
     if (!transfer) return;
     const chunk = bytes.slice(16);
-    this.incomingChain = this.incomingChain.then(async () => {
-      if (!this.incoming.has(id)) return;
-      try {
-        const received = await this.invoke('file_chunk', chunk, { headers: { 'x-id': id } });
-        transfer.received = received;
-        const percent = Math.floor((received / Math.max(transfer.size, 1)) * 100);
-        if (!transfer.clipboard && percent !== transfer.percent && percent % 5 === 0) {
-          transfer.percent = percent;
-          this.toast(t('receiving', { name: transfer.name, percent }), { id: `in-${id}` });
-        }
-      } catch {
-        this.rejectIncoming(id);
+    if (this.pendingIn + chunk.length > MAX_PENDING_IN) {
+      // The disk can't keep up and memory would run out: stop rather than crash the window.
+      this.rejectIncoming(id);
+      return;
+    }
+    transfer.pending.push(chunk);
+    transfer.pendingBytes += chunk.length;
+    this.pendingIn += chunk.length;
+    this.queueWrite(id, transfer);
+  }
+
+  queueWrite(id, transfer) {
+    if (transfer.writeQueued) return;
+    transfer.writeQueued = true;
+    this.incomingChain = this.incomingChain.then(() => this.writePending(id, transfer));
+  }
+
+  /** Writes what has arrived so far in one call; whatever arrives meanwhile goes in the next. */
+  async writePending(id, transfer) {
+    transfer.writeQueued = false;
+    if (this.incoming.get(id) !== transfer) return;
+    const parts = [];
+    let length = 0;
+    while (transfer.pending.length && (length === 0 || length + transfer.pending[0].length <= MAX_WRITE)) {
+      const part = transfer.pending.shift();
+      parts.push(part);
+      length += part.length;
+    }
+    transfer.pendingBytes -= length;
+    this.pendingIn -= length;
+    if (transfer.pending.length) this.queueWrite(id, transfer);
+    if (!length) return;
+    const body = parts.length === 1 ? parts[0] : new Uint8Array(length);
+    if (parts.length > 1) {
+      let offset = 0;
+      for (const part of parts) {
+        body.set(part, offset);
+        offset += part.length;
       }
-    });
+    }
+    try {
+      const received = await this.invoke('file_chunk', body, { headers: { 'x-id': id } });
+      transfer.received = received;
+      const percent = Math.floor((received / Math.max(transfer.size, 1)) * 100);
+      if (!transfer.clipboard && percent !== transfer.percent && percent % 5 === 0) {
+        transfer.percent = percent;
+        this.toast(t('receiving', { name: transfer.name, percent }), { id: `in-${id}` });
+      }
+    } catch {
+      this.rejectIncoming(id);
+    }
+  }
+
+  /** Forgets a transfer here, with whatever of it still waits for the disk. */
+  dropIncoming(id) {
+    const transfer = this.incoming.get(id);
+    if (!transfer) return undefined;
+    this.incoming.delete(id);
+    this.pendingIn -= transfer.pendingBytes;
+    transfer.pending = [];
+    transfer.pendingBytes = 0;
+    return transfer;
   }
 
   fileOffer({ id, name, size, purpose }) {
     if (typeof id !== 'string' || typeof name !== 'string' || typeof size !== 'number') return;
+    // A repeated offer is ignored, as on the Mac: it must not touch the running transfer.
+    if (this.incoming.has(id)) return;
     const clipboard = purpose === 'clipboard';
     if (clipboard && !this.settings.syncClipboard) return this.filesChannel?.send(JSON.stringify(files.cancel(id)));
-    this.incoming.set(id, { name, size, clipboard, received: 0, percent: -1 });
+    const transfer = { name, size, clipboard, received: 0, percent: -1, pending: [], pendingBytes: 0, writeQueued: false };
+    this.incoming.set(id, transfer);
     this.incomingChain = this.incomingChain.then(() =>
-      this.invoke('file_begin', { id, name, size, purpose: purpose ?? null }).catch(() => this.rejectIncoming(id)));
+      this.invoke('file_begin', { id, name, size, purpose: purpose ?? null }).catch(() => {
+        if (this.incoming.get(id) === transfer) this.rejectIncoming(id);
+      }));
   }
 
   fileComplete({ id, sha256 }) {
     this.incomingChain = this.incomingChain.then(async () => {
       const transfer = this.incoming.get(id);
       if (!transfer) return;
-      this.incoming.delete(id);
+      // Everything received goes to disk before the check.
+      while (transfer.pending.length && this.incoming.get(id) === transfer) await this.writePending(id, transfer);
+      if (this.incoming.get(id) !== transfer) return; // failed meanwhile
+      this.dropIncoming(id);
       try {
         const result = await this.invoke('file_finish', { id, sha256 });
         if (result.clipboard) {
@@ -506,16 +567,14 @@ export class Session {
       this.sending.cancelled = true;
       return;
     }
-    const transfer = this.incoming.get(id);
+    const transfer = this.dropIncoming(id);
     if (!transfer) return;
-    this.incoming.delete(id);
     this.invoke('file_abort', { id });
     if (!transfer.clipboard) this.toast(t('receiveFailed', { name: transfer.name }), { id: `in-${id}`, error: true });
   }
 
   rejectIncoming(id) {
-    const transfer = this.incoming.get(id);
-    this.incoming.delete(id);
+    const transfer = this.dropIncoming(id);
     this.invoke('file_abort', { id });
     if (this.filesChannel?.readyState === 'open') this.filesChannel.send(JSON.stringify(files.cancel(id)));
     if (transfer && !transfer.clipboard) this.toast(t('receiveFailed', { name: transfer.name }), { id: `in-${id}`, error: true });
@@ -531,8 +590,10 @@ export class Session {
     clearInterval(this.clipboardTimer);
     cancelAnimationFrame(this.frame);
     this.listeners.forEach((remove) => remove());
-    for (const id of this.incoming.keys()) this.invoke('file_abort', { id });
-    this.incoming.clear();
+    for (const id of [...this.incoming.keys()]) {
+      this.dropIncoming(id);
+      this.invoke('file_abort', { id });
+    }
     try { this.pc?.close(); } catch { /* already closed */ }
     this.el.video.srcObject = null;
     if (reason) this.onEnd(reason);

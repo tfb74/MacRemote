@@ -52,8 +52,6 @@ final class ScreenCapturer: NSObject {
         Task { await serial { await self.applyNow() } }
     }
 
-    /// Changes which of our windows the stream leaves out; a running stream gets a new filter.
-    @MainActor
     /// MacRemote Host's own windows – badge, curtain, settings, authenticator QR code, pairing
     /// alerts, menus – are for the person at the Mac only and never part of the stream (D24, D27).
     /// Excluding the whole app also covers windows opened later.

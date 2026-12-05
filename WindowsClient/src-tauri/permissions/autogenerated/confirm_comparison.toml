@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-confirm-comparison"
+description = "Enables the confirm_comparison command without any pre-configured scope."
+commands.allow = ["confirm_comparison"]
+
+[[permission]]
+identifier = "deny-confirm-comparison"
+description = "Denies the confirm_comparison command without any pre-configured scope."
+commands.deny = ["confirm_comparison"]

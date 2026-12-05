@@ -49,7 +49,7 @@ public final class PeerSession: NSObject {
     private var pendingCandidates: [RTCIceCandidate] = []
     private var hasRemoteDescription = false
     private var lastStatsSample: (time: Date, bytes: Double)?
-    /// Slow signaling (CloudKit): send one SDP with all candidates instead of trickling them.
+    /// From the channel: slow signaling (CloudKit) sends one SDP with all candidates.
     private let bundlesCandidates: Bool
     private var gatheringComplete = false
     private var gatheringWaiters: [() -> Void] = []
@@ -68,11 +68,11 @@ public final class PeerSession: NSObject {
         return RTCPeerConnectionFactory(encoderFactory: encoderFactory, decoderFactory: RTCDefaultVideoDecoderFactory())
     }()
 
-    public init(role: Role, signaling: SignalingChannel, bundlesCandidates: Bool = false,
+    public init(role: Role, signaling: SignalingChannel,
                 iceServers: [RTCIceServer] = PeerSession.defaultIceServers) {
         self.role = role
         self.signaling = signaling
-        self.bundlesCandidates = bundlesCandidates
+        self.bundlesCandidates = signaling.bundlesCandidates
         super.init()
 
         let config = RTCConfiguration()

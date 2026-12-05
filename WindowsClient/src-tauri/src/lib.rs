@@ -9,6 +9,7 @@ pub mod lan;
 pub mod legal;
 pub mod proto;
 pub mod relay;
+pub mod signin;
 pub mod store;
 pub mod syskeys;
 pub mod text;
@@ -180,14 +181,21 @@ async fn relay_sign_in(app: AppHandle, state: State<'_, AppState>) -> Result<()>
     }
     let relay = state.relay.clone();
     let handle = app.clone();
-    // Apple's page sends the browser to the token's callback URL with `ckWebAuthToken`;
-    // we take the token from that navigation and never load the callback itself.
+    if signin::decide(&url) != signin::Navigation::Allow {
+        return Err("sign-in URL is not an Apple page".into());
+    }
+    // Only Apple's pages load here. Apple sends the browser to the token's callback URL with
+    // `ckWebAuthToken`; we take the token from that navigation and never load the callback.
     WebviewWindowBuilder::new(&app, "apple-signin", WebviewUrl::External(url))
         .title("Apple ID")
         .inner_size(520.0, 720.0)
-        .on_navigation(move |url| {
-            let token = url.query_pairs().find(|(k, _)| k == "ckWebAuthToken").map(|(_, v)| v.to_string());
-            if let Some(token) = token {
+        .on_navigation(move |url| match signin::decide(url) {
+            signin::Navigation::Allow => true,
+            signin::Navigation::Block => {
+                log::warn!("sign-in window: blocked navigation to {}", url.host_str().unwrap_or("?"));
+                false
+            }
+            signin::Navigation::Token(token) => {
                 relay.finish_sign_in(token);
                 let handle = handle.clone();
                 let _ = handle.clone().run_on_main_thread(move || {
@@ -195,9 +203,8 @@ async fn relay_sign_in(app: AppHandle, state: State<'_, AppState>) -> Result<()>
                         let _ = window.close();
                     }
                 });
-                return false;
+                false
             }
-            true
         })
         .build()
         .map_err(|e| e.to_string())?;
@@ -261,14 +268,24 @@ fn file_abort(id: String, state: State<AppState>) {
     state.files.lock().unwrap().abort(&id);
 }
 
+/// `/select,"<path>"` for Explorer; nothing in the path can end the quotes.
+pub fn explorer_select_arg(path: &std::path::Path) -> String {
+    format!("/select,\"{}\"", path.display().to_string().replace('"', ""))
+}
+
 #[tauri::command]
 fn reveal_file(path: String, state: State<AppState>) -> Result<()> {
     let path = PathBuf::from(path);
     if !state.files.lock().unwrap().was_saved(&path) {
         return Err("unknown file".into());
     }
+    // Quoted as one raw argument: Explorer splits its arguments at commas, and a name from the
+    // Mac may contain them. Windows file names can't contain `"`.
     #[cfg(windows)]
-    let result = std::process::Command::new("explorer").arg(format!("/select,{}", path.display())).spawn();
+    let result = {
+        use std::os::windows::process::CommandExt;
+        std::process::Command::new("explorer").raw_arg(explorer_select_arg(&path)).spawn()
+    };
     #[cfg(target_os = "macos")]
     let result = std::process::Command::new("open").arg("-R").arg(&path).spawn();
     #[cfg(not(any(windows, target_os = "macos")))]
@@ -381,4 +398,17 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running MacRemote");
+}
+
+#[cfg(test)]
+mod reveal_tests {
+    use super::explorer_select_arg;
+    use std::path::Path;
+
+    #[test]
+    fn names_with_commas_stay_one_path() {
+        let arg = explorer_select_arg(Path::new(r"C:\Users\a\Downloads\a,b, \x.txt"));
+        assert_eq!(arg, r#"/select,"C:\Users\a\Downloads\a,b, \x.txt""#);
+        assert_eq!(explorer_select_arg(Path::new(r#"C:\x"y.txt"#)), r#"/select,"C:\xy.txt""#);
+    }
 }

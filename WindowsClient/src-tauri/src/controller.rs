@@ -115,6 +115,9 @@ impl Controller {
     /// Closes the current connection without a UI event (the UI started something new).
     fn drop_current(&mut self) {
         if let Some(current) = self.current.take() {
+            if let (Mode::RelayPairing(_), Some(relay)) = (&current.mode, &self.relay) {
+                relay.end_pairing(current.channel.id);
+            }
             if current.accepted {
                 current.channel.send(SignalMessage::Bye {});
             }
@@ -303,7 +306,7 @@ impl Controller {
             (None, Mode::Session, false) => "connectionLost",
             (None, _, _) => "pairingAborted",
         };
-        self.current = None;
+        self.drop_current();
         self.emit(json!({ "type": "ended", "reason": reason }));
     }
 
@@ -396,7 +399,7 @@ impl Controller {
                 if !self.store.lock().unwrap().add_mac(mac.clone()) {
                     return self.end("macIdTaken", json!({}));
                 }
-                self.current = None;
+                self.drop_current();
                 self.events.emit("macs-changed", json!({}));
                 self.emit(json!({ "type": "paired", "mac": mac, "route": "relay" }));
             }

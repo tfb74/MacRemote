@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The main window only; Apple's sign-in page gets no access to the app.",
+  "description": "The main window only. App commands need a permission (build.rs), so Apple's sign-in window can call none.",
   "windows": [
     "main"
   ],
@@ -10,6 +10,31 @@
     "core:window:allow-set-fullscreen",
     "core:window:allow-is-fullscreen",
     "core:window:allow-set-title",
-    "core:window:allow-close"
+    "core:window:allow-close",
+    "allow-app-info",
+    "allow-accept-terms",
+    "allow-legal-text",
+    "allow-save-settings",
+    "allow-macs",
+    "allow-remove-mac",
+    "allow-pair-lan",
+    "allow-pair-relay",
+    "allow-confirm-comparison",
+    "allow-connect",
+    "allow-send-signal",
+    "allow-disconnect",
+    "allow-relay-sign-in",
+    "allow-relay-sign-out",
+    "allow-clipboard-poll",
+    "allow-clipboard-image",
+    "allow-clipboard-set-text",
+    "allow-file-begin",
+    "allow-file-chunk",
+    "allow-file-finish",
+    "allow-file-abort",
+    "allow-reveal-file",
+    "allow-store-wake-info",
+    "allow-wake-mac",
+    "allow-set-key-capture"
   ]
 }

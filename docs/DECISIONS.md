@@ -34,7 +34,7 @@ Private DB, Zone „MacRemote“, Datensätze `Device` (Präsenz, Heartbeat 60 s
 *Verworfen*: `CKQuerySubscription` (in privaten Custom Zones nicht unterstützt), reines Polling (Akku/Latenz), Public DB (fremde Geräte – kommt erst mit Pairing).
 
 ### D11 – Gebündelte ICE-Kandidaten bei langsamem Signaling (2026-10-25)
-Über CloudKit kostet jede Nachricht ~0,5–2 s. `PeerSession(bundlesCandidates: true)` sammelt alle Kandidaten (`gatherOnce`, max. 3 s) und schickt sie in Offer/Answer mit – 3 Nachrichten pro Verbindungsaufbau statt Dutzenden. LAN bleibt bei Trickle-ICE.
+Über CloudKit kostet jede Nachricht ~0,5–2 s. Ein Kanal mit `bundlesCandidates == true` (`SignalingChannel`, heute nur `RelaySignalingChannel`) lässt `PeerSession` sammeln alle Kandidaten (`gatherOnce`, max. 3 s) und schickt sie in Offer/Answer mit – 3 Nachrichten pro Verbindungsaufbau statt Dutzenden. LAN bleibt bei Trickle-ICE. Der Kanal entscheidet, nicht der Aufrufer: neue Signaling-Wege brauchen so keine Änderung an `PeerSession`.
 
 ### D12 – Absender-Prüfung bei Cloud-`hello` (2026-10-25)
 Die Geräte-ID im `hello` muss der `from`-ID des Signal-Datensatzes entsprechen, sonst Ablehnung. Vertrauen läuft weiter über die Liste aus D8 – dieselbe ID wie im LAN, „Immer erlauben“ gilt also für beide Wege.

@@ -21,6 +21,7 @@ iPad/iPhone (RemoteClient)                         Mac (MacHost, Menüleiste)
   - `Signaling/` – `SignalMessage`, `SignalingChannel`-Protokoll, `SecureConnection` (TCP, längenpräfixiert, verschlüsselt + gegenseitig authentifiziert per `LANHandshake`, D20), Bonjour-Listener/-Browser (TXT `id` = Geräte-ID, nur zur Zuordnung)
   - `Relay/` – `RelayMailbox` + `RelaySignalingChannel` (Public CloudKit DB, nur Zugriff per Record-ID), `RelayCrypto` (Curve25519, HKDF, ChaChaPoly, Vergleichszahl), `TOTP`/`TOTPGuard`, `SessionTokens`, `PeerStore` (Schlüsselbund), `PairingCode`
   - `Transport/` – `PeerSession` (WebRTC, Kanäle „control“ und „files“, Stats, Kandidaten-Bündelung), `FileTransferManager`, `FileNames`
+  - `Host/` – Entscheidungen des Macs ohne UI, getestet: `HostAuthorization` (hello, Kopplungsschritte, Grenzen für wartende Verbindungen), `OwnWindows` (D27), `FileSeal` (Sicherheitsprotokoll)
   - `Log`, `DeviceIdentity`
 - **`MacHost/`** – `HostController` (Sitzungen, Autorisierung, Kopplung), `ScreenCapturer` (ScreenCaptureKit, nativ bis 3840 px), `InputInjector` (CGEvent), `ClipboardSync`, `WelcomeWindow`, `SettingsView`, `AuthenticatorSetupView`
 - **`RemoteClient/`** – `HostBrowser`/`HostListView` (WLAN + gekoppelte Macs), `SessionController`, `SessionView`, `InputSurfaceView` (Gesten, Tastatur), `GestureHelpView`

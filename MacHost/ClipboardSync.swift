@@ -36,6 +36,11 @@ final class ClipboardSync {
     }
 
     func applyImage(_ png: Data) {
+        // Only real images reach the pasteboard: apps trust what is typed as PNG there.
+        guard png.starts(with: [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]), NSImage(data: png) != nil else {
+            Log.session.error("Clipboard: image from client is not a PNG, ignored (\(png.count) bytes)")
+            return
+        }
         Log.session.info("Clipboard: image from client applied (\(png.count) bytes)")
         pasteboard.clearContents()
         pasteboard.setData(png, forType: .png)

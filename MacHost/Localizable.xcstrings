@@ -525,6 +525,22 @@
         }
       }
     },
+    "Did you not try to pair a device? Leave it locked – it opens again by itself." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hast du nicht versucht, ein Gerät zu koppeln? Dann lass es gesperrt – es öffnet sich von selbst wieder."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "¿No has intentado vincular un dispositivo? Déjalo bloqueado: se desbloquea solo."
+          }
+        }
+      }
+    },
     "Disconnect" : {
       "localizations" : {
         "de" : {
@@ -1170,6 +1186,22 @@
         }
       }
     },
+    "Pairing is locked after several wrong codes." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koppeln ist nach mehreren falschen Codes gesperrt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La vinculación está bloqueada tras varios códigos incorrectos."
+          }
+        }
+      }
+    },
     "Pairing over Wi-Fi (“%@”) rejected on the Mac" : {
       "comment" : "Security log; argument is the device name.",
       "localizations" : {
@@ -1792,6 +1824,23 @@
         }
       }
     },
+    "Security log changed" : {
+      "comment" : "Notification title.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicherheitsprotokoll geändert"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Registro de seguridad modificado"
+          }
+        }
+      }
+    },
     "Send" : {
       "comment" : "Confirm button of the panel for choosing files to send to the iPad.",
       "localizations" : {
@@ -2226,6 +2275,23 @@
         }
       }
     },
+    "The security log was changed or deleted outside MacRemote. Entries may be missing." : {
+      "comment" : "Security log and notification text.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Sicherheitsprotokoll wurde außerhalb von MacRemote geändert oder gelöscht. Es können Einträge fehlen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El registro de seguridad se modificó o eliminó fuera de MacRemote. Puede que falten entradas."
+          }
+        }
+      }
+    },
     "This Mac is being controlled remotely." : {
       "localizations" : {
         "de" : {
@@ -2260,6 +2326,22 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Desconocido"
+          }
+        }
+      }
+    },
+    "Unlock Now" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jetzt entsperren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Desbloquear ahora"
           }
         }
       }

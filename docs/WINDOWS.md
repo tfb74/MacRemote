@@ -57,13 +57,13 @@ Ist die Datei nicht lesbar (DPAPI-Fehler, beschädigt), legt die App sie als `st
 ```bash
 brew install rustup nsis mingw-w64 node
 rustup-init -y && rustup target add x86_64-pc-windows-gnu
-cargo install tauri-cli --version '^2'
+cargo install tauri-cli --version 2.13.0 --locked   # pinned, release-windows.sh checks it
 ```
 
 ### Tests
 ```bash
-cd WindowsClient/src-tauri && cargo test           # Vektoren, Controller gegen Test-Mac
-cd WindowsClient/ui && node --test tests/*.test.mjs  # Nachrichten, Tastentabelle, SHA-256
+cd WindowsClient/src-tauri && cargo test           # Vektoren, Controller gegen Test-Mac, Fenster-Berechtigungen
+cd WindowsClient/ui && node --test tests/*.test.mjs  # Nachrichten, Tastentabelle, SHA-256, Dateiempfang
 ```
 Oberfläche im Browser ansehen, ohne Tauri, mit nachgebauter Schnittstelle:
 ```bash
@@ -84,7 +84,7 @@ Der Mac nutzt den Container `iCloud.com.felixbaumann.macremote`, Public Database
 Einmalig richtet der Entwickler das in der CloudKit Console ein (nicht jeder Nutzer):
 1. CloudKit Console → Container → **Tokens & Keys** → **API Tokens** → neu anlegen.
 2. Name z. B. „Windows“.
-3. Bei **Sign in Callback** „URL Redirect“ wählen, mit einer Adresse wie `https://macremote.invalid/callback`. Die App fängt die Weiterleitung ab und lädt sie nie.
+3. Bei **Sign in Callback** „URL Redirect“ wählen, mit genau dieser Adresse: `https://macremote.invalid/callback`. Die App nimmt das Token nur von diesem Host (`signin.rs`) und lädt die Seite nie. Das Anmeldefenster zeigt sonst nur https-Seiten von Apple und darf keine App-Befehle aufrufen (`build.rs`, `capabilities/default.json`).
 4. Zuerst die Umgebung **Development** testen. Vor dem Release das Schema nach Production deployen und dann `MACREMOTE_CK_ENVIRONMENT=production` setzen (das ist der Standard).
 5. Den Token beim Build über `MACREMOTE_CK_API_TOKEN` setzen. Er ist kein Geheimnis im engeren Sinn, weil er in jeder Exe steckt, gehört aber trotzdem nicht ins Repo.
 

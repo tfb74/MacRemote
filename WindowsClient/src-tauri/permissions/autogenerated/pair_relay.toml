@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-pair-relay"
+description = "Enables the pair_relay command without any pre-configured scope."
+commands.allow = ["pair_relay"]
+
+[[permission]]
+identifier = "deny-pair-relay"
+description = "Denies the pair_relay command without any pre-configured scope."
+commands.deny = ["pair_relay"]

@@ -11,14 +11,20 @@ export PATH="$(brew --prefix rustup)/bin:$HOME/.cargo/bin:$PATH"
 export LC_ALL=en_US.UTF-8 LANG=en_US.UTF-8
 
 TARGET=x86_64-pc-windows-gnu
+# The build tool is pinned, and every crate comes from Cargo.lock as committed.
+TAURI_CLI=2.13.0
+if [ "$(cargo tauri --version 2>/dev/null)" != "tauri-cli $TAURI_CLI" ]; then
+  echo "Needs tauri-cli $TAURI_CLI: cargo install tauri-cli --version $TAURI_CLI --locked" >&2
+  exit 1
+fi
 VERSION=$(python3 -c 'import json;print(json.load(open("WindowsClient/src-tauri/tauri.conf.json"))["version"])')
 OUT=build/release/windows
 rm -rf "$OUT"
 mkdir -p "$OUT"
 
 (cd WindowsClient/ui && node --test tests/*.test.mjs)
-(cd WindowsClient/src-tauri && cargo test --quiet)
-(cd WindowsClient/src-tauri && cargo tauri build --target "$TARGET")
+(cd WindowsClient/src-tauri && cargo test --quiet --locked)
+(cd WindowsClient/src-tauri && cargo tauri build --target "$TARGET" -- --locked)
 
 BUILT=WindowsClient/src-tauri/target/$TARGET/release
 SETUP=$(ls "$BUILT"/bundle/nsis/*-setup.exe | head -1)

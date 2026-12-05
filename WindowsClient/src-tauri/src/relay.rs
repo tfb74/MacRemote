@@ -588,10 +588,15 @@ impl Relay {
         Ok(())
     }
 
+    /// The pairing finished or was given up: stop listening for its replies, and stop polling
+    /// fast unless a session needs it.
     pub fn end_pairing(&self, channel_id: u64) {
         let mut inner = self.inner.lock().unwrap();
         if inner.pairing.as_ref().map(|(id, _)| *id) == Some(channel_id) {
             inner.pairing = None;
+            if inner.sessions.is_empty() {
+                inner.fast_until = Instant::now();
+            }
         }
     }
 

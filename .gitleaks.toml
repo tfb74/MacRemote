@@ -1,17 +1,28 @@
 # gitleaks: the default rules, minus known non-secrets. Keep every exception narrow.
+# Exceptions sit on the one rule that fires (generic-api-key). A global allowlist with `paths`
+# would skip the whole file, whatever `condition` says (checked with gitleaks 8.30).
 title = "MacRemote"
 
 [extend]
 useDefault = true
 
+[[rules]]
+id = "generic-api-key"
+
 # Protocol test vectors: keys are SHA256("macremote-vector:<label>"), the TOTP secret is the
 # RFC 6238 test secret (docs/PROTOCOL.md §8). Public by design; real keys never go into this file.
-[[allowlists]]
+# Only hex values under these key names in that one file; anything else there is still scanned.
+[[rules.allowlists]]
 description = "Protocol test vectors"
+condition = "AND"
 paths = ['''^Packages/MacRemoteKit/TestVectors/protocol-v1\.json$''']
+regexTarget = "line"
+regexes = ['''^\s*"(privateKey|publicKey|clientReceiveKey|clientSendKey|sharedKey|secret)"\s*:\s*"[0-9a-f]{40,64}",?\s*$''']
 
 # A Swift type alias for CryptoKit keys in tests, not a value.
-[[allowlists]]
+[[rules.allowlists]]
 description = "CryptoKit key type alias"
+condition = "AND"
+paths = ['''^Packages/MacRemoteKit/Tests/MacRemoteKitTests/[A-Za-z]+Tests\.swift$''']
 regexTarget = "line"
 regexes = ['''^\s*(private\s+)?typealias\s+Key\s*=\s*Curve25519\.KeyAgreement\.PrivateKey\s*$''']

@@ -2,6 +2,28 @@
 
 Neueste Einträge oben.
 
+## 2026-12-05 – Zweites Review vor dem Push, alle FIX-Punkte und Follow-ups bearbeitet
+- Review (Opus, Security; Codex lokal nicht verfügbar): 1 STOP, 10 FIX, 9 SIGN-OFF, 9 FOLLOW-UP. Nicht gepusht.
+- STOP `PeerSession`: Der Kanal sagt jetzt selbst, ob er Kandidaten bündelt (`SignalingChannel.bundlesCandidates`, Relay: ja). `PeerSession` hat keinen Parameter mehr dafür; neue Signaling-Wege brauchen keine Änderung daran (D11 ergänzt).
+- FIX:
+  - gitleaks: Ausnahmen hängen jetzt an der Regel `generic-api-key`, mit Pfad UND Zeile. Ein globales `paths` hätte die ganze Datei übersprungen (gitleaks 8.30 ignoriert dort `condition`). Geprüft: Zweig sauber; ein neuer Token in der Vektordatei und dieselben Werte in einer anderen Datei werden gefunden.
+  - Windows-Anmeldefenster: lädt nur https-Seiten von Apple, nimmt das Token nur von `https://macremote.invalid/…` (`signin.rs`, 3 Tests). App-Befehle brauchen eine Berechtigung (`build.rs`), die nur das Hauptfenster hat. Test `tests/permissions.rs` ruft einen Befehl aus beiden Fenstern; er schlägt fehl, wenn alle Fenster Zugriff bekommen.
+  - Mac: Entscheidungen zu hello, Koppeln (Reihenfolge der Schritte) und Grenzen für wartende Verbindungen liegen in `MacRemoteKit/Host/HostAuthorization.swift`, 15 Tests. `HostController` führt nur noch aus.
+  - `PeerStore`: Neue Identität oder neues Authenticator-Geheimnis nur bei „nicht gefunden“. Andere Schlüsselbund-Fehler überschreiben nie etwas; die Identität wird einmal pro Lauf geladen, LAN und Relay nutzen dieselbe. 7 Tests mit nachgebautem Schlüsselbund.
+  - Eigene Fenster (D27): geprüft werden alle sichtbaren Fenster von MacRemote unter dem Punkt, nicht nur das oberste. Ein durchklickbares Overlay einer anderen App hebelt das nicht mehr aus (3 Tests).
+  - Kopplungsdialog über iCloud: wird nach dem Abruf entschieden, der Abruf-Timer läuft in den Common Modes. Signaling laufender Sitzungen steht während des Dialogs nicht mehr.
+  - Windows, Dateien vom Mac: höchstens 128 MB warten auf die Platte, sonst bricht die Übertragung ab; wartende Teile gehen gesammelt (bis 8 MB) an Rust. Ein wiederholtes Angebot lässt die laufende Übertragung in Ruhe. 4 Node-Tests.
+  - Release: `tauri-cli` 2.13.0 fest, `cargo test`/`build` mit `--locked`.
+- Follow-ups:
+  - Windows: Relay-Kopplung endet sauber (`end_pairing`), schnelles Abrufen hört dann auf.
+  - Windows: Explorer bekommt `/select,"<Pfad>"` als ein Argument; Kommas im Namen trennen nichts mehr.
+  - Mac: Bilder aus der Zwischenablage des Geräts nur, wenn sie echte PNGs sind.
+  - Mac: Koppeln ist nach falschen Codes gesperrt → Einstellungen zeigen das mit „Jetzt entsperren“ (nur lokal bedienbar).
+  - Mac: Sicherheitsprotokoll mit Prüfsumme im Schlüsselbund. Wurde die Datei außerhalb geändert oder gelöscht, gibt es einen Eintrag und eine Mitteilung.
+  - Kommentar in `ScreenCapturer` und Kontoangabe im QR-Code (`PROTOCOL.md`) korrigiert.
+- Nicht gemacht, Entscheidung nötig: Mac-Name im öffentlichen `host-`Record (nur mit Protokolländerung zu ändern, steht in der Datenschutzerklärung) und Authenticode-Signatur (Zertifikat kostet).
+- Tests: Kit 112, Rust 31 (inkl. Berechtigungstest), Node 10, alle grün. MacHost und RemoteClient bauen, Windows-Check fehlerfrei. Texte de/es im Katalog.
+
 ## 2026-12-04 – Review-Funde behoben (own-review des Zweigs seit origin/master)
 - Review: Opus und Security-Reviewer, Codex nicht verfügbar. Ergebnis: 1 STOP, 6 FIX, 8 SIGN-OFF, 10 FOLLOW-UP. Die 6 FIX-Punkte sind behoben:
   - **Mark-of-the-Web**: Dateien vom Mac bekommen `Zone.Identifier` (ZoneId=3), bevor sie in Downloads auftauchen. Geht das nicht (FAT/exFAT), wird die Datei verworfen (`files.rs`).

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-store-wake-info"
+description = "Enables the store_wake_info command without any pre-configured scope."
+commands.allow = ["store_wake_info"]
+
+[[permission]]
+identifier = "deny-store-wake-info"
+description = "Denies the store_wake_info command without any pre-configured scope."
+commands.deny = ["store_wake_info"]

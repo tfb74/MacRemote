@@ -116,6 +116,14 @@ private struct SecuritySettings: View {
                     openWindow(id: "authenticator")
                 }
             }
+            if controller.isPairingLocked {
+                LabeledContent {
+                    Button("Unlock Now", action: controller.unlockPairing)
+                } label: {
+                    Text("Pairing is locked after several wrong codes.")
+                    Text("Did you not try to pair a device? Leave it locked – it opens again by itself.")
+                }
+            }
             Toggle("Cover the Mac’s screen during remote control", isOn: $controller.coversScreen)
             Text("People at the Mac see a dark screen with a notice and the Disconnect button, not what you do; the iPad sees the screen as usual. Off: the display dims to minimum brightness after the energy saver’s display-sleep time without local use.")
                 .font(.caption)
@@ -166,7 +174,7 @@ private struct SecurityLogSection: View {
             ForEach(log.entries.prefix(100)) { entry in
                 HStack(alignment: .firstTextBaseline) {
                     Image(systemName: icon(entry.kind))
-                        .foregroundStyle(entry.kind == .refused ? .orange : .secondary)
+                        .foregroundStyle(entry.kind == .refused || entry.kind == .tampered ? .orange : .secondary)
                     Text(verbatim: entry.text)
                     Spacer()
                     Text(entry.date, format: .dateTime.day().month().hour().minute())
@@ -193,6 +201,7 @@ private struct SecurityLogSection: View {
         case .sessionEnded: return "stop.circle"
         case .paired: return "link"
         case .refused: return "exclamationmark.shield"
+        case .tampered: return "exclamationmark.triangle"
         }
     }
 }

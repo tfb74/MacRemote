@@ -168,6 +168,12 @@ public final class TOTPGuard {
         return .accepted
     }
 
+    /// The person at the Mac lifts a lockout, e.g. when strangers keep pairing locked. Starts the
+    /// doubling from the beginning; a used code stays used.
+    public func clearLockout(for purpose: Purpose) {
+        buckets[purpose] = Bucket()
+    }
+
     /// Seconds until codes for `purpose` are checked again; 0 when not locked.
     public func lockoutRemaining(for purpose: Purpose, at date: Date = Date()) -> TimeInterval {
         max(0, (buckets[purpose]?.lockedUntil ?? .distantPast).timeIntervalSince(date))

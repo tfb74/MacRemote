@@ -147,6 +147,7 @@ final class HostController: ObservableObject {
         localInput.onLocalInput = { [weak self] in self?.localInputSeen() }
         pairedDevices = relay.peers
         relay.start()
+        updatePairingLock() // a lockout survives restarts
     }
 
     // MARK: Local screen during a session (D24)
@@ -194,26 +195,22 @@ final class HostController: ObservableObject {
 
     // MARK: Own windows are local only (D27)
 
-    /// True if the topmost window at `point` (global display coordinates, top left) is one of
-    /// ours – settings, authenticator, pairing alert, menu bar item. Skips the curtain (and the
-    /// badge in pass-through mode), the Window Server's cursor window and the Dock's full-screen
-    /// layer, which sit above everything without taking clicks.
+    /// True if one of our windows – settings, authenticator, pairing alert, menu bar item – covers
+    /// `point` (global display coordinates, top left), whatever another app puts above it. The
+    /// curtain (and the badge in pass-through mode) never take clicks and don't count.
     private func isOwnWindow(at point: CGPoint) -> Bool {
-        guard let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+        guard let infos = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
             as? [[String: Any]] else { return false }
         let ownPID = ProcessInfo.processInfo.processIdentifier
-        let dockPID = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first?.processIdentifier
-        let passThrough = passThroughWindowIDs
-        for window in windows {
-            let owner = window[kCGWindowOwnerPID as String] as? pid_t
-            guard window[kCGWindowOwnerName as String] as? String != "Window Server", owner != dockPID,
-                  let number = window[kCGWindowNumber as String] as? CGWindowID, !passThrough.contains(number),
-                  (window[kCGWindowAlpha as String] as? Double ?? 1) > 0,
-                  let boundsDict = window[kCGWindowBounds as String] as? NSDictionary,
-                  let bounds = CGRect(dictionaryRepresentation: boundsDict), bounds.contains(point) else { continue }
-            return owner == ownPID
+        let windows = infos.compactMap { info -> OwnWindows.Window? in
+            guard let owner = info[kCGWindowOwnerPID as String] as? pid_t, owner == ownPID,
+                  let number = info[kCGWindowNumber as String] as? CGWindowID,
+                  let boundsDict = info[kCGWindowBounds as String] as? NSDictionary,
+                  let bounds = CGRect(dictionaryRepresentation: boundsDict) else { return nil }
+            return OwnWindows.Window(number: number, ownerPID: owner, bounds: bounds,
+                                     alpha: info[kCGWindowAlpha as String] as? Double ?? 1)
         }
-        return false
+        return OwnWindows.covers(point, windows: windows, ownPID: ownPID, passThrough: passThroughWindowIDs)
     }
 
     /// The iPad learns why nothing happened, at most every 10 s.
@@ -316,6 +313,7 @@ final class HostController: ObservableObject {
         totp = TOTP(secret: PeerStore.resetTOTPSecret())
         codeGuard = TOTPGuard(totp: totp)
         PeerStore.setSecret("", for: "totpGuard")
+        updatePairingLock()
         sessionTokens = SessionTokens()
         for peer in relay.peers { relay.removePeer(id: peer.id) }
         if channel != nil { disconnect() }
@@ -406,38 +404,39 @@ final class HostController: ObservableObject {
 
     private static let pairingDialogTimeout: TimeInterval = 120
 
-    /// A LAN pairing in progress; stored only when both people confirmed the number.
-    private final class LANPairing {
-        let peer: PairedPeer
-        /// Committed in `pairInfo`, revealed only after the iPad sent its own nonce.
-        let nonce = RelayCrypto.pairingNonce()
-        var revealed = false
-        var macConfirmed = false
-        var deviceConfirmed = false
-        init(peer: PairedPeer) { self.peer = peer }
-    }
-
-    private var lanPairings: [ObjectIdentifier: LANPairing] = [:]
+    /// LAN pairings in progress (steps and their order: `LANPairingFlow`); stored only when both
+    /// people confirmed the number.
+    private var lanPairings: [ObjectIdentifier: LANPairingFlow] = [:]
     /// Connections whose pairing just proved code and approval; their first hello needs no code.
     private var pairedConnections: Set<ObjectIdentifier> = []
 
     /// LAN pairing over the encrypted connection: the key is the one proven by the handshake.
     /// Nothing about this Mac goes out before the code is accepted.
-    private func handlePairRequest(deviceName: String, deviceID: String, code: String, from connection: SecureConnection) {
+    private func handlePairRequest(deviceName: String, deviceID: String, publicKey: Data, code: String,
+                                   from connection: SignalingChannel) {
         let id = ObjectIdentifier(connection)
-        guard let key = connection.remoteKey, lanPairings[id] == nil else { return refuse(connection) }
-        guard !relay.conflicts(id: deviceID, publicKey: key) else {
-            return refuse(connection, reason: .deviceIDTaken)
-        }
-        guard !isPairingDialogOpen else { return refuse(connection, reason: .pairingBusy) }
-        if let reason = checkPairingCode(code) {
-            securityLog.record(.refused, String(localized: "Pairing over Wi-Fi (“\(deviceName)”): \(reason.text)",
-                                                comment: "Security log: pairing request on the local network was refused; device name, then the reason."))
-            return refuse(connection, reason: reason)
+        // Over the relay there is no proven key: pairing runs through pairing records there.
+        let remoteKey = (connection as? SecureConnection)?.remoteKey
+        var codeRefusal: DenialReason?
+        let decision = HostAuthorization.decidePairRequest(
+            remoteKey: remoteKey, claimedKey: publicKey, alreadyPairing: lanPairings[id] != nil,
+            deviceIDTaken: remoteKey.map { relay.conflicts(id: deviceID, publicKey: $0) } ?? false,
+            dialogOpen: isPairingDialogOpen,
+            checkCode: {
+                codeRefusal = checkPairingCode(code)
+                return codeRefusal
+            })
+        guard decision == .proceed, let key = remoteKey, let connection = connection as? SecureConnection else {
+            if let codeRefusal {
+                securityLog.record(.refused, String(localized: "Pairing over Wi-Fi (“\(deviceName)”): \(codeRefusal.text)",
+                                                    comment: "Security log: pairing request on the local network was refused; device name, then the reason."))
+            }
+            if case let .refuse(reason) = decision { return refuse(connection, reason: reason) }
+            return refuse(connection)
         }
 
-        let pairing = LANPairing(peer: PairedPeer(id: deviceID, name: deviceName, publicKey: key,
-                                                  presenceRecord: "", confirmed: true))
+        let pairing = LANPairingFlow(peer: PairedPeer(id: deviceID, name: deviceName, publicKey: key,
+                                                      presenceRecord: "", confirmed: true))
         lanPairings[id] = pairing
         connection.send(.pairInfo(deviceID: relay.deviceID, name: relay.deviceName, publicKey: relay.publicKey,
                                   macID: relay.macID,
@@ -452,15 +451,13 @@ final class HostController: ObservableObject {
     /// The iPad's nonce arrived after our commitment: reveal ours, then both screens show the number.
     private func handlePairNonce(_ clientNonce: Data, from connection: SignalingChannel) {
         let id = ObjectIdentifier(connection)
-        guard let pairing = lanPairings[id], !pairing.revealed, clientNonce.count == 32 else { return refuse(connection) }
-        pairing.revealed = true
+        guard let pairing = lanPairings[id], pairing.receiveDeviceNonce(clientNonce),
+              let comparison = pairing.comparisonCode(hostKey: relay.publicKey) else { return refuse(connection) }
         connection.send(.pairReveal(pairing.nonce))
         guard !isPairingDialogOpen else {
             lanPairings[id] = nil
             return refuse(connection, reason: .pairingBusy)
         }
-        let comparison = RelayCrypto.comparisonCode(hostKey: relay.publicKey, clientKey: pairing.peer.publicKey,
-                                                    nonces: clientNonce + pairing.nonce)
         let confirmed = confirmPairing(pairing.peer.name, comparisonCode: comparison)
         // The connection may have closed while the dialog was open.
         guard lanPairings[id] === pairing else { return }
@@ -470,13 +467,13 @@ final class HostController: ObservableObject {
                                                 comment: "Security log; argument is the device name."))
             return refuse(connection, reason: .rejectedOnMac)
         }
-        pairing.macConfirmed = true
+        _ = pairing.confirmOnMac()
         finishPairingIfConfirmed(on: connection)
     }
 
     private func finishPairingIfConfirmed(on connection: SignalingChannel) {
         let id = ObjectIdentifier(connection)
-        guard let pairing = lanPairings[id], pairing.macConfirmed, pairing.deviceConfirmed else { return }
+        guard let pairing = lanPairings[id], pairing.isComplete else { return }
         lanPairings[id] = nil
         guard relay.addPairedPeer(pairing.peer) else { return refuse(connection) }
         pairedConnections.insert(id)
@@ -492,9 +489,28 @@ final class HostController: ObservableObject {
         connection.close()
     }
 
+    /// Strangers who know the MacRemote ID can keep pairing locked with wrong codes; the person
+    /// at the Mac can lift it (only here, as MacRemote's windows take local input only).
+    @Published private(set) var isPairingLocked = false
+
+    func unlockPairing() {
+        codeGuard.clearLockout(for: .pairing)
+        PeerStore.setSecret(codeGuard.state.base64EncodedString(), for: "totpGuard")
+        isPairingLocked = false
+        Log.session.info("Pairing lockout lifted on the Mac")
+    }
+
+    private func updatePairingLock() {
+        let remaining = codeGuard.lockoutRemaining(for: .pairing)
+        isPairingLocked = remaining > 0
+        guard remaining > 0 else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + remaining + 1) { [weak self] in self?.updatePairingLock() }
+    }
+
     private func checkCode(_ code: String, for purpose: TOTPGuard.Purpose) -> DenialReason? {
         let result = codeGuard.check(code, for: purpose)
         PeerStore.setSecret(codeGuard.state.base64EncodedString(), for: "totpGuard")
+        if purpose == .pairing { updatePairingLock() }
         switch result {
         case .accepted: return nil
         case .wrongCode:
@@ -552,26 +568,18 @@ final class HostController: ObservableObject {
     private func accept(_ connection: SignalingChannel) {
         let id = ObjectIdentifier(connection)
         if connection is SecureConnection {
-            func waiting() -> [ObjectIdentifier: SignalingChannel] {
-                pendingConnections.filter { $0.value is SecureConnection && lanPairings[$0.key] == nil }
+            // Make room for the newcomer: a real client sends its hello within a second.
+            let waiting = pendingConnections.compactMap { key, value -> PendingConnectionLimits.Entry<ObjectIdentifier>? in
+                guard let lan = value as? SecureConnection, lanPairings[key] == nil else { return nil }
+                return .init(key: key, address: lan.remoteHost, since: pendingSince[key, default: .distantPast])
             }
-            func oldest(_ connections: [ObjectIdentifier: SignalingChannel]) -> (key: ObjectIdentifier, value: SignalingChannel)? {
-                connections.min { pendingSince[$0.key, default: .distantPast] < pendingSince[$1.key, default: .distantPast] }
-            }
-            let address = (connection as? SecureConnection)?.remoteHost
-            let fromSameAddress = waiting().filter { ($0.value as? SecureConnection)?.remoteHost == address }
-            if address != nil, fromSameAddress.count >= Self.maxPendingPerAddress, let oldest = oldest(fromSameAddress) {
-                // A flood from one address only pushes out its own connections; floods from many
-                // addresses still meet the global limit below.
-                Log.signaling.error("Too many pending LAN connections from one address, closing its oldest")
-                pendingConnections[oldest.key] = nil
-                oldest.value.close()
-            }
-            if waiting().count >= Self.maxPendingLANConnections, let oldest = oldest(waiting()) {
-                // Make room for the newcomer: a real client sends its hello within a second.
+            let evicted = PendingConnectionLimits.evictions(waiting: waiting,
+                                                            newAddress: (connection as? SecureConnection)?.remoteHost,
+                                                            maxTotal: Self.maxPendingLANConnections,
+                                                            maxPerAddress: Self.maxPendingPerAddress)
+            for key in evicted {
                 Log.signaling.error("Too many pending LAN connections, closing the oldest")
-                pendingConnections[oldest.key] = nil
-                oldest.value.close()
+                pendingConnections.removeValue(forKey: key)?.close()
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + Self.pendingTimeout) { [weak self, weak connection] in
                 guard let self, let connection, self.pendingConnections[id] != nil, self.lanPairings[id] == nil else { return }
@@ -596,14 +604,15 @@ final class HostController: ObservableObject {
 
     /// The paired device behind a connection, as proven by its key – never by the claimed ID.
     private func authenticatedPeer(of connection: SignalingChannel, claimedID: String) -> PairedPeer? {
-        guard let peer = relay.peers.first(where: { $0.id == claimedID }) else { return nil }
+        let route: HostAuthorization.Route
         if let remote = connection as? RelaySignalingChannel {
-            return remote.peerID == peer.id ? peer : nil
+            route = .relay(peerID: remote.peerID)
+        } else if let lan = connection as? SecureConnection {
+            route = .lan(remoteKey: lan.remoteKey)
+        } else {
+            return nil
         }
-        if let lan = connection as? SecureConnection, let key = lan.remoteKey {
-            return key == peer.publicKey ? peer : nil
-        }
-        return nil
+        return HostAuthorization.authenticatedPeer(claimedID: claimedID, route: route, peers: relay.peers)
     }
 
     private func handleSignal(_ message: SignalMessage, from connection: SignalingChannel) {
@@ -619,10 +628,8 @@ final class HostController: ObservableObject {
             }
         }
         if case let .pairRequest(rawName, deviceID, publicKey, code) = message {
-            let deviceName = DisplayName.sanitized(rawName)
-            // Over the relay, pairing runs through pairing records instead.
-            guard let lan = connection as? SecureConnection, lan.remoteKey == publicKey else { return refuse(connection) }
-            handlePairRequest(deviceName: deviceName, deviceID: deviceID, code: code, from: lan)
+            handlePairRequest(deviceName: DisplayName.sanitized(rawName), deviceID: deviceID, publicKey: publicKey,
+                              code: code, from: connection)
             return
         }
         if case let .pairNonce(nonce) = message {
@@ -630,45 +637,42 @@ final class HostController: ObservableObject {
         }
         if case .pairConfirmed = message, let pairing = lanPairings[ObjectIdentifier(connection)] {
             // Only counts once the iPad could show the number.
-            guard pairing.revealed else { return refuse(connection) }
-            pairing.deviceConfirmed = true
+            guard pairing.confirmOnDevice() else { return refuse(connection) }
             finishPairingIfConfirmed(on: connection)
             return
         }
         if case let .hello(_, deviceID, code) = message {
             let id = ObjectIdentifier(connection)
             guard pendingConnections.removeValue(forKey: id) != nil else { return }
-            guard let peer = authenticatedPeer(of: connection, claimedID: deviceID) else {
+            let peer = authenticatedPeer(of: connection, claimedID: deviceID)
+            let justPaired = pairedConnections.remove(id) != nil
+            let decision = HostAuthorization.decideHello(
+                peer: peer, justPaired: justPaired, code: code, requiresCodeEachSession: requiresCodeEachSession,
+                tokenIsValid: { sessionTokens.isValid($0, for: deviceID) },
+                checkCode: { checkCode($0, for: .session) })
+            let how: HostAuthorization.HowAuthorized
+            let issueToken: Bool
+            switch decision {
+            case let .accept(authorized, token):
+                how = authorized
+                issueToken = token
+            case .notPaired:
                 Log.signaling.error("hello from an unpaired device")
                 securityLog.record(.refused, String(localized: "Connection from an unpaired device refused"))
                 return refuse(connection, reason: .notPaired)
-            }
-            let justPaired = pairedConnections.remove(id) != nil
-            Log.signaling.info("hello from \(peer.name, privacy: .public), remote: \(connection is RelaySignalingChannel), code: \(code != nil), just paired: \(justPaired)")
-            var issueToken = false
-            if justPaired {
-                // The pairing on this very connection proved code and approval.
-                issueToken = true
-            } else if let code, code.hasPrefix("t:") {
-                // Session token from an earlier code-authorized session of this very device.
-                guard sessionTokens.isValid(String(code.dropFirst(2)), for: deviceID) else {
-                    connection.send(.denied(reason: DenialReason.sessionExpired.text, key: .sessionExpired))
-                    connection.close()
-                    return
-                }
-            } else if let code {
-                issueToken = true
-                // The paired key is the first factor, the code the second.
-                if let reason = checkCode(code, for: .session) {
-                    securityLog.record(.refused, String(localized: "“\(DisplayName.sanitized(peer.name))”: \(reason.text)",
-                                                comment: "Security log: connection refused; device name, then the reason."))
-                    return refuse(connection, reason: reason)
-                }
-            } else if requiresCodeEachSession {
+            case .sessionExpired:
+                return refuse(connection, reason: .sessionExpired)
+            case .codeRequired:
                 connection.send(.codeRequired)
                 connection.close()
                 return
+            case let .refused(reason):
+                securityLog.record(.refused, String(localized: "“\(DisplayName.sanitized(peer?.name ?? ""))”: \(reason.text)",
+                                                    comment: "Security log: connection refused; device name, then the reason."))
+                return refuse(connection, reason: reason)
             }
+            guard let peer else { return refuse(connection, reason: .notPaired) }
+            Log.signaling.info("hello from \(peer.name, privacy: .public), remote: \(connection is RelaySignalingChannel), how: \(String(describing: how), privacy: .public)")
             if channel != nil { endSession() }
             channel = connection
             activePeerID = peer.id
@@ -677,18 +681,21 @@ final class HostController: ObservableObject {
             let route = connection is RelaySignalingChannel
                 ? String(localized: "Via iCloud", comment: "How the remote device connected; shown in the session badge.")
                 : String(localized: "On Wi-Fi", comment: "How the remote device connected; shown in the session badge.")
-            let how = justPaired
-                ? String(localized: "right after pairing", comment: "How the session was authorized; follows the connection route.")
-                : code == nil
-                ? String(localized: "without code", comment: "How the session was authorized; follows the connection route.")
-                : code!.hasPrefix("t:")
-                ? String(localized: "with session token", comment: "How the session was authorized; follows the connection route.")
-                : String(localized: "with authenticator code", comment: "How the session was authorized; follows the connection route.")
+            let howText = switch how {
+            case .justPaired:
+                String(localized: "right after pairing", comment: "How the session was authorized; follows the connection route.")
+            case .withoutCode:
+                String(localized: "without code", comment: "How the session was authorized; follows the connection route.")
+            case .sessionToken:
+                String(localized: "with session token", comment: "How the session was authorized; follows the connection route.")
+            case .authenticatorCode:
+                String(localized: "with authenticator code", comment: "How the session was authorized; follows the connection route.")
+            }
             sessionStart = Date()
-            securityLog.record(.sessionStarted, String(localized: "“\(clientName)” – \(route.lowercased()), \(how)",
+            securityLog.record(.sessionStarted, String(localized: "“\(clientName)” – \(route.lowercased()), \(howText)",
                                                        comment: "Security log and notification text: device name, connection route, authorization."),
                                notify: String(localized: "Remote control started", comment: "Notification title."))
-            indicator.show(deviceName: clientName, route: "\(route) · \(how)") { [weak self] in self?.disconnect() }
+            indicator.show(deviceName: clientName, route: "\(route) · \(howText)") { [weak self] in self?.disconnect() }
             beginLocalScreen()
             if issueToken {
                 connection.send(.sessionToken(sessionTokens.issue(for: deviceID)))
@@ -717,8 +724,7 @@ final class HostController: ObservableObject {
             // TURN first: the client must know the servers before the offer arrives (D16).
             let turn = await turnServers()
             guard self.channel === channel else { return } // replaced while waiting
-            let session = PeerSession(role: .host, signaling: channel,
-                                      bundlesCandidates: channel is RelaySignalingChannel)
+            let session = PeerSession(role: .host, signaling: channel)
             session.delegate = self
             setUpFileTransfers(session)
             if !turn.isEmpty {

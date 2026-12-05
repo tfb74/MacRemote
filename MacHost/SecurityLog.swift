@@ -9,6 +9,8 @@ final class SecurityLog: ObservableObject {
     struct Entry: Codable, Identifiable, Hashable {
         enum Kind: String, Codable {
             case sessionStarted, sessionEnded, paired, refused
+            /// The file was changed or deleted outside MacRemote.
+            case tampered
         }
 
         var id = UUID()
@@ -27,11 +29,21 @@ final class SecurityLog: ObservableObject {
     private let file = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("MacRemote").appendingPathComponent("security-log.json")
 
+    /// Digest of the file as last written, in the Keychain: other processes of this user can
+    /// edit the file, but not this entry.
+    private static let sealName = "securityLogDigest"
+
     init() {
-        if let data = try? Data(contentsOf: file) {
+        let data = try? Data(contentsOf: file)
+        if let data {
             entries = (try? JSONDecoder().decode([Entry].self, from: data)) ?? []
         }
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+        if !FileSeal.isIntact(data: data, storedDigest: PeerStore.secret(Self.sealName)) {
+            record(.tampered, String(localized: "The security log was changed or deleted outside MacRemote. Entries may be missing.",
+                                     comment: "Security log and notification text."),
+                   notify: String(localized: "Security log changed", comment: "Notification title."))
+        }
     }
 
     /// Records the event; sessions and pairings also show a notification on the Mac.
@@ -59,6 +71,12 @@ final class SecurityLog: ObservableObject {
 
     private func save() {
         try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-        if let data = try? JSONEncoder().encode(entries) { try? data.write(to: file, options: .atomic) }
+        guard let data = try? JSONEncoder().encode(entries) else { return }
+        do {
+            try data.write(to: file, options: .atomic)
+            PeerStore.setSecret(FileSeal.digest(data), for: Self.sealName)
+        } catch {
+            Log.session.error("Security log not saved: \(error.localizedDescription, privacy: .public)")
+        }
     }
 }

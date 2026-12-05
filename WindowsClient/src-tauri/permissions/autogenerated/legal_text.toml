@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-legal-text"
+description = "Enables the legal_text command without any pre-configured scope."
+commands.allow = ["legal_text"]
+
+[[permission]]
+identifier = "deny-legal-text"
+description = "Denies the legal_text command without any pre-configured scope."
+commands.deny = ["legal_text"]

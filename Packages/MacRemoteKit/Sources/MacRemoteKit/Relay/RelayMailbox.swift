@@ -250,8 +250,7 @@ public final class RelayMailbox {
     /// with the same ID but another key, so nobody can take over a paired device's slot.
     @discardableResult
     public func addPairedPeer(_ peer: PairedPeer) -> Bool {
-        guard !conflicts(id: peer.id, publicKey: peer.publicKey) else { return false }
-        addPeer(peer)
+        guard !conflicts(id: peer.id, publicKey: peer.publicKey), addPeer(peer) else { return false }
         if role == .client { refresh() }
         return true
     }
@@ -369,9 +368,12 @@ public final class RelayMailbox {
 
     private func startPolling() {
         pollTimer?.invalidate()
-        pollTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+        let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
+        // Common modes: signaling for running sessions goes on while a pairing dialog is open.
+        RunLoop.main.add(timer, forMode: .common)
+        pollTimer = timer
     }
 
     private func tick() {
@@ -566,25 +568,37 @@ public final class RelayMailbox {
             // The reply goes over a link of its own: the device is only stored once accepted,
             // so a denied or undecided request never counts as paired.
             let reply = makeLink(for: peer, key: key)
-            let reason: DenialReason?
-            if conflicts(id: peer.id, publicKey: clientKey) {
-                reason = .deviceIDTaken
-            } else if let decide = onPairRequest {
-                reason = decide(request) { self.send(.pairReveal(nonce), over: reply, session: "pairing") }
-            } else {
-                reason = .macNotReady
-            }
-            if let reason {
-                // The text is in this Mac's language (older iPads show it); the key lets newer ones translate.
-                Log.signaling.info("Pairing denied: \(reason.text, privacy: .public)")
-                send(.denied(reason: reason.text, key: reason), over: reply, session: "pairing")
-            } else {
-                Log.signaling.info("Paired with \(payload.deviceName, privacy: .public)")
-                addPeer(peer)
-                send(.accepted, over: reply, session: "pairing")
+            // Decided after this poll: the decision may show a modal dialog for minutes, and
+            // polling must go on meanwhile (`isPolling` is reset when this poll returns).
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    self.decide(request, peer: peer, reply: reply, nonce: nonce)
+                }
             }
         }
         if announceNeeded { await announce() }
+    }
+
+    private func decide(_ request: PairRequest, peer: PairedPeer, reply: Link, nonce: Data) {
+        let reason: DenialReason?
+        if conflicts(id: peer.id, publicKey: peer.publicKey) {
+            reason = .deviceIDTaken
+        } else if let decide = onPairRequest {
+            reason = decide(request) { self.send(.pairReveal(nonce), over: reply, session: "pairing") }
+        } else {
+            reason = .macNotReady
+        }
+        if let reason {
+            // The text is in this Mac's language (older iPads show it); the key lets newer ones translate.
+            Log.signaling.info("Pairing denied: \(reason.text, privacy: .public)")
+            send(.denied(reason: reason.text, key: reason), over: reply, session: "pairing")
+        } else if addPeer(peer) {
+            Log.signaling.info("Paired with \(request.deviceName, privacy: .public)")
+            send(.accepted, over: reply, session: "pairing")
+        } else {
+            Log.signaling.error("Pairing could not be stored")
+            send(.denied(reason: DenialReason.macNotReady.text, key: .macNotReady), over: reply, session: "pairing")
+        }
     }
 
     private func updateHosts(from records: [String: CKRecord]) {
@@ -602,9 +616,11 @@ public final class RelayMailbox {
 
     // MARK: Peers
 
-    private func addPeer(_ peer: PairedPeer) {
-        PeerStore.upsert(peer)
+    @discardableResult
+    private func addPeer(_ peer: PairedPeer) -> Bool {
+        let stored = PeerStore.upsert(peer)
         reloadPeers()
+        return stored
     }
 
     private func reloadPeers() {
@@ -646,6 +662,8 @@ public final class RelayMailbox {
 public final class RelaySignalingChannel: SignalingChannel {
     public var onMessage: ((SignalMessage) -> Void)?
     public var onClose: (() -> Void)?
+    /// Each CloudKit message takes 0.5–2 s, so candidates travel inside the SDP (D11).
+    public var bundlesCandidates: Bool { true }
 
     public let sessionID: String
     public let peerID: String

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-accept-terms"
+description = "Enables the accept_terms command without any pre-configured scope."
+commands.allow = ["accept_terms"]
+
+[[permission]]
+identifier = "deny-accept-terms"
+description = "Denies the accept_terms command without any pre-configured scope."
+commands.deny = ["accept_terms"]

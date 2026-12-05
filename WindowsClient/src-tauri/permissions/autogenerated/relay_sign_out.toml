@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-relay-sign-out"
+description = "Enables the relay_sign_out command without any pre-configured scope."
+commands.allow = ["relay_sign_out"]
+
+[[permission]]
+identifier = "deny-relay-sign-out"
+description = "Denies the relay_sign_out command without any pre-configured scope."
+commands.deny = ["relay_sign_out"]

@@ -135,7 +135,7 @@ Vektoren: `relay` (gemeinsamer Schlüssel, beide Strom-IDs, eine versiegelte Nac
 Ohne Apple-Framework per HTTPS (`api.apple-cloudkit.com`): `records/lookup` zum Lesen, `records/modify` zum Anlegen und Löschen. Dafür braucht es einen API-Token des Containers (CloudKit Console) und eine Anmeldung mit Apple-ID im Client, die einen `ckWebAuthToken` liefert. Genauer Ablauf: Aufgabe 25.
 
 ## 7. Authenticator-Code (TOTP, D13)
-RFC 6238: HMAC-SHA1, 6 Ziffern, 30-s-Schritte, ±1 Schritt Toleranz, jeder Schritt nur einmal. Geheimnis 20 Bytes, im QR-Code als Base32 ohne Padding (`otpauth://totp/MacRemote:<MacID>?secret=…&issuer=MacRemote&algorithm=SHA1&digits=6&period=30`). Der Client gibt den Code nur weiter, er prüft ihn nicht. Vektoren: `totp` (RFC-Geheimnis, auf 6 Ziffern gekürzt).
+RFC 6238: HMAC-SHA1, 6 Ziffern, 30-s-Schritte, ±1 Schritt Toleranz, jeder Schritt nur einmal. Geheimnis 20 Bytes, im QR-Code als Base32 ohne Padding (`otpauth://totp/MacRemote:<Konto>?secret=…&issuer=MacRemote&algorithm=SHA1&digits=6&period=30`). Die Mac-App nimmt als Konto `<Mac-Name> (<MacID>)` (URL-kodiert), die Vektoren `<MacID>`. Der Client gibt den Code nur weiter, er prüft ihn nicht. Vektoren: `totp` (RFC-Geheimnis, auf 6 Ziffern gekürzt).
 
 ## 8. Testschlüssel der Vektoren
 Private Schlüssel = `SHA256("macremote-vector:<Name>")` für `client-identity`, `client-ephemeral`, `host-identity`, `host-ephemeral`; Nonces ebenso (`host-nonce`, `client-nonce`, `relay-nonce-1/2`, letztere auf 12 Bytes gekürzt). Alle Byte-Folgen in der Datei sind Hex in Kleinbuchstaben.

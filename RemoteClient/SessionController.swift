@@ -184,7 +184,6 @@ final class SessionController: ObservableObject {
             self?.updateVideoLimits()
         }
         let channel: SignalingChannel
-        let isCloud: Bool
         switch target.route {
         case let .lan(endpoint, host):
             // Encrypted, and the Mac must prove the paired key – also on reconnects right after
@@ -192,13 +191,11 @@ final class SessionController: ObservableObject {
             let hostKey = host?.publicKey ?? (didPair ? pairInfo?.publicKey : nil)
             channel = SecureConnection(endpoint: endpoint, role: .client(identity: PeerStore.identityKey(),
                                                                          expectedHostKey: hostKey))
-            isCloud = false
         case let .cloud(deviceID):
             channel = RelaySignalingChannel(peerID: deviceID, mailbox: relay)
             relay.pollFast(for: 60)
-            isCloud = true
         }
-        let session = PeerSession(role: .client, signaling: channel, bundlesCandidates: isCloud)
+        let session = PeerSession(role: .client, signaling: channel)
         session.delegate = self
         setUpFileTransfers(session)
         // Callbacks of a replaced connection must not touch the new one.
