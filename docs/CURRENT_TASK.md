@@ -16,7 +16,9 @@
 - [ ] Sitzung übers Internet: im Mac-Log noch nicht belegt (erste Sitzung lief übers WLAN; Debug-Client mit `MACREMOTE_FORCE_RELAY=1` erzwingt den Relay-Weg)
 - [ ] Vor Release: Schema nach Production deployen, Production-Token anlegen
 - [x] Open Source (MIT), README mit Code signing policy, Windows-Release über GitHub Actions (D29)
-- [ ] SignPath Foundation: Antrag, dann `SIGNPATH_API_TOKEN`/`SIGNPATH_ORGANIZATION_ID` setzen und signiertes Release bauen
+- [x] Repo öffentlich, Release-Workflow grün, erstes unsigniertes Release `v0.1.0` (2026-12-07)
+- [ ] SignPath Foundation: Antrag nach `docs/SIGNPATH.md` (Nutzer), dann `SIGNPATH_API_TOKEN` (Umgebung `signing`) und `SIGNPATH_ORGANIZATION_ID` setzen, `ALLOW_UNSIGNED_RELEASE` löschen, signiertes Release bauen
+- [ ] Vor dem ersten signierten Release: Mac-Name im öffentlichen `host-`-Record verschlüsseln oder weglassen (Entscheidung Nutzer)
 
 ## Blocker
 - Windows-PC, Authenticator-Code und Apple-Developer-Login: braucht den Nutzer.

@@ -2,6 +2,18 @@
 
 Neueste Einträge oben.
 
+## 2026-12-07 – Repo öffentlich, Release-Workflow gehärtet, erstes Windows-Release v0.1.0 (D29)
+- Drei Review-Runden (Opus, Security; Codex nicht verfügbar), alle Funde behoben:
+  - Workflow in Jobs geteilt: build → sign-exe → package → sign-setup → finish → publish. SignPath-Token nur in der Umgebung `signing` (nur `m2-cloudkit` und `v*`-Tags), in Jobs ohne Projektcode. Veröffentlichen nur über Umgebung `release` mit Freigabe durch den Nutzer; Ruleset „Release tags“ (nur Admins).
+  - Kein Cache; Runner `windows-2025`, Rust 1.100.1, Node 22.23.5, tauri-cli 2.13.0 fest. Tag muss auf dem Standardzweig liegen; Tag ohne Signatur nur mit `ALLOW_UNSIGNED_RELEASE`.
+  - Setup mit `--no-binary-patching` aus der fertigen Exe (lokal geprüft: Exe im Setup byte-gleich); `finish` prüft Hash und Signatur (SignPath Foundation). Keine `WebView2Loader.dll` neben der Exe (MSVC bindet sie ein).
+  - Nutzungsbedingungen Version 2 (7. Dezember 2026), Zustimmung auf allen Clients neu (`LegalConsent.currentVersion`, `CONSENT_VERSION` = 2). `LICENSE` reiner MIT-Text, Hinweis zum Namen in README und Ziffer 3.
+  - `docs/WINDOWS.md`: Token ist öffentlich, Schutz über Security Roles, Austausch beschrieben.
+- CI-Fehler auf Windows: `tests/permissions.rs` nutzte `tauri://localhost`; unter Windows ist der eigene Ursprung `http://tauri.localhost`. Behoben, Lauf grün.
+- GitHub: Repo öffentlich (Lizenz erkannt: MIT), Secret `MACREMOTE_CK_API_TOKEN`, Variablen `MACREMOTE_CK_ENVIRONMENT=development`, `ALLOW_UNSIGNED_RELEASE=true`, Umgebungen `signing`/`release`, Ruleset. Tag `v0.1.0` gepusht.
+- Checkliste für den SignPath-Antrag: `docs/SIGNPATH.md`.
+- Offen: SignPath-Antrag (Nutzer); Mac-Name im öffentlichen `host-`-Record vor dem ersten signierten Release; NSIS-Uninstaller bleibt unsigniert.
+
 ## 2026-12-07 – Open Source (MIT) und Windows-Signatur über SignPath vorbereitet (D29)
 - `LICENSE` (MIT), `README.md` mit Beschreibung und „Code signing policy“ (wie SignPath Foundation verlangt). Nutzungsbedingungen Ziffer 3 (de/en/es) verweisen jetzt auf die MIT-Lizenz statt Veränderung und Rückentwicklung zu verbieten.
 - `.github/workflows/windows-release.yml`: baut auf `windows-2025` (MSVC), Tests, Exe → SignPath → Setup → SignPath → portable ZIP, Prüfsummen; Tag `v<Version>` erzeugt das Release. Ohne SignPath-Einstellungen unsigniert. Actions per Commit-SHA gepinnt, `actionlint` sauber.
