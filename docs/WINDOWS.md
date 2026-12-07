@@ -12,7 +12,7 @@ Zwei Varianten, beide ohne Administratorrechte:
 | `MacRemote-<Version>-Setup.exe` | Installation für den aktuellen Windows-Nutzer (Startmenü, Deinstallation über „Apps“). |
 | `MacRemote-<Version>-Portable.zip` | Entpacken und `MacRemote.exe` starten. Daten liegen in `data\` daneben (USB-Stick geeignet). |
 
-Die Dateien sind nicht signiert. Darum zeigt Windows beim ersten Start „Der Computer wurde durch Windows geschützt“ (SmartScreen). So geht es trotzdem: **Weitere Informationen → Trotzdem ausführen**. Ob die Datei echt ist, zeigt der Vergleich mit `SHA256SUMS.txt`:
+Downloads: [Releases](https://github.com/tfb74/MacRemote/releases). Sobald SignPath Foundation das Projekt freigegeben hat, sind Exe und Setup signiert (Herausgeber „SignPath Foundation“, D29). Bis dahin zeigt Windows beim ersten Start „Der Computer wurde durch Windows geschützt“ (SmartScreen): **Weitere Informationen → Trotzdem ausführen**. Firmen-PCs blockieren unsignierte Apps oft ganz. Ob die Datei echt ist, zeigt der Vergleich mit `SHA256SUMS.txt`:
 ```powershell
 Get-FileHash .\MacRemote-0.1.0-Setup.exe -Algorithm SHA256
 ```
@@ -76,7 +76,12 @@ Nativ auf dem Mac starten (zum Ausprobieren gegen den echten Host im WLAN): `car
 ```bash
 MACREMOTE_CK_API_TOKEN=… scripts/release-windows.sh
 ```
-Ergebnis in `build/release/windows/`: Setup-Exe, portables ZIP und `SHA256SUMS.txt`.
+Ergebnis in `build/release/windows/`: Setup-Exe, portables ZIP und `SHA256SUMS.txt`. Lokal gebaut, unsigniert.
+
+Offizielle Releases baut GitHub Actions (`.github/workflows/windows-release.yml`, D29): manuell starten oder Tag `v<Version>` pushen (muss zu `tauri.conf.json` passen; der Tag erzeugt das GitHub-Release). Einstellungen im Repo:
+- Secret `MACREMOTE_CK_API_TOKEN`, Variable `MACREMOTE_CK_ENVIRONMENT` (`development` bis das Schema in Production liegt).
+- Signieren: Secret `SIGNPATH_API_TOKEN` und Variable `SIGNPATH_ORGANIZATION_ID`. Fehlen sie, bleibt alles unsigniert.
+- In SignPath: Projekt `MacRemote`, Signing Policy `release-signing`, Artifact Configurations `exe` (eine PE-Datei) und `setup` (eine PE-Datei), Trusted Build System „GitHub.com“. Jede Anfrage gibt der Nutzer in SignPath frei; der Workflow wartet bis zu einer Stunde.
 
 ### Internet-Zugang (CloudKit Web Services)
 Der Mac nutzt den Container `iCloud.com.felixbaumann.macremote`, Public Database. Windows spricht dieselben Records über die Web-API an.

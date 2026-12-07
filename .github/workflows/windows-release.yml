@@ -1,0 +1,202 @@
+# Builds the Windows client (setup and portable ZIP) on a GitHub-hosted runner.
+# Signing (SignPath Foundation, see README › Code signing policy) runs when the repository
+# variable SIGNPATH_ORGANIZATION_ID and the secret SIGNPATH_API_TOKEN are set; without them
+# the files stay unsigned. The exe is signed first, then packed into the setup, which is
+# signed too, so both the installed app and the installer carry the signature.
+#
+# Repository settings:
+#   secret   MACREMOTE_CK_API_TOKEN     CloudKit API token (optional; without it only Wi-Fi works)
+#   variable MACREMOTE_CK_ENVIRONMENT   development | production (default production)
+#   secret   SIGNPATH_API_TOKEN, variable SIGNPATH_ORGANIZATION_ID   (signing)
+#
+# A tag v<version> publishes a release; the version must match tauri.conf.json.
+name: Windows release
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: write   # create the release on a tag
+      actions: read     # SignPath reads the uploaded artifact
+    env:
+      TAURI_CLI: 2.13.0
+      MACREMOTE_CK_API_TOKEN: ${{ secrets.MACREMOTE_CK_API_TOKEN }}
+      MACREMOTE_CK_ENVIRONMENT: ${{ vars.MACREMOTE_CK_ENVIRONMENT || 'production' }}
+      SIGN: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+      TAURI_DIR: WindowsClient/src-tauri
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Version
+        id: version
+        run: |
+          $version = (Get-Content "$env:TAURI_DIR/tauri.conf.json" | ConvertFrom-Json).version
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$version") {
+            throw "Tag $env:GITHUB_REF_NAME does not match version $version in tauri.conf.json"
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/bin/cargo-tauri.exe
+            ~/.cargo/registry
+            WindowsClient/src-tauri/target
+          key: windows-${{ env.TAURI_CLI }}-${{ hashFiles('WindowsClient/src-tauri/Cargo.lock') }}
+
+      - name: Build tool (pinned)
+        run: |
+          if ((cargo tauri --version 2>$null) -ne "tauri-cli $env:TAURI_CLI") {
+            cargo install tauri-cli --version $env:TAURI_CLI --locked --force
+          }
+
+      - name: Tests
+        run: |
+          Push-Location WindowsClient/ui; node --test tests/; if ($LASTEXITCODE) { exit 1 }; Pop-Location
+          Push-Location $env:TAURI_DIR; cargo test --locked; if ($LASTEXITCODE) { exit 1 }; Pop-Location
+
+      - name: Build app
+        working-directory: WindowsClient/src-tauri
+        run: |
+          cargo tauri build --no-bundle -- --locked
+          if ($LASTEXITCODE) { exit 1 }
+          New-Item -ItemType Directory -Force ../../out/exe | Out-Null
+          Copy-Item target/release/macremote.exe ../../out/exe/MacRemote.exe
+
+      # --- Sign the app ---------------------------------------------------------------
+      - name: Upload app for signing
+        id: upload-exe
+        if: env.SIGN == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-exe
+          path: out/exe/MacRemote.exe
+          if-no-files-found: error
+
+      - name: Sign app
+        if: env.SIGN == 'true'
+        uses: SignPath/github-action-submit-signing-request@c92b958760219087e01f8d67a1669ed57afe2627 # v2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: MacRemote
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: exe
+          github-artifact-id: ${{ steps.upload-exe.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: out/signed-exe
+
+      - name: Use signed app
+        if: env.SIGN == 'true'
+        run: |
+          Copy-Item -Force out/signed-exe/MacRemote.exe out/exe/MacRemote.exe
+          Copy-Item -Force out/signed-exe/MacRemote.exe "$env:TAURI_DIR/target/release/macremote.exe"
+
+      # --- Setup ------------------------------------------------------------------------
+      - name: Build setup
+        working-directory: WindowsClient/src-tauri
+        run: |
+          cargo tauri bundle --bundles nsis
+          if ($LASTEXITCODE) { exit 1 }
+          New-Item -ItemType Directory -Force ../../out/setup | Out-Null
+          $setup = Get-ChildItem target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
+          Copy-Item $setup.FullName "../../out/setup/MacRemote-${{ steps.version.outputs.version }}-Setup.exe"
+
+      - name: Upload setup for signing
+        id: upload-setup
+        if: env.SIGN == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-setup
+          path: out/setup/*.exe
+          if-no-files-found: error
+
+      - name: Sign setup
+        if: env.SIGN == 'true'
+        uses: SignPath/github-action-submit-signing-request@c92b958760219087e01f8d67a1669ed57afe2627 # v2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: MacRemote
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: setup
+          github-artifact-id: ${{ steps.upload-setup.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: out/signed-setup
+
+      # --- Package ----------------------------------------------------------------------
+      - name: Package
+        run: |
+          $v = "${{ steps.version.outputs.version }}"
+          New-Item -ItemType Directory -Force out/release | Out-Null
+          $setupDir = if ($env:SIGN -eq 'true') { 'out/signed-setup' } else { 'out/setup' }
+          Copy-Item "$setupDir/MacRemote-$v-Setup.exe" out/release/
+
+          # Portable: the exe plus a file `portable` next to it keeps all data in `data\` beside it.
+          $p = "out/MacRemote-$v-Portable"
+          New-Item -ItemType Directory -Force $p | Out-Null
+          Copy-Item out/exe/MacRemote.exe $p/
+          if (Test-Path "$env:TAURI_DIR/target/release/WebView2Loader.dll") { Copy-Item "$env:TAURI_DIR/target/release/WebView2Loader.dll" $p/ }
+          New-Item -ItemType File -Force "$p/portable" | Out-Null
+          @(
+            'MacRemote for Windows - portable',
+            '',
+            'Start MacRemote.exe. Pairings and settings are kept in the "data" folder next to it,',
+            'so the whole folder can live on a USB stick. Delete the file "portable" to store them',
+            'in your Windows profile instead.',
+            '',
+            'Windows 10 and 11 normally have the Microsoft Edge WebView2 Runtime. If MacRemote does',
+            'not start, install it from https://go.microsoft.com/fwlink/p/?LinkId=2124703'
+          ) | Set-Content -Encoding utf8 "$p/README.txt"
+          Compress-Archive -Path $p -DestinationPath "out/release/MacRemote-$v-Portable.zip"
+
+          Push-Location out/release
+          Get-ChildItem *.exe, *.zip | ForEach-Object {
+            "{0}  {1}" -f (Get-FileHash $_.Name -Algorithm SHA256).Hash.ToLower(), $_.Name
+          } | Set-Content -Encoding ascii SHA256SUMS.txt
+          Get-Content SHA256SUMS.txt
+          Pop-Location
+
+          if ($env:SIGN -eq 'true') {
+            Get-AuthenticodeSignature out/exe/MacRemote.exe, "out/release/MacRemote-$v-Setup.exe" |
+              ForEach-Object { if ($_.Status -ne 'Valid') { throw "$($_.Path): signature $($_.Status)" } }
+          }
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: MacRemote-${{ steps.version.outputs.version }}-windows
+          path: out/release/*
+          if-no-files-found: error
+
+      - name: Publish release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGNED: "${{ env.SIGN == 'true' && 'Signed by SignPath Foundation.' || 'Not signed yet: Windows SmartScreen asks once (More info, Run anyway).' }}"
+        run: |
+          gh release create "$env:GITHUB_REF_NAME" out/release/* --repo "$env:GITHUB_REPOSITORY" `
+            --title "MacRemote $env:GITHUB_REF_NAME" `
+            --notes "MacRemote for Windows: setup (installs for the current user, no admin rights) and portable ZIP. $env:SIGNED Checksums in SHA256SUMS.txt."

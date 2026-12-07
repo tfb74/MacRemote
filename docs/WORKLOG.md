@@ -2,6 +2,12 @@
 
 Neueste Einträge oben.
 
+## 2026-12-07 – Open Source (MIT) und Windows-Signatur über SignPath vorbereitet (D29)
+- `LICENSE` (MIT), `README.md` mit Beschreibung und „Code signing policy“ (wie SignPath Foundation verlangt). Nutzungsbedingungen Ziffer 3 (de/en/es) verweisen jetzt auf die MIT-Lizenz statt Veränderung und Rückentwicklung zu verbieten.
+- `.github/workflows/windows-release.yml`: baut auf `windows-latest` (MSVC), Tests, Exe → SignPath → Setup → SignPath → portable ZIP, Prüfsummen; Tag `v<Version>` erzeugt das Release. Ohne SignPath-Einstellungen unsigniert. Actions per Commit-SHA gepinnt, `actionlint` sauber.
+- Vor dem Veröffentlichen geprüft: gitleaks über die ganze Historie (63 Commits) ohne Fund; Commits nur mit privater Adresse.
+- Offen: SignPath-Antrag (Nutzer), danach Secret/Variable für SignPath setzen und Release neu bauen.
+
 ## 2026-12-07 – CloudKit-API-Token angelegt, Apple-ID-Anmeldung getestet
 - Token „Windows“ im Container `iCloud.com.felixbaumann.macremote`, Umgebung Development, Callback `https://macremote.invalid/callback`. Sicherheitsrollen geprüft (_world lesen, _icloud anlegen, _creator schreiben).
 - Token liegt beim Nutzer (Passwortmanager) und lokal in der ignorierten `target/debug/data/cloudkit.json`; nie im Repo.

@@ -11,7 +11,7 @@ These terms apply to the use of the app “MacRemote” for iPad and iPhone and 
 The apps let you see and control a Mac from an iPad or iPhone. The apps are provided free of charge. There is no entitlement to particular features, further development or support.
 
 ## 3. License
-You receive a simple, non-transferable right to use the apps on your own devices for private or professional purposes. You may not modify, reverse engineer or resell the apps unless the law expressly permits it.
+MacRemote is open source under the MIT License (https://github.com/tfb74/MacRemote/blob/HEAD/LICENSE). You may use, copy, modify and distribute it under the terms of that license. The name MacRemote and the app icon are not covered by it.
 
 ## 4. Your obligations
 - Only control Macs that you own or that you are authorized to control by the entitled person. Secretly monitoring or operating other people’s devices is prohibited and may be a criminal offense.

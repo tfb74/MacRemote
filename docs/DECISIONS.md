@@ -181,3 +181,12 @@ Wunsch des Nutzers: von Windows auf den Mac zugreifen. Die Windows-Version soll 
   - Doppelklick: Der Client sendet `click(button, count)` mit der Klickzahl von Windows. Der Mac-Host bleibt unverändert.
   - Der Windows-Zeiger ist über dem Bild ausgeblendet, weil der Mac seinen Zeiger selbst ins Video zeichnet.
 *Verworfen*: Cloudflare Worker als Relay (kein Account gewünscht, eigener Dienst gegen D2), Electron (etwa 100 MB, sonst gleichwertig), MSI und Installation für alle Nutzer (braucht Adminrechte), MSIX (geht nur signiert bzw. mit importiertem Zertifikat), selbstsigniertes Zertifikat (hilft Fremden nicht, Import braucht Adminrechte), C#/.NET mit SIPSorcery + FFmpeg (Video-Weg deutlich aufwendiger), reiner Browser-Client (kein Bonjour, kein TCP im WLAN).
+
+### D29 – Open Source (MIT) und Windows-Signatur über SignPath Foundation (2026-12-07)
+Entscheidung des Nutzers: Das Repo wird öffentlich unter der MIT-Lizenz; die Windows-Dateien werden kostenlos von SignPath Foundation signiert.
+- **Grund**: Firmen-PCs und Smart App Control blockieren unsignierte Apps. Ein eigenes Zertifikat (OV etwa 200–400 €/Jahr, Azure Trusted Signing etwa 10 $/Monat) kostet Geld; SignPath Foundation ist für Open-Source-Projekte kostenlos. Ein Apple-Zertifikat taugt dafür nicht (Windows vertraut der Apple-CA nicht, Apples Lizenz erlaubt es nicht).
+- **Folgen**: Herausgeber in Windows ist „SignPath Foundation“, nicht der Entwickler. Signiert wird nur, was GitHub Actions auf GitHub-Runnern aus diesem Repo baut (`.github/workflows/windows-release.yml`); jede Signatur gibt der Nutzer bei SignPath von Hand frei. README enthält die geforderte „Code signing policy“. Nutzungsbedingungen Ziffer 3 verweisen auf die MIT-Lizenz; Name und Symbol sind ausgenommen.
+- **Sicherheit**: Der Schutz beruht auf Schlüsseln, Authenticator-Code und Freigabe am Mac, nicht auf geheimem Code. Der CloudKit-Token liegt als Actions-Secret im Repo-Konto und steckt ohnehin in jeder Exe.
+- **Build**: Der Release-Build läuft auf `windows-latest` (MSVC statt mingw); `scripts/release-windows.sh` bleibt für schnelle lokale Builds. Ablauf: Exe bauen → signieren → in das NSIS-Setup packen → Setup signieren → portable ZIP aus der signierten Exe.
+- **Alternativen**: unsigniert bleiben (SmartScreen-Hinweis, auf Firmen-PCs blockiert); Azure Trusted Signing (Closed Source möglich, Kosten); Certum Open-Source-Zertifikat (günstig, aber Hardware/Cloud-Schlüssel und eigene Verwaltung).
+

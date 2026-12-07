@@ -15,6 +15,8 @@
 - [x] Kopplung übers Internet (Debug-Host, Development) – klappt, 2026-12-07
 - [ ] Sitzung übers Internet: im Mac-Log noch nicht belegt (erste Sitzung lief übers WLAN; Debug-Client mit `MACREMOTE_FORCE_RELAY=1` erzwingt den Relay-Weg)
 - [ ] Vor Release: Schema nach Production deployen, Production-Token anlegen
+- [x] Open Source (MIT), README mit Code signing policy, Windows-Release über GitHub Actions (D29)
+- [ ] SignPath Foundation: Antrag, dann `SIGNPATH_API_TOKEN`/`SIGNPATH_ORGANIZATION_ID` setzen und signiertes Release bauen
 
 ## Blocker
 - Windows-PC, Authenticator-Code und Apple-Developer-Login: braucht den Nutzer.
