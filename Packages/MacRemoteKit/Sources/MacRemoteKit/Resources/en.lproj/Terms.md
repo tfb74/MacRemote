@@ -1,6 +1,6 @@
 # Terms of Use
 
-As of November 1, 2026 · Version 1
+As of December 7, 2026 · Version 2
 
 **Provider:** Felix Baumann, [ADDRESS], [EMAIL]
 

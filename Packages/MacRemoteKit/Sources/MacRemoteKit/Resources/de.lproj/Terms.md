@@ -1,6 +1,6 @@
 # Nutzungsbedingungen
 
-Stand: 1. November 2026 · Version 1
+Stand: 7. Dezember 2026 · Version 2
 
 **Anbieter:** Felix Baumann, [ANSCHRIFT], [E-MAIL]
 

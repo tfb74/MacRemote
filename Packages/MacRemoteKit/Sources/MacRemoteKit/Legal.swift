@@ -47,7 +47,7 @@ public enum LegalDocument: String, CaseIterable, Identifiable, Sendable {
 /// Which version of the documents the user agreed to on this device.
 public enum LegalConsent {
     /// Raise when the terms or the privacy policy change in substance; everyone agrees again.
-    public static let currentVersion = 1
+    public static let currentVersion = 2
     private static let versionKey = "legal.acceptedVersion"
     private static let dateKey = "legal.acceptedAt"
 

@@ -1,7 +1,7 @@
 //! Terms of use and privacy policy (D26): the same Markdown files as the Mac and iPad apps.
 
 /// Raise together with `LegalConsent.currentVersion` in the kit: everyone agrees again.
-pub const CONSENT_VERSION: u32 = 1;
+pub const CONSENT_VERSION: u32 = 2;
 
 macro_rules! doc {
     ($lang:literal, $file:literal) => {

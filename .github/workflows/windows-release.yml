@@ -1,13 +1,18 @@
 # Builds the Windows client (setup and portable ZIP) on a GitHub-hosted runner.
 # Signing (SignPath Foundation, see README › Code signing policy) runs when the repository
-# variable SIGNPATH_ORGANIZATION_ID and the secret SIGNPATH_API_TOKEN are set; without them
-# the files stay unsigned. The exe is signed first, then packed into the setup, which is
-# signed too, so both the installed app and the installer carry the signature.
+# variable SIGNPATH_ORGANIZATION_ID and the secret SIGNPATH_API_TOKEN are set, and only for
+# the default branch or a v* tag. The exe is signed first and packed unchanged into the setup
+# (no binary patching), which is signed too, so the installed app and the installer both
+# carry the signature.
 #
 # Repository settings:
-#   secret   MACREMOTE_CK_API_TOKEN     CloudKit API token (optional; without it only Wi-Fi works)
-#   variable MACREMOTE_CK_ENVIRONMENT   development | production (default production)
+#   secret   MACREMOTE_CK_API_TOKEN     CloudKit API token. Public by design: it is compiled
+#                                       into every exe (docs/WINDOWS.md › Internet-Zugang).
+#                                       Without it only Wi-Fi works.
+#   variable MACREMOTE_CK_ENVIRONMENT   development | production; required when the token is set
 #   secret   SIGNPATH_API_TOKEN, variable SIGNPATH_ORGANIZATION_ID   (signing)
+#   variable ALLOW_UNSIGNED_RELEASE     'true' lets a tag publish unsigned files
+#   environment `release`               required reviewers approve every publication
 #
 # A tag v<version> publishes a release; the version must match tauri.conf.json.
 name: Windows release
@@ -24,17 +29,20 @@ concurrency:
   group: windows-release-${{ github.ref }}
   cancel-in-progress: false
 
+env:
+  TAURI_CLI: 2.13.0
+  RUST_TOOLCHAIN: 1.100.1
+
 jobs:
   build:
     runs-on: windows-latest
     permissions:
-      contents: write   # create the release on a tag
+      contents: read
       actions: read     # SignPath reads the uploaded artifact
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     env:
-      TAURI_CLI: 2.13.0
-      MACREMOTE_CK_API_TOKEN: ${{ secrets.MACREMOTE_CK_API_TOKEN }}
-      MACREMOTE_CK_ENVIRONMENT: ${{ vars.MACREMOTE_CK_ENVIRONMENT || 'production' }}
-      SIGN: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+      SIGN: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' && (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || startsWith(github.ref, 'refs/tags/v')) }}
       TAURI_DIR: WindowsClient/src-tauri
     defaults:
       run:
@@ -48,36 +56,55 @@ jobs:
         with:
           node-version: 22
 
-      - name: Version
+      - name: Version and release rules
         id: version
+        env:
+          CK_ENVIRONMENT: ${{ vars.MACREMOTE_CK_ENVIRONMENT }}
+          HAS_CK_TOKEN: ${{ secrets.MACREMOTE_CK_API_TOKEN != '' }}
+          ALLOW_UNSIGNED: ${{ vars.ALLOW_UNSIGNED_RELEASE }}
         run: |
           $version = (Get-Content "$env:TAURI_DIR/tauri.conf.json" | ConvertFrom-Json).version
           if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$version") {
             throw "Tag $env:GITHUB_REF_NAME does not match version $version in tauri.conf.json"
           }
+          if ($env:HAS_CK_TOKEN -eq 'true' -and $env:CK_ENVIRONMENT -notin @('development', 'production')) {
+            throw "MACREMOTE_CK_ENVIRONMENT must be 'development' or 'production' when the CloudKit token is set"
+          }
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:SIGN -ne 'true' -and $env:ALLOW_UNSIGNED -ne 'true') {
+            throw "A release tag needs signing (SIGNPATH_ORGANIZATION_ID) or ALLOW_UNSIGNED_RELEASE=true"
+          }
           "version=$version" >> $env:GITHUB_OUTPUT
+          "VERSION=$version" >> $env:GITHUB_ENV
 
+      - name: Rust toolchain (pinned)
+        run: |
+          rustup toolchain install $env:RUST_TOOLCHAIN --profile minimal
+          if ($LASTEXITCODE) { exit 1 }
+          rustup default $env:RUST_TOOLCHAIN
+          rustc --version
+
+      # Only downloaded crates are cached; Cargo.lock checksums verify them. Tools and build
+      # output are always made fresh, so nothing cached ends up in a signed file.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: |
-            ~/.cargo/bin/cargo-tauri.exe
-            ~/.cargo/registry
-            WindowsClient/src-tauri/target
-          key: windows-${{ env.TAURI_CLI }}-${{ hashFiles('WindowsClient/src-tauri/Cargo.lock') }}
+          path: ~/.cargo/registry
+          key: cargo-registry-${{ hashFiles('WindowsClient/src-tauri/Cargo.lock') }}
 
       - name: Build tool (pinned)
         run: |
-          if ((cargo tauri --version 2>$null) -ne "tauri-cli $env:TAURI_CLI") {
-            cargo install tauri-cli --version $env:TAURI_CLI --locked --force
-          }
+          cargo install tauri-cli --version $env:TAURI_CLI --locked --force
+          if ($LASTEXITCODE) { exit 1 }
 
       - name: Tests
         run: |
-          Push-Location WindowsClient/ui; node --test tests/; if ($LASTEXITCODE) { exit 1 }; Pop-Location
+          Push-Location WindowsClient/ui; node --test "tests/*.test.mjs"; if ($LASTEXITCODE) { exit 1 }; Pop-Location
           Push-Location $env:TAURI_DIR; cargo test --locked; if ($LASTEXITCODE) { exit 1 }; Pop-Location
 
       - name: Build app
         working-directory: WindowsClient/src-tauri
+        env:
+          MACREMOTE_CK_API_TOKEN: ${{ secrets.MACREMOTE_CK_API_TOKEN }}
+          MACREMOTE_CK_ENVIRONMENT: ${{ vars.MACREMOTE_CK_ENVIRONMENT }}
         run: |
           cargo tauri build --no-bundle -- --locked
           if ($LASTEXITCODE) { exit 1 }
@@ -115,14 +142,17 @@ jobs:
           Copy-Item -Force out/signed-exe/MacRemote.exe "$env:TAURI_DIR/target/release/macremote.exe"
 
       # --- Setup ------------------------------------------------------------------------
+      # --no-binary-patching: the bundler would otherwise write the bundle type into the exe
+      # and break its signature. Only the updater plugin reads that marker; MacRemote has none.
       - name: Build setup
         working-directory: WindowsClient/src-tauri
         run: |
-          cargo tauri bundle --bundles nsis
+          cargo tauri bundle --bundles nsis --no-binary-patching
           if ($LASTEXITCODE) { exit 1 }
+          $setup = "target/release/bundle/nsis/MacRemote_${env:VERSION}_x64-setup.exe"
+          if (-not (Test-Path $setup)) { throw "Setup $setup not found" }
           New-Item -ItemType Directory -Force ../../out/setup | Out-Null
-          $setup = Get-ChildItem target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
-          Copy-Item $setup.FullName "../../out/setup/MacRemote-${{ steps.version.outputs.version }}-Setup.exe"
+          Copy-Item $setup "../../out/setup/MacRemote-$env:VERSION-Setup.exe"
 
       - name: Upload setup for signing
         id: upload-setup
@@ -150,7 +180,7 @@ jobs:
       # --- Package ----------------------------------------------------------------------
       - name: Package
         run: |
-          $v = "${{ steps.version.outputs.version }}"
+          $v = $env:VERSION
           New-Item -ItemType Directory -Force out/release | Out-Null
           $setupDir = if ($env:SIGN -eq 'true') { 'out/signed-setup' } else { 'out/setup' }
           Copy-Item "$setupDir/MacRemote-$v-Setup.exe" out/release/
@@ -180,9 +210,22 @@ jobs:
           Get-Content SHA256SUMS.txt
           Pop-Location
 
-          if ($env:SIGN -eq 'true') {
-            Get-AuthenticodeSignature out/exe/MacRemote.exe, "out/release/MacRemote-$v-Setup.exe" |
-              ForEach-Object { if ($_.Status -ne 'Valid') { throw "$($_.Path): signature $($_.Status)" } }
+      # The exe inside the setup must be the signed one, byte for byte.
+      - name: Check signatures
+        if: env.SIGN == 'true'
+        run: |
+          $setup = "out/release/MacRemote-$env:VERSION-Setup.exe"
+          7z x $setup -oout/setup-content -y | Out-Null
+          if ($LASTEXITCODE) { exit 1 }
+          $installed = Get-ChildItem out/setup-content -Recurse -Filter macremote.exe | Select-Object -First 1
+          if (-not $installed) { throw "macremote.exe not found inside the setup" }
+          foreach ($file in @('out/exe/MacRemote.exe', $setup, $installed.FullName)) {
+            $sig = Get-AuthenticodeSignature $file
+            if ($sig.Status -ne 'Valid') { throw "${file}: signature $($sig.Status)" }
+            if ($sig.SignerCertificate.Subject -notlike '*SignPath Foundation*') {
+              throw "${file}: signed by $($sig.SignerCertificate.Subject), not SignPath Foundation"
+            }
+            Write-Host "$file signed by $($sig.SignerCertificate.Subject)"
           }
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -191,12 +234,24 @@ jobs:
           path: out/release/*
           if-no-files-found: error
 
+  publish:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: MacRemote-${{ needs.build.outputs.version }}-windows
+          path: release
+
       - name: Publish release
-        if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
-          SIGNED: "${{ env.SIGN == 'true' && 'Signed by SignPath Foundation.' || 'Not signed yet: Windows SmartScreen asks once (More info, Run anyway).' }}"
+          SIGNED: "${{ vars.SIGNPATH_ORGANIZATION_ID != '' && 'Signed by SignPath Foundation.' || 'Not signed yet: Windows SmartScreen asks once (More info, Run anyway).' }}"
         run: |
-          gh release create "$env:GITHUB_REF_NAME" out/release/* --repo "$env:GITHUB_REPOSITORY" `
-            --title "MacRemote $env:GITHUB_REF_NAME" `
-            --notes "MacRemote for Windows: setup (installs for the current user, no admin rights) and portable ZIP. $env:SIGNED Checksums in SHA256SUMS.txt."
+          gh release create "$GITHUB_REF_NAME" release/* --repo "$GITHUB_REPOSITORY" \
+            --title "MacRemote $GITHUB_REF_NAME" \
+            --notes "MacRemote for Windows: setup (installs for the current user, no admin rights) and portable ZIP. $SIGNED Checksums in SHA256SUMS.txt."

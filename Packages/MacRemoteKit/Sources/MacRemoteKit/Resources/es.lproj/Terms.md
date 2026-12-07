@@ -1,6 +1,6 @@
 # Condiciones de uso
 
-Fecha: 1 de noviembre de 2026 · Versión 1
+Fecha: 7 de diciembre de 2026 · Versión 2
 
 **Proveedor:** Felix Baumann, [DIRECCIÓN], [CORREO ELECTRÓNICO]
 

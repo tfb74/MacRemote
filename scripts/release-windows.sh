@@ -27,7 +27,8 @@ mkdir -p "$OUT"
 (cd WindowsClient/src-tauri && cargo tauri build --target "$TARGET" -- --locked)
 
 BUILT=WindowsClient/src-tauri/target/$TARGET/release
-SETUP=$(ls "$BUILT"/bundle/nsis/*-setup.exe | head -1)
+SETUP="$BUILT/bundle/nsis/MacRemote_${VERSION}_x64-setup.exe"
+[ -f "$SETUP" ] || { echo "Setup $SETUP not found" >&2; exit 1; }
 cp "$SETUP" "$OUT/MacRemote-$VERSION-Setup.exe"
 
 # Portable: the exe plus a file `portable` next to it keeps all data in `data\` beside it.

@@ -79,8 +79,11 @@ MACREMOTE_CK_API_TOKEN=… scripts/release-windows.sh
 Ergebnis in `build/release/windows/`: Setup-Exe, portables ZIP und `SHA256SUMS.txt`. Lokal gebaut, unsigniert.
 
 Offizielle Releases baut GitHub Actions (`.github/workflows/windows-release.yml`, D29): manuell starten oder Tag `v<Version>` pushen (muss zu `tauri.conf.json` passen; der Tag erzeugt das GitHub-Release). Einstellungen im Repo:
-- Secret `MACREMOTE_CK_API_TOKEN`, Variable `MACREMOTE_CK_ENVIRONMENT` (`development` bis das Schema in Production liegt).
-- Signieren: Secret `SIGNPATH_API_TOKEN` und Variable `SIGNPATH_ORGANIZATION_ID`. Fehlen sie, bleibt alles unsigniert.
+- Secret `MACREMOTE_CK_API_TOKEN` (liegt nur dort, damit er nicht im Repo steht; öffentlich ist er trotzdem, siehe unten) und Variable `MACREMOTE_CK_ENVIRONMENT` (`development` bis das Schema in Production liegt). Ist der Token gesetzt, muss die Variable gesetzt sein, sonst bricht der Build ab.
+- Signieren: Secret `SIGNPATH_API_TOKEN` und Variable `SIGNPATH_ORGANIZATION_ID`. Fehlen sie, bleibt alles unsigniert. Signiert wird nur auf dem Standardzweig und für `v*`-Tags.
+- Ein Tag ohne Signatur bricht ab, außer Variable `ALLOW_UNSIGNED_RELEASE` ist `true` (nur für das erste Release, das SignPath voraussetzt; danach löschen).
+- Veröffentlicht wird im Job `publish` mit der Umgebung `release`; der Nutzer gibt jedes Release dort frei.
+- Werkzeuge sind fest (Rust 1.100.1, tauri-cli 2.13.0) und werden bei jedem Lauf neu installiert; nur heruntergeladene Crates kommen aus dem Cache. Das Setup wird mit `--no-binary-patching` gebaut, damit die signierte Exe darin unverändert bleibt; der Workflow prüft die Signatur der Exe im Setup.
 - In SignPath: Projekt `MacRemote`, Signing Policy `release-signing`, Artifact Configurations `exe` (eine PE-Datei) und `setup` (eine PE-Datei), Trusted Build System „GitHub.com“. Jede Anfrage gibt der Nutzer in SignPath frei; der Workflow wartet bis zu einer Stunde.
 
 ### Internet-Zugang (CloudKit Web Services)
@@ -91,7 +94,9 @@ Einmalig richtet der Entwickler das in der CloudKit Console ein (nicht jeder Nut
 2. Name z. B. „Windows“.
 3. Bei **Sign in Callback** „URL Redirect“ wählen, mit genau dieser Adresse: `https://macremote.invalid/callback`. Die App nimmt das Token nur von diesem Host (`signin.rs`) und lädt die Seite nie. Das Anmeldefenster zeigt sonst nur https-Seiten von Apple und darf keine App-Befehle aufrufen (`build.rs`, `capabilities/default.json`).
 4. Zuerst die Umgebung **Development** testen. Vor dem Release das Schema nach Production deployen und dann `MACREMOTE_CK_ENVIRONMENT=production` setzen (das ist der Standard).
-5. Den Token beim Build über `MACREMOTE_CK_API_TOKEN` setzen. Er ist kein Geheimnis im engeren Sinn, weil er in jeder Exe steckt, gehört aber trotzdem nicht ins Repo.
+5. Den Token beim Build über `MACREMOTE_CK_API_TOKEN` setzen. Er ist **öffentlich**: Er steckt in jeder Exe und lässt sich auslesen. Er gehört trotzdem nicht ins Repo, damit er sich austauschen lässt.
+   - Schutz geben allein die Security Roles und die Daten: `_world` darf nur lesen, `_icloud` nur anlegen, `_creator` nur eigene Records ändern. Relay-Records sind mit den Schlüsseln aus der Kopplung verschlüsselt; ohne sie erfährt man nur, dass es Records gibt und wann (Ausnahme: der Mac-Name im öffentlichen `host-`-Record, offener Punkt in `docs/legal/README.md`). Neue Record-Typen müssen das genauso halten.
+   - Missbrauch (Fluten der Public DB) zeigt die CloudKit Console unter Usage. Dann Token austauschen: neuen Token anlegen, Secret ersetzen, Release bauen, alten Token löschen. Ältere Clients verlieren dann den Internet-Weg, bis sie aktualisiert sind; WLAN geht weiter.
 
 Ohne Token baut die App normal. Sie zeigt dann „kein Internetzugang eingerichtet“, und das WLAN funktioniert weiter. Zum Testen kann `cloudkit.json` mit `{"apiToken": "…", "environment": "development"}` im Datenordner liegen. Liegt der Mac im selben Netz, nimmt der Client das WLAN. Um den Relay-Weg trotzdem zu testen, einen Debug-Build mit `MACREMOTE_FORCE_RELAY=1` starten (Release-Builds kennen den Schalter nicht).
 
