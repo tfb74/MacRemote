@@ -89,15 +89,8 @@ jobs:
           if ($LASTEXITCODE) { exit 1 }
           rustup default $env:RUST_TOOLCHAIN
 
-      # Only the downloaded .crate archives and the index are cached: Cargo checks the archives
-      # against Cargo.lock and unpacks them fresh. Tools and build output are always made new.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry/cache
-            ~/.cargo/registry/index
-          key: cargo-registry-${{ hashFiles('WindowsClient/src-tauri/Cargo.lock') }}
-
+      # No cache: crates and tools come fresh from crates.io in every run, so nothing a
+      # cache could hold ends up in a signed file.
       - name: Build tool (pinned)
         run: |
           cargo install tauri-cli --version $env:TAURI_CLI --locked --force
@@ -179,13 +172,6 @@ jobs:
           rustup toolchain install $env:RUST_TOOLCHAIN --profile minimal
           if ($LASTEXITCODE) { exit 1 }
           rustup default $env:RUST_TOOLCHAIN
-
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry/cache
-            ~/.cargo/registry/index
-          key: cargo-registry-${{ hashFiles('WindowsClient/src-tauri/Cargo.lock') }}
 
       - name: Build tool (pinned)
         run: |

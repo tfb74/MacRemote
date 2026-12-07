@@ -11,7 +11,7 @@ Estas condiciones se aplican al uso de la app «MacRemote» para iPad y iPhone y
 Con las apps puedes ver y controlar un Mac desde un iPad o iPhone. Las apps se ofrecen de forma gratuita. No existe derecho a funciones concretas, a su desarrollo posterior ni a soporte.
 
 ## 3. Licencia
-MacRemote es de código abierto bajo la Licencia MIT (https://github.com/tfb74/MacRemote/blob/HEAD/LICENSE). Puedes usar, copiar, modificar y distribuir las apps según las condiciones de la Licencia MIT. Las versiones modificadas no pueden publicarse con el nombre MacRemote.
+MacRemote es de código abierto bajo la Licencia MIT (https://github.com/tfb74/MacRemote/blob/HEAD/LICENSE). Puedes usar, copiar, modificar y distribuir las apps según las condiciones de la Licencia MIT. El nombre MacRemote no forma parte de la licencia: publica las versiones modificadas con un nombre propio.
 
 ## 4. Tus obligaciones
 - Controla solo Macs que te pertenezcan o para los que tengas autorización de la persona con derecho a ello. Está prohibido vigilar o manejar en secreto dispositivos ajenos, y puede constituir un delito.
