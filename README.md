@@ -38,4 +38,4 @@ Connections go to the Mac the user paired with, to Apple iCloud (CloudKit) for c
 
 ## License
 
-[MIT](LICENSE). The name MacRemote and the app icon are not covered by the license.
+[MIT](LICENSE). Changed versions should not be published under the name MacRemote.

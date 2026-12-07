@@ -11,7 +11,7 @@ Diese Bedingungen gelten für die Nutzung der App „MacRemote“ für iPad und 
 Mit den Apps kannst du einen Mac von einem iPad oder iPhone aus sehen und bedienen. Die Apps werden unentgeltlich überlassen. Ein Anspruch auf bestimmte Funktionen, auf Weiterentwicklung oder auf Support besteht nicht.
 
 ## 3. Nutzungsrecht
-MacRemote ist Open Source unter der MIT-Lizenz (https://github.com/tfb74/MacRemote/blob/HEAD/LICENSE). Du darfst die Apps nach deren Bedingungen nutzen, kopieren, verändern und weitergeben. Der Name MacRemote und das App-Symbol fallen nicht darunter.
+MacRemote ist Open Source unter der MIT-Lizenz (https://github.com/tfb74/MacRemote/blob/HEAD/LICENSE). Du darfst die Apps nach den Bedingungen der MIT-Lizenz nutzen, kopieren, verändern und weitergeben. Veränderte Versionen dürfen nicht unter dem Namen MacRemote erscheinen.
 
 ## 4. Deine Pflichten
 - Steuere nur Macs fern, die dir gehören oder für die du die Erlaubnis der berechtigten Person hast. Heimliches Überwachen oder Bedienen fremder Geräte ist untersagt und kann strafbar sein.

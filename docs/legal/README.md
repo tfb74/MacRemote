@@ -17,7 +17,8 @@ Maßgeblich ist Deutsch; Englisch und Spanisch sind Übersetzungen.
 2. **Wirksamkeit der Haftungsklausel** gegenüber Verbrauchern (§§ 307, 309 Nr. 7 BGB) und gegenüber Verbrauchern in anderen EU-Ländern.
 3. **Apple-Mindestbedingungen** (Ziffer 12): Apple verlangt sie bei eigener EULA im App Store. Alternativ Apples Standard-EULA nutzen und diese Bedingungen zusätzlich in der App vereinbaren.
 4. **Datenschutz:** Rolle von Apple bei der öffentlichen CloudKit-Datenbank (Auftragsverarbeiter?) und Nachweis des Drittlandtransfers (DPF, SCC) für Apple, Google (STUN) und Cloudflare (STUN; TURN im Konto des Nutzers).
-5. **Mac-Name im Klartext** in der öffentlichen Datenbank: technisch vermeidbar (verschlüsseln oder weglassen); dann Abschnitt 3 der Datenschutzerklärung anpassen.
+5. **Open Source (D29):** Ziffer 3 verweist auf die MIT-Lizenz. Prüfen: Verhältnis zu Ziffer 12 (Apple-Mindestbedingungen, Apples Standard-EULA beschränkt Kopieren und Ändern) und ob der Namensvorbehalt in `LICENSE` so wirksam ist.
+6. **Mac-Name im Klartext** in der öffentlichen Datenbank: technisch vermeidbar (verschlüsseln oder weglassen); dann Abschnitt 3 der Datenschutzerklärung anpassen.
 6. **Verbraucherschlichtung** (§ 36 VSBG): Hinweis ist nur nötig ab 10 Beschäftigten oder mit Website/AGB – Formulierung prüfen.
 
 ## Zustimmung in den Apps
