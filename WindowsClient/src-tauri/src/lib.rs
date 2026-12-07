@@ -153,6 +153,9 @@ async fn confirm_comparison(matches: bool, state: State<'_, AppState>) -> Result
 #[tauri::command]
 async fn connect(mac_id: String, code: Option<String>, state: State<'_, AppState>) -> Result<()> {
     let lan = state.discovery.by_mac_id(&mac_id);
+    // Debug builds only: test the relay route with the Mac in the same network.
+    #[cfg(debug_assertions)]
+    let lan = lan.filter(|_| std::env::var_os("MACREMOTE_FORCE_RELAY").is_none());
     state.controller.lock().await.connect(&mac_id, code, lan);
     Ok(())
 }

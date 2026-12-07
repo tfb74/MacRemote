@@ -2,6 +2,14 @@
 
 Neueste Einträge oben.
 
+## 2026-12-07 – CloudKit-API-Token angelegt, Apple-ID-Anmeldung getestet
+- Token „Windows“ im Container `iCloud.com.felixbaumann.macremote`, Umgebung Development, Callback `https://macremote.invalid/callback`. Sicherheitsrollen geprüft (_world lesen, _icloud anlegen, _creator schreiben).
+- Token liegt beim Nutzer (Passwortmanager) und lokal in der ignorierten `target/debug/data/cloudkit.json`; nie im Repo.
+- Windows-Client als macOS-Debug-Build (portabel) gestartet: LAN-Suche findet den Mac, Anmeldung mit Apple-ID klappt („Angemeldet“).
+- Kopplung übers Internet gegen den Debug-Host klappt („über iCloud gekoppelt“). Die anschließende Sitzung lief übers WLAN, weil der Client den Mac dort fand.
+- Neu: Debug-Builds des Windows-Clients nehmen mit `MACREMOTE_FORCE_RELAY=1` immer den Relay-Weg (`lib.rs`, nur `debug_assertions`).
+- Offen: Sitzung übers Relay im Mac-Log belegen; vor Release Schema nach Production deployen und Production-Token anlegen.
+
 ## 2026-12-05 – Zweites Review vor dem Push, alle FIX-Punkte und Follow-ups bearbeitet
 - Review (Opus, Security; Codex lokal nicht verfügbar): 1 STOP, 10 FIX, 9 SIGN-OFF, 9 FOLLOW-UP. Nicht gepusht.
 - STOP `PeerSession`: Der Kanal sagt jetzt selbst, ob er Kandidaten bündelt (`SignalingChannel.bundlesCandidates`, Relay: ja). `PeerSession` hat keinen Parameter mehr dafür; neue Signaling-Wege brauchen keine Änderung daran (D11 ergänzt).

@@ -10,7 +10,11 @@
 - [x] Oberfläche im Browser mit nachgebauter Schnittstelle geprüft (Startseite, Code-, Vergleichsdialog, Sitzungsansicht)
 - [ ] Ende-zu-Ende im WLAN gegen den echten Mac-Host (braucht Authenticator-Code und Bestätigung am Mac)
 - [ ] Windows 11: Setup und portabel starten, SmartScreen, Firewall, Koppeln, Sitzung, Tastatur (deutsches Layout, AltGr, ISO-Taste), Zwischenablage, Dateien
-- [ ] CloudKit-API-Token anlegen (gemeinsam mit dem Nutzer), dann Anmeldung, Kopplung und Sitzung übers Internet
+- [x] CloudKit-API-Token anlegen (gemeinsam mit dem Nutzer) – Token „Windows“, Development, 2026-12-07
+- [x] Apple-ID-Anmeldung im Windows-Client (macOS-Debug-Build, Development) – klappt
+- [x] Kopplung übers Internet (Debug-Host, Development) – klappt, 2026-12-07
+- [ ] Sitzung übers Internet: im Mac-Log noch nicht belegt (erste Sitzung lief übers WLAN; Debug-Client mit `MACREMOTE_FORCE_RELAY=1` erzwingt den Relay-Weg)
+- [ ] Vor Release: Schema nach Production deployen, Production-Token anlegen
 
 ## Blocker
 - Windows-PC, Authenticator-Code und Apple-Developer-Login: braucht den Nutzer.

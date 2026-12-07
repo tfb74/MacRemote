@@ -88,7 +88,7 @@ Einmalig richtet der Entwickler das in der CloudKit Console ein (nicht jeder Nut
 4. Zuerst die Umgebung **Development** testen. Vor dem Release das Schema nach Production deployen und dann `MACREMOTE_CK_ENVIRONMENT=production` setzen (das ist der Standard).
 5. Den Token beim Build über `MACREMOTE_CK_API_TOKEN` setzen. Er ist kein Geheimnis im engeren Sinn, weil er in jeder Exe steckt, gehört aber trotzdem nicht ins Repo.
 
-Ohne Token baut die App normal. Sie zeigt dann „kein Internetzugang eingerichtet“, und das WLAN funktioniert weiter. Zum Testen kann `cloudkit.json` mit `{"apiToken": "…", "environment": "development"}` im Datenordner liegen.
+Ohne Token baut die App normal. Sie zeigt dann „kein Internetzugang eingerichtet“, und das WLAN funktioniert weiter. Zum Testen kann `cloudkit.json` mit `{"apiToken": "…", "environment": "development"}` im Datenordner liegen. Liegt der Mac im selben Netz, nimmt der Client das WLAN. Um den Relay-Weg trotzdem zu testen, einen Debug-Build mit `MACREMOTE_FORCE_RELAY=1` starten (Release-Builds kennen den Schalter nicht).
 
 ### Ereignisse Rust → Oberfläche
 | Ereignis | Inhalt |
