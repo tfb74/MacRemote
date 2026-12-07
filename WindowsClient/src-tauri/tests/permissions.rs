@@ -17,7 +17,8 @@ fn request() -> InvokeRequest {
         cmd: "app_info".into(),
         callback: CallbackFn(0),
         error: CallbackFn(1),
-        url: "tauri://localhost".parse().unwrap(),
+        // The app's own origin: Windows (WebView2) serves local pages from http://tauri.localhost.
+        url: if cfg!(windows) { "http://tauri.localhost" } else { "tauri://localhost" }.parse().unwrap(),
         body: InvokeBody::default(),
         headers: Default::default(),
         invoke_key: INVOKE_KEY.to_string(),
