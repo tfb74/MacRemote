@@ -25,7 +25,8 @@ Alle offenen und fehlenden Aufgaben in einer Liste. **A** = macht der Agent ohne
 - [x] A: Tastenumsetzung `MacKeyCode` → Windows-Scancode (mit Tests, läuft auch auf dem Mac).
 - [x] A: Eingabe per `SendInput` (Maus absolut, Rad, Tasten, Text als Unicode; Stufe 1 nur Hauptmonitor, eigene Fenster gesperrt).
 - [x] A: Host-Rolle im Handshake/Kopplung (Gegenstück zum Client-Code in Rust), Sitzungs-Token, Authenticator.
-- [ ] A: Bildschirmaufnahme + H.264, Monitorliste, eigene Fenster ausschließen.
+- [ ] A: Stufe 1: Bild über WebView2 `getDisplayMedia` (schnell testbar).
+- [ ] A: Stufe 2 (unbeaufsichtigt): DXGI Desktop Duplication + Mauszeiger, BGRA→NV12, H.264 über Media Foundation, webrtc-rs (Video + `control`/`files`), Keyframe auf PLI, Monitorliste, eigene Fenster ausschließen.
 - [x] A: Bonjour-Anmeldung `_macremote._tcp` und Host-Befehle als Tauri-Plugin `host` (Commit efc7e89, noch nicht in `lib.rs` eingehängt).
 - [ ] A: Freigabe-Dialog und Host-Ansicht in der Windows-App (wartet auf Commit der parallelen Sitzung an `lib.rs`/`ui/*`).
 - [ ] A: Zwischenablage, Dateien, Relay-Record schreiben (Internet).
@@ -46,6 +47,6 @@ Alle offenen und fehlenden Aufgaben in einer Liste. **A** = macht der Agent ohne
 Werden während der Arbeit hier gesammelt und am Ende gestellt.
 1. Mac-Client mit dem Dev-Host koppeln – **erledigt** (2026-12-08).
 2. Windows-11-Gerät für Host- und Client-Tests verfügbar? → **Ja** (Nutzer, 2026-12-08).
-3. Bildaufnahme Windows-Host: WebView2 `getDisplayMedia` mit automatischer Bildschirmwahl ist unbelegt; Fallback wäre einmalige Auswahl am PC pro Sitzung. Ok als Stufe 1?
+3. Bildaufnahme Windows-Host → **Ziel unbeaufsichtigt** (Nutzer, 2026-12-08: „hauptsache am ende kommt unbeaufsichtigt raus“, Weg frei). Vorgehen: Stufe 1 schnell testbar über WebView2 `getDisplayMedia` (ggf. ein Klick am PC), Stufe 2 nativ in Rust: DXGI Desktop Duplication → H.264 über Media Foundation (Windows-eigener Codec, keine eigene Lizenz) → webrtc-rs mit Datenkanälen `control`/`files`.
 4. Zweig `all-directions` nach den Tests in `m2-cloudkit` zusammenführen? → **Ja, nach den Tests** (Nutzer, 2026-12-08).
 5. Neuer Produktname (später).
