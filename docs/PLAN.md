@@ -17,7 +17,7 @@ Alle offenen und fehlenden Aufgaben in einer Liste. **A** = macht der Agent ohne
 - [x] A: Zwischenablage (NSPasteboard), Dateien per Drag & Drop.
 - [x] A: ⌘-Kürzel gehen an den Host (performKeyEquivalent, auch ⌘Q/⌘W); ⌘-Tab/⌘-Leertaste über das Menü „Tasten“ (Abfangen per Event-Tap geht in der Sandbox nicht).
 - [x] A: Übersetzungen de/es, Build grün, Start: findet Dev-Host im WLAN, iCloud bereit, Code-Abfrage erscheint.
-- [ ] N: Mac-Client mit dem Dev-Host koppeln (Authenticator-Code + Bestätigung am Mac), Sitzung bedienen.
+- [x] N: Mac-Client mit dem Dev-Host koppeln (Authenticator-Code + Bestätigung am Mac), Sitzung bedienen. Belegt 2026-12-08 13:49 (Log: Authenticator-Code, Sitzung verbunden, 30 fps / 3840 px, Textfokus wechselt).
 - [ ] N: Mac → Mac mit zweitem Mac testen.
 
 ## Phase 3 – Windows-Host (M8)
@@ -44,7 +44,7 @@ Alle offenen und fehlenden Aufgaben in einer Liste. **A** = macht der Agent ohne
 
 ## Fragen an den Nutzer
 Werden während der Arbeit hier gesammelt und am Ende gestellt.
-1. Mac-Client mit dem Dev-Host koppeln (Authenticator-Code am iPhone nötig) – wann?
+1. Mac-Client mit dem Dev-Host koppeln – **erledigt** (2026-12-08).
 2. Windows-11-Gerät für Host- und Client-Tests verfügbar? → **Ja** (Nutzer, 2026-12-08).
 3. Bildaufnahme Windows-Host: WebView2 `getDisplayMedia` mit automatischer Bildschirmwahl ist unbelegt; Fallback wäre einmalige Auswahl am PC pro Sitzung. Ok als Stufe 1?
 4. Zweig `all-directions` nach den Tests in `m2-cloudkit` zusammenführen? → **Ja, nach den Tests** (Nutzer, 2026-12-08).
