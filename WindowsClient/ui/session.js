@@ -16,6 +16,11 @@ const RELAY_GATHER_MS = 3000;
 const MAX_PENDING_IN = 128 * 1024 * 1024;
 /** Chunks waiting together go to Rust in one call of at most this size. */
 const MAX_WRITE = 8 * 1024 * 1024;
+/** Files from the Mac at once; the same limit as in Rust (files.rs) and on the Mac. */
+const MAX_INCOMING = 4;
+/** Finished outgoing files whose late refusal is still reported (`finished` in FileTransfer.swift). */
+const MAX_FINISHED = 16;
+const DRAIN_POLL_MS = 100;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
@@ -44,6 +49,7 @@ export class Session {
     this.pendingIn = 0; // bytes received but not yet written, all transfers
     this.outgoing = [];
     this.sending = null;
+    this.finished = [];
     this.ended = false;
     this.listeners = [];
     this.el = {
@@ -100,6 +106,10 @@ export class Session {
         this.filesChannel = channel;
         channel.bufferedAmountLowThreshold = 1024 * 1024;
         channel.onmessage = (e) => this.onFiles(e.data);
+        // Files dropped before the channel was up go out now.
+        channel.onopen = () => this.pumpFiles();
+        channel.onclose = () => { if (!this.ended) this.failQueued(); };
+        if (channel.readyState === 'open') this.pumpFiles();
       }
     };
     pc.onconnectionstatechange = () => {
@@ -263,7 +273,12 @@ export class Session {
     this.el.stage.focus();
     if (!button) return;
     e.preventDefault();
-    this.flushPointer(e);
+    const p = this.point(e);
+    // In the black margin around the picture: no press, so the Mac doesn't click wherever its
+    // cursor last was. Without a press there is no release either (`heldButtons`).
+    if (!p) return;
+    this.send(control.pointerMove(p.x, p.y));
+    this.pointer = null;
     if (e.detail >= 2) {
       // The Mac needs the click count on the event for double and triple clicks.
       this.multiClick.set(button, Math.min(e.detail, 3));
@@ -396,16 +411,34 @@ export class Session {
     const size = source.size ?? source.length;
     if (size > MAX_FILE) return this.toast(t('tooLarge'), { error: true });
     this.outgoing.push({ source, name, purpose, size });
+    this.pumpFiles();
+  }
+
+  pumpFiles() {
     if (!this.sending) this.nextFile();
   }
 
+  /** The files channel closed: what still waits can't go anymore. */
+  failQueued() {
+    for (const job of this.outgoing.splice(0)) {
+      if (job.purpose !== 'clipboard') this.toast(t('sendFailed', { name: job.name }), { error: true });
+    }
+  }
+
   async nextFile() {
-    const job = this.outgoing.shift();
-    if (!job || this.ended) { this.sending = null; return; }
+    if (this.ended) { this.outgoing = []; this.sending = null; return; }
     const channel = this.filesChannel;
-    if (channel?.readyState !== 'open') { this.sending = null; return; }
+    if (channel?.readyState !== 'open') {
+      this.sending = null;
+      // Not up yet: the jobs wait for `open`. Closed: they are reported.
+      if (channel && (channel.readyState === 'closing' || channel.readyState === 'closed')) this.failQueued();
+      return;
+    }
+    const job = this.outgoing.shift();
+    if (!job) { this.sending = null; return; }
     const id = crypto.randomUUID().toUpperCase();
-    this.sending = { id, cancelled: false, ...job };
+    const current = { id, cancelled: false, ...job };
+    this.sending = current;
     const quiet = job.purpose === 'clipboard';
     const prefix = uuidBytes(id);
     const hash = new Sha256();
@@ -413,7 +446,7 @@ export class Session {
       channel.send(JSON.stringify(files.offer(id, job.name, job.size, job.purpose)));
       let lastPercent = -1;
       for (let offset = 0; offset < job.size; offset += CHUNK_SIZE) {
-        if (this.sending.cancelled || this.ended) throw new Error('cancelled');
+        if (current.cancelled || this.ended) throw new Error('cancelled');
         const end = Math.min(offset + CHUNK_SIZE, job.size);
         const bytes = job.source instanceof Uint8Array
           ? job.source.subarray(offset, end)
@@ -433,13 +466,35 @@ export class Session {
           this.toast(t('sending', { name: job.name, percent }), { id: `out-${id}` });
         }
       }
+      if (current.cancelled || this.ended) throw new Error('cancelled');
       channel.send(JSON.stringify(files.complete(id, hash.hex())));
-      if (!quiet) this.toast(t('sent', { name: job.name }), { id: `out-${id}` });
+      // The Mac only answers a refusal (`cancel`), even after `complete`: remember the file.
+      const done = { id, name: job.name, quiet, refused: false };
+      this.finished.push(done);
+      if (this.finished.length > MAX_FINISHED) this.finished.shift();
+      this.sending = null;
+      this.confirmSent(channel, done);
     } catch {
-      if (channel.readyState === 'open' && !this.sending.cancelled) channel.send(JSON.stringify(files.cancel(id)));
-      if (!quiet && !this.ended) this.toast(t('sendFailed', { name: job.name }), { id: `out-${id}`, error: true });
+      this.sending = null;
+      if (channel.readyState === 'open' && !current.cancelled) channel.send(JSON.stringify(files.cancel(id)));
+      if (!quiet && !this.ended) {
+        this.toast(t(current.cancelled ? 'sendRefused' : 'sendFailed', { name: job.name }), { id: `out-${id}`, error: true });
+      }
     }
     this.nextFile();
+  }
+
+  /** "Sent" once every byte has left this side and no refusal came; the next file goes meanwhile. */
+  async confirmSent(channel, done) {
+    while (channel.readyState === 'open' && channel.bufferedAmount > 0 && !done.refused) {
+      await new Promise((resolve) => setTimeout(resolve, DRAIN_POLL_MS));
+    }
+    if (done.refused || done.quiet || this.ended) return;
+    if (channel.bufferedAmount > 0) {
+      this.toast(t('sendFailed', { name: done.name }), { id: `out-${done.id}`, error: true });
+    } else {
+      this.toast(t('sent', { name: done.name }), { id: `out-${done.id}` });
+    }
   }
 
   // MARK: Files from the Mac
@@ -529,7 +584,15 @@ export class Session {
     // A repeated offer is ignored, as on the Mac: it must not touch the running transfer.
     if (this.incoming.has(id)) return;
     const clipboard = purpose === 'clipboard';
-    if (clipboard && !this.settings.syncClipboard) return this.filesChannel?.send(JSON.stringify(files.cancel(id)));
+    const refuse = () => this.filesChannel?.send(JSON.stringify(files.cancel(id)));
+    if (clipboard && !this.settings.syncClipboard) return refuse();
+    if (!Number.isFinite(size) || size < 0) return refuse();
+    // Refused here, before it is queued: Rust allows no more either.
+    if (this.incoming.size >= MAX_INCOMING) {
+      refuse();
+      if (!clipboard) this.toast(t('receiveTooMany', { name }), { id: `in-${id}`, error: true });
+      return;
+    }
     const transfer = { name, size, clipboard, received: 0, percent: -1, pending: [], pendingBytes: 0, writeQueued: false };
     this.incoming.set(id, transfer);
     this.incomingChain = this.incomingChain.then(() =>
@@ -565,6 +628,14 @@ export class Session {
   fileCancel(id) {
     if (this.sending?.id === id) {
       this.sending.cancelled = true;
+      return;
+    }
+    // Refused after our `complete` went out (bad checksum, no space on the Mac).
+    const index = this.finished.findIndex((f) => f.id === id);
+    if (index >= 0) {
+      const [done] = this.finished.splice(index, 1);
+      done.refused = true;
+      if (!done.quiet) this.toast(t('sendRefused', { name: done.name }), { id: `out-${id}`, error: true });
       return;
     }
     const transfer = this.dropIncoming(id);

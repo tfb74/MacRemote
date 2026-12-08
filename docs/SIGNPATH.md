@@ -5,7 +5,7 @@ Was der Nutzer selbst erledigt; der Workflow ist fertig und signiert, sobald die
 ## 1. Voraussetzungen (erledigt am 2026-12-07)
 - Repo `tfb74/MacRemote` öffentlich, Lizenz MIT, README mit „Code signing policy“.
 - Erstes unsigniertes Release `v0.1.0` auf GitHub (SignPath verlangt ein bereits veröffentlichtes Projekt).
-- Umgebungen `signing` (nur `m2-cloudkit` und `v*`-Tags) und `release` (Freigabe durch den Nutzer, nur `v*`-Tags); Ruleset „Release tags“ (nur Admins legen `v*`-Tags an).
+- Umgebungen `signing` (nur `m2-cloudkit` und `v*`-Tags) und `release` (Freigabe nur durch den Nutzer als Pflicht-Reviewer, nie durch einen Agent; nur `v*`-Tags); Ruleset „Release tags“ (nur Admins legen `v*`-Tags an).
 
 ## 2. Zwei-Faktor-Anmeldung
 - GitHub: Settings → Password and authentication → Two-factor authentication muss aktiv sein.

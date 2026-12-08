@@ -13,9 +13,11 @@
 #   variable MACREMOTE_CK_ENVIRONMENT   development | production; required when the token is set
 #   environment `signing`               secret SIGNPATH_API_TOKEN; default branch and v* tags only
 #   variable SIGNPATH_ORGANIZATION_ID   turns signing on
-#   environment `release`               approval for every publication; v* tags only. An agent may
-#                                       approve at the user's request (D29), so a tag publishes only
-#                                       files that SignPath Foundation signed: no setting turns this off.
+#   environment `release`               approval for every publication; v* tags only. Approved only
+#                                       by the user as required reviewer, never by an agent; no agent
+#                                       token has release or admin rights. `publish` runs only after
+#                                       `finish` confirmed the SignPath Foundation signature on exe and
+#                                       setup: no setting turns this off.
 #   ruleset                             only admins create, move or delete v* tags
 #
 # A tag v<version> on a commit of the default branch publishes a release; the version must
@@ -266,13 +268,35 @@ jobs:
           if ((Get-FileHash $installed.FullName).Hash -ne (Get-FileHash out/exe/MacRemote.exe).Hash) {
             throw "The exe inside the setup differs from the signed exe"
           }
+          # Values of one attribute (CN, O, …) in an X.500 subject; quoted values may hold commas.
+          function Get-SubjectValues([string]$subject, [string]$key) {
+            [regex]::Matches($subject, "(?:^|,)\s*$key=(""(?:[^""]|"""")*""|[^,]*)") | ForEach-Object {
+              $value = $_.Groups[1].Value.Trim()
+              if ($value.StartsWith('"')) { $value = $value.Substring(1, $value.Length - 2).Replace('""', '"') }
+              $value
+            }
+          }
+          $expected = 'SignPath Foundation'
           foreach ($file in @('out/exe/MacRemote.exe', $setup)) {
             $sig = Get-AuthenticodeSignature $file
             if ($sig.Status -ne 'Valid') { throw "${file}: signature $($sig.Status)" }
-            if ($sig.SignerCertificate.Subject -notlike '*SignPath Foundation*') {
-              throw "${file}: signed by $($sig.SignerCertificate.Subject), not SignPath Foundation"
+            $cert = $sig.SignerCertificate
+            # Exactly CN=SignPath Foundation and O=SignPath Foundation, not a name that contains it.
+            $cn = @(Get-SubjectValues $cert.Subject 'CN')
+            $o = @(Get-SubjectValues $cert.Subject 'O')
+            if ($cn.Count -ne 1 -or $cn[0] -cne $expected -or $o.Count -ne 1 -or $o[0] -cne $expected) {
+              throw "${file}: signed by $($cert.Subject), not $expected"
             }
-            Write-Host "$file signed by $($sig.SignerCertificate.Subject)"
+            # The signer's chain must build to a trusted root without any error (revocation checked online).
+            $chain = [System.Security.Cryptography.X509Certificates.X509Chain]::new()
+            $chain.ChainPolicy.RevocationMode = [System.Security.Cryptography.X509Certificates.X509RevocationMode]::Online
+            $chain.ChainPolicy.RevocationFlag = [System.Security.Cryptography.X509Certificates.X509RevocationFlag]::EntireChain
+            $chainOk = $chain.Build($cert)
+            $problems = @($chain.ChainStatus | Where-Object { $_.Status -ne 'NoError' } | ForEach-Object { $_.Status })
+            if (-not $chainOk -or $problems.Count -gt 0) {
+              throw "${file}: certificate chain not valid: $($problems -join ', ')"
+            }
+            Write-Host "$file signed by $($cert.Subject) (thumbprint $($cert.Thumbprint)), chain valid"
           }
 
       - name: Package

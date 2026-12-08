@@ -331,7 +331,8 @@ pub fn run() {
         .setup(|app| {
             let handle = app.handle().clone();
             let events: Arc<dyn Events> = Arc::new(TauriEvents(handle.clone()));
-            let store = Arc::new(Mutex::new(Store::open()));
+            // A state file that exists but can't be read stops the start instead of being replaced.
+            let store = Arc::new(Mutex::new(Store::open().map_err(|e| format!("MacRemote could not read its saved state: {e}"))?));
             let (channel_tx, mut channel_rx) = tokio::sync::mpsc::unbounded_channel();
             let name = device_name();
             let controller = Arc::new(tokio::sync::Mutex::new(Controller::new(events.clone(), store.clone(), channel_tx.clone(), name.clone())));

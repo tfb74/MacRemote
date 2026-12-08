@@ -2,6 +2,16 @@
 
 Neueste Einträge oben.
 
+## 2026-12-08 – Review-Befunde behoben (own-review, Zweig seit origin/master)
+- STOP D29 zurückgenommen: `release` gibt nur der Nutzer frei, nie ein Agent; kein Agent-Token mit Release-/Admin-Rechten (DECISIONS D29, SIGNPATH.md, Workflow-Kommentar). GitHub-Einstellungen setzt der Nutzer.
+- Apple: LAN-Kopplung lässt vor `didPair` nur Kopplungsnachrichten durch (#4); `isOwnWindow` blockiert, wenn die Fensterliste fehlt (#5); Schlüsselbund-Fehler bei neuem Authenticator-Geheimnis und beim Entkoppeln werden gemeldet, nichts geht still verloren (#6, #7); fertige Datei-IDs können nicht erneut angeboten werden (#8); späte ICE-Kandidaten nach dem 3-s-Bündel werden einzeln nachgeschickt (#9); unbekannter freier Speicher lehnt ab (#14); Cf- und Steuerzeichen aus Dateinamen entfernt (#16); Ersatzbildschirm gilt auch für die Eingabe (#21).
+- Windows: CloudKit-Antworten ohne gültigen Datensatz sind Fehler, ACCESS_DENIED kein „Taken“, 60-s-Timeout und Sendefehler beenden die Sitzung mit Grund (#10, #11); „Gesendet“ erst nach geleertem Puffer, Abbruch nach dem Senden wird angezeigt (#12); höchstens 4 eingehende Angebote schon in der UI (#13); Speicherprüfung schließt im Fehlerfall und zählt zugesagten Platz (#14); Cf-Zeichen (#16); `cloudkit.json` nur in Debug-Builds, Umgebung nur `development`/`production` (#18); rotierter Token wird gespeichert, 401 einer älteren Anfrage meldet nicht ab (#19); Lesefehler von `state.bin` überschreiben nichts (#20); Klick in den schwarzen Rand sendet nichts (#22); Datei vor offenem Kanal wartet (#23).
+- Workflow: Signaturprüfung verlangt exakt CN und O „SignPath Foundation“ plus gültige Kette (#17). WINDOWS.md: Echtheit nur über die Signatur, Prüfsumme nur Unversehrtheit, kein „Trotzdem ausführen“ mehr (#15).
+- gitleaks (#2, #3): mit der `.gitleaks.toml` des Zweigs 0 Treffer in 74 Commits; das Review nutzt die Konfiguration von `origin/master`, wo die Datei fehlt.
+- Geprüft: Kit-Tests grün (4 neue), MacHost und RemoteClient bauen; `cargo test --locked` (45 Tests) und JS-Tests (16) grün.
+- Offen: PowerShell-Signaturprüfung nur im nächsten CI-Lauf prüfbar; Review noch einmal laufen lassen; Follow-ups aus dem Review (#33–45) nicht angefasst.
+
+
 ## 2026-12-08 – iPhone und iPhone Duo im Simulator geprüft
 - Vorbedingungen (Skill `app-resizability`): Startbildschirm vorhanden, iPad alle vier Ausrichtungen, kein `UIRequiresFullScreen`; SwiftUI mit Scene-Lebenszyklus, keine Altlasten (`UIScreen.main`, `interfaceOrientation`, `userInterfaceIdiom`, Safe-Area-Annahmen).
 - iPhone Duo (iOS 27.2) zu, halb offen, offen: Zustimmung, Startseite, „Mac hinzufügen“ passen sich an, auch beim Auf-/Zuklappen mit offenem Dialog; keine schwarzen Ränder. Mac im WLAN gefunden.

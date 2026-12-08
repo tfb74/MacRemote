@@ -38,11 +38,22 @@ pub fn downloads_dir() -> PathBuf {
     dirs::download_dir().unwrap_or_else(|| dirs::home_dir().unwrap_or_else(std::env::temp_dir))
 }
 
-/// No path parts, reserved device names or characters Windows refuses.
+/// Unicode general category Cf (format characters): invisible, and some reorder the text around
+/// them (U+202E turns "fdp.exe" into "exe.pdf" on screen). The full list as of Unicode 15.1.
+pub fn is_format_char(c: char) -> bool {
+    matches!(c as u32,
+        0x00AD | 0x0600..=0x0605 | 0x061C | 0x06DD | 0x070F | 0x0890..=0x0891 | 0x08E2 | 0x180E
+        | 0x200B..=0x200F | 0x202A..=0x202E | 0x2060..=0x2064 | 0x2066..=0x206F | 0xFEFF
+        | 0xFFF9..=0xFFFB | 0x110BD | 0x110CD | 0x13430..=0x1343F | 0x1BCA0..=0x1BCA3
+        | 0x1D173..=0x1D17A | 0xE0001 | 0xE0020..=0xE007F)
+}
+
+/// No path parts, reserved device names, characters Windows refuses, or invisible ones.
 pub fn safe_file_name(name: &str) -> String {
     let base = name.rsplit(['/', '\\']).next().unwrap_or("");
     let mut clean: String = base
         .chars()
+        .filter(|c| !is_format_char(*c))
         .map(|c| if c.is_control() || "<>:\"/\\|?*".contains(c) { '_' } else { c })
         .collect();
     clean = clean.trim().trim_end_matches(['.', ' ']).to_string();
@@ -92,6 +103,18 @@ fn unique_path(dir: &Path, name: &str) -> PathBuf {
         .unwrap_or_else(|| dir.join(format!("{stem}-{}{ext}", uuid::Uuid::new_v4())))
 }
 
+/// Fails closed: if the free space can't be read, the file is refused.
+fn check_space(free: std::io::Result<u64>, size: u64, promised: u64) -> Result<(), String> {
+    let free = free.map_err(|e| {
+        log::warn!("free space unknown: {e}");
+        "diskFull".to_string()
+    })?;
+    if free < size.saturating_add(promised).saturating_add(RESERVED_SPACE) {
+        return Err("diskFull".into());
+    }
+    Ok(())
+}
+
 impl Receiver {
     pub fn begin(&mut self, id: &str, name: &str, size: u64, clipboard: bool) -> Result<(), String> {
         if self.incoming.contains_key(id) {
@@ -104,10 +127,7 @@ impl Receiver {
             return Err("tooLarge".into());
         }
         let dir = if clipboard { std::env::temp_dir() } else { downloads_dir() };
-        let free = fs2::available_space(&dir).unwrap_or(u64::MAX);
-        if free < size.saturating_add(RESERVED_SPACE) {
-            return Err("diskFull".into());
-        }
+        check_space(fs2::available_space(&dir), size, self.promised())?;
         let part = dir.join(format!(".macremote-{}.part", uuid::Uuid::new_v4()));
         let file = File::create(&part).map_err(|e| e.to_string())?;
         self.incoming.insert(
@@ -115,6 +135,12 @@ impl Receiver {
             Incoming { name: safe_file_name(name), size, received: 0, clipboard, part, file, hasher: Sha256::new() },
         );
         Ok(())
+    }
+
+    /// Bytes the running transfers will still write. Counted against every new one, whatever
+    /// folder it goes to (temp and Downloads usually share a volume).
+    pub fn promised(&self) -> u64 {
+        self.incoming.values().map(|t| t.size.saturating_sub(t.received)).fold(0, u64::saturating_add)
     }
 
     pub fn chunk(&mut self, id: &str, data: &[u8]) -> Result<u64, String> {
@@ -189,6 +215,39 @@ mod tests {
         assert_eq!(safe_file_name("a<b>.pdf"), "a_b_.pdf");
         assert_eq!(safe_file_name("..."), "file_");
         assert_eq!(safe_file_name("Bericht.pdf"), "Bericht.pdf");
+    }
+
+    #[test]
+    fn invisible_and_bidi_characters_are_removed() {
+        // U+202E would show "evil\u{202E}fdp.exe" as "evilexe.pdf".
+        assert_eq!(safe_file_name("evil\u{202E}fdp.exe"), "evilfdp.exe");
+        assert_eq!(safe_file_name("a\u{200B}b\u{200D}c\u{FEFF}.txt"), "abc.txt");
+        assert_eq!(safe_file_name("\u{2066}x\u{2069}\u{061C}\u{00AD}.pdf"), "x.pdf");
+        assert_eq!(safe_file_name("t\u{E0041}\u{E007F}\u{110BD}\u{1D173}.txt"), "t.txt");
+        assert_eq!(safe_file_name("\u{200B}\u{202E}"), "file_");
+        // Visible non-ASCII text stays.
+        assert_eq!(safe_file_name("Grüße 日本.txt"), "Grüße 日本.txt");
+    }
+
+    #[test]
+    fn free_space_is_checked_closed_and_counts_running_transfers() {
+        let gb = 1024 * 1024 * 1024;
+        assert!(check_space(Ok(10 * gb), 2 * gb, 0).is_ok());
+        assert_eq!(check_space(Err(std::io::Error::other("no volume")), 1, 0), Err("diskFull".to_string()));
+        // 10 GB free, 1 GB kept back, 6 GB promised to running transfers: 4 GB do not fit.
+        assert_eq!(check_space(Ok(10 * gb), 4 * gb, 6 * gb), Err("diskFull".to_string()));
+        assert!(check_space(Ok(10 * gb), 3 * gb, 6 * gb).is_ok());
+    }
+
+    #[test]
+    fn promised_space_is_what_running_transfers_still_need() {
+        let mut receiver = Receiver::default();
+        receiver.begin("p1", "x.bin", 10, true).unwrap();
+        receiver.begin("p2", "y.bin", 5, true).unwrap();
+        receiver.chunk("p1", b"abcd").unwrap();
+        assert_eq!(receiver.promised(), 6 + 5);
+        receiver.abort_all();
+        assert_eq!(receiver.promised(), 0);
     }
 
     #[test]

@@ -541,6 +541,14 @@ final class SessionController: ObservableObject {
     // MARK: Private
 
     private func handleSignal(_ message: SignalMessage) {
+        // Until the LAN pairing is confirmed, the other side is not yet known to be the Mac:
+        // only pairing messages and an ending count, nothing reaches WebRTC.
+        if target.needsPairing, !didPair, !target.route.isCloud {
+            switch message {
+            case .pairInfo, .pairReveal, .pairConfirmed, .rejected, .bye: break
+            default: return
+            }
+        }
         switch message {
         case .accepted:
             if !lastHelloHadCode, target.route.isCloud { macAllowsNoCode = true }

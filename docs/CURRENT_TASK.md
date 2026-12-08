@@ -19,6 +19,9 @@
 - [x] Repo öffentlich, Release-Workflow grün, erstes unsigniertes Release `v0.1.0` (2026-12-07)
 - [ ] SignPath Foundation: Antrag nach `docs/SIGNPATH.md` (Nutzer), dann `SIGNPATH_API_TOKEN` (Umgebung `signing`) und `SIGNPATH_ORGANIZATION_ID` setzen, `ALLOW_UNSIGNED_RELEASE` löschen, signiertes Release bauen
 - [ ] Vor dem ersten signierten Release: Mac-Name im öffentlichen `host-`-Record verschlüsseln oder weglassen (Entscheidung Nutzer)
+- [x] Review-Befunde (own-review 2026-12-08): 22 FIX behoben, D29-Agent-Freigabe zurückgenommen (2026-12-08)
+- [ ] GitHub: Umgebung `release` nur mit dem Nutzer als Pflicht-Reviewer; kein Agent-Token mit Release-/Admin-Rechten (Nutzer)
+- [ ] Neue Signaturprüfung (exakter CN/O, Kette) im nächsten Workflow-Lauf bestätigt
 
 ## Blocker
 - Windows-PC, Authenticator-Code und Apple-Developer-Login: braucht den Nutzer.

@@ -39,6 +39,12 @@ struct AuthenticatorSetupView: View {
         }
         .padding(24)
         .frame(width: 420)
+        .alert("Keychain Error", isPresented: Binding(get: { controller.authenticatorError != nil },
+                                                      set: { if !$0 { controller.authenticatorError = nil } })) {
+            Button("OK") {}
+        } message: {
+            Text(controller.authenticatorError ?? "")
+        }
     }
 
     private func qrImage(_ string: String) -> NSImage? {

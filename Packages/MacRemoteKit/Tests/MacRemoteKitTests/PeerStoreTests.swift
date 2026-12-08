@@ -114,4 +114,22 @@ final class PeerStoreTests: XCTestCase {
         PeerStore.remove(id: "A")
         XCTAssertEqual(PeerStore.peers(), [])
     }
+
+    func testFailedSaveKeepsTheOldAuthenticatorSecret() {
+        let old = PeerStore.totpSecret()
+        fake.failing = ["totp"]
+        XCTAssertNil(PeerStore.resetTOTPSecret())
+        fake.failing = []
+        XCTAssertEqual(fake.items["totp"], old)
+        XCTAssertNotNil(PeerStore.resetTOTPSecret())
+        XCTAssertNotEqual(fake.items["totp"], old)
+    }
+
+    func testFailedRemoveReportsFailure() {
+        PeerStore.upsert(peer("A"))
+        fake.failing = ["peers"]
+        XCTAssertFalse(PeerStore.remove(id: "A"))
+        fake.failing = []
+        XCTAssertEqual(PeerStore.peers().map(\.id), ["A"])
+    }
 }

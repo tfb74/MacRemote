@@ -72,7 +72,7 @@ impl Drop for TempDir {
 impl Client {
     fn new() -> Self {
         let dir = std::env::temp_dir().join(format!("macremote-test-{}", uuid::Uuid::new_v4()));
-        let store = Arc::new(Mutex::new(Store::open_in(dir.clone(), false)));
+        let store = Arc::new(Mutex::new(Store::open_in(dir.clone(), false).unwrap()));
         let events = Arc::new(Recorder::default());
         let (tx, mut rx) = mpsc::unbounded_channel::<(u64, ChannelEvent)>();
         let controller = Arc::new(tokio::sync::Mutex::new(Controller::new(events.clone(), store.clone(), tx, "Test PC".into())));
