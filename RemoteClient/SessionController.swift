@@ -1,7 +1,6 @@
 import AVFoundation
 import Foundation
 import MacRemoteKit
-import UIKit
 import UniformTypeIdentifiers
 import WebRTC
 
@@ -92,10 +91,8 @@ final class SessionController: ObservableObject {
     /// Running file transfer for the progress capsule.
     @Published private(set) var transfer: FileTransferProgress?
 
-    /// Visible in the Files app under "On My iPad › MacRemote › MacRemote" (L6: fixed name; an old
-    /// "Vom Mac" folder stays untouched).
-    static let receivedFolder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("MacRemote")
+    /// See `ClientPlatform.receivedFolder` (an old "Vom Mac" folder stays untouched).
+    static var receivedFolder: URL { ClientPlatform.receivedFolder }
     @Published private(set) var stats = ConnectionStats()
 
     /// Cursor position, normalized to the active display.
@@ -225,7 +222,7 @@ final class SessionController: ObservableObject {
             hasConfirmedComparison = false
             pairInfo = nil
             pairNonce = nil
-            channel.send(.pairRequest(deviceName: UIDevice.current.name, deviceID: DeviceIdentity.current,
+            channel.send(.pairRequest(deviceName: ClientPlatform.deviceName, deviceID: DeviceIdentity.current,
                                       publicKey: relay.publicKey, code: pendingCode ?? ""))
             pendingCode = nil
             status = .waitingForApproval
@@ -239,7 +236,7 @@ final class SessionController: ObservableObject {
         // Reconnects and new sessions reuse the token instead of asking for a fresh code.
         usedToken = pendingCode == nil && sessionToken != nil
         if usedToken, let token = sessionToken { pendingCode = "t:\(token)" }
-        channel.send(.hello(deviceName: UIDevice.current.name, deviceID: DeviceIdentity.current, code: pendingCode))
+        channel.send(.hello(deviceName: ClientPlatform.deviceName, deviceID: DeviceIdentity.current, code: pendingCode))
         let sentCode = pendingCode != nil
         lastHelloHadCode = sentCode
         pendingCode = nil
@@ -316,8 +313,7 @@ final class SessionController: ObservableObject {
         session.files.onReceived = { [weak self] url, name in
             do {
                 let saved = try FileNames.moveUnique(url, into: Self.receivedFolder, name: name)
-                self?.info = String(localized: "“\(saved.lastPathComponent)” received – Files › MacRemote › MacRemote",
-                                    comment: "Info after receiving a file; argument is the file name. The folder names are literal (Files app: app folder, then receive folder).")
+                self?.info = ClientPlatform.receivedInfo(fileName: saved.lastPathComponent)
             } catch {
                 self?.notice = String(localized: "“\(name)” could not be saved.", comment: "Argument is a file name.")
             }
@@ -328,9 +324,9 @@ final class SessionController: ObservableObject {
         }
         session.files.onClipboardFile = { [weak self] url in
             // Already PNG; only checked to be a real image before it replaces the clipboard.
-            if let png = try? Data(contentsOf: url), UIImage(data: png) != nil {
+            if let png = try? Data(contentsOf: url), ClientPlatform.isImage(png) {
                 Log.session.info("Clipboard: image from Mac")
-                Self.putOnPasteboard([UTType.png.identifier: png])
+                ClientPlatform.putOnPasteboard(png: png)
                 self?.info = String(localized: "Image from the Mac clipboard applied", comment: "Info after the Mac clipboard image was put on the iPad clipboard.")
             }
             try? FileManager.default.removeItem(at: url.deletingLastPathComponent())
@@ -340,11 +336,10 @@ final class SessionController: ObservableObject {
     /// From the paste button: images go over the file channel, text over the control channel.
     func sendClipboard(_ providers: [NSItemProvider]) {
         guard let provider = providers.first else { return }
-        if provider.canLoadObject(ofClass: UIImage.self) {
-            provider.loadObject(ofClass: UIImage.self) { object, _ in
-                guard let png = (object as? UIImage)?.pngData() else { return }
-                DispatchQueue.main.async { self.sendClipboardImage(png) }
-            }
+        if ClientPlatform.loadPNG(from: provider, completion: { png in
+            DispatchQueue.main.async { self.sendClipboardImage(png) }
+        }) {
+            return
         } else if provider.canLoadObject(ofClass: String.self) {
             _ = provider.loadObject(ofClass: String.self) { text, _ in
                 guard let text else { return }
@@ -353,18 +348,11 @@ final class SessionController: ObservableObject {
         }
     }
 
-    private func sendClipboardImage(_ png: Data) {
+    func sendClipboardImage(_ png: Data) {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString).appendingPathExtension("png")
         guard (try? png.write(to: url)) != nil else { return }
         session?.files.send(fileAt: url, purpose: FileTransferManager.clipboardPurpose, removeWhenDone: true)
-    }
-
-    /// Content from the Mac stays on this device (no Handoff to other Apple devices) and expires,
-    /// so it does not linger for other apps (D22).
-    private static func putOnPasteboard(_ item: [String: Any]) {
-        UIPasteboard.general.setItems([item], options: [.localOnly: true,
-                                                        .expirationDate: Date().addingTimeInterval(10 * 60)])
     }
 
     func sendClipboard(_ text: String) {
@@ -501,6 +489,11 @@ final class SessionController: ObservableObject {
             count = min(last.count + 1, 3)
         }
         lastClick = button == .left ? (Date(), cursor, count) : nil
+        session?.send(.click(button, count: count))
+    }
+
+    /// A click with a known count (Mac client: the system counts double and triple clicks).
+    func sendClick(_ button: MouseButton, count: Int) {
         session?.send(.click(button, count: count))
     }
 
@@ -675,7 +668,7 @@ extension SessionController: PeerSessionDelegate {
         case let .clipboard(text):
             // Copied on the Mac → available for pasting on the iPad.
             Log.session.info("Clipboard: text from Mac (\(text.count) chars)")
-            Self.putOnPasteboard([UTType.utf8PlainText.identifier: text])
+            ClientPlatform.putOnPasteboard(text: text)
         case let .cursorPosition(x, y):
             cursor = CGPoint(x: x, y: y)
             if mode == .trackpad, zoom > 1 { viewportFocus = cursor }

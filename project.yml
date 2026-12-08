@@ -91,3 +91,34 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_ENTITLEMENTS: RemoteClient/RemoteClient.entitlements
+  # Mac client (M7, D32): shares host list, pairing and session logic with RemoteClient;
+  # iOS-only views live in RemoteClient/iOS. Same bundle ID as the iPad app (universal purchase).
+  MacClient:
+    type: application
+    platform: macOS
+    sources:
+      - path: RemoteClient
+        excludes: ["iOS/**", "Info.plist", "RemoteClient.entitlements"]
+      - path: MacClient
+        excludes: ["Info.plist", "MacClient.entitlements"]
+    dependencies:
+      - package: MacRemoteKit
+    info:
+      path: MacClient/Info.plist
+      properties:
+        CFBundleDisplayName: MacRemote
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.utilities
+        ITSAppUsesNonExemptEncryption: false
+        NSLocalNetworkUsageDescription: MacRemote looks for your Macs on the local network.
+        NSBonjourServices: [_macremote._tcp]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.felixbaumann.macremote.client
+        PRODUCT_NAME: MacRemote
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_APP_SANDBOX: YES
+        ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_ENTITLEMENTS: MacClient/MacClient.entitlements

@@ -12,11 +12,12 @@ Alle offenen und fehlenden Aufgaben in einer Liste. **A** = macht der Agent ohne
 - [x] A: Windows-Client: bei Windows-Host keine Strg/Win↔⌘-Vertauschung.
 
 ## Phase 2 – Mac-Client (M7)
-- [ ] A: Ziel `MacClient` in `project.yml` (macOS 14), teilt `SessionController` und Startseite mit `RemoteClient` (`#if os(iOS)` an den wenigen UIKit-Stellen).
-- [ ] A: Mac-Sitzungsfenster: Video (`RTCMTLNSVideoView`), Maus absolut, Rad/Trackpad, Rechtsklick, Tastatur (Keycodes 1:1 vom Mac), Monitorwahl, Vollbild.
-- [ ] A: Zwischenablage (NSPasteboard), Dateien per Drag & Drop.
-- [ ] A: ⌘-Tab / ⌘-Leertaste abfangen (nur mit Bedienungshilfen-Freigabe, sonst Hinweis).
-- [ ] A: Übersetzungen de/es, Build grün, Start im WLAN gegen den Dev-Host (Logzeilen).
+- [x] A: Ziel `MacClient` in `project.yml` (macOS 14), teilt `SessionController` und Startseite mit `RemoteClient` (`#if os(iOS)` an den wenigen UIKit-Stellen).
+- [x] A: Mac-Sitzungsfenster: Video (`RTCMTLNSVideoView`), Maus absolut, Rad/Trackpad, Rechtsklick, Tastatur (Keycodes 1:1 vom Mac), Monitorwahl, Vollbild.
+- [x] A: Zwischenablage (NSPasteboard), Dateien per Drag & Drop.
+- [x] A: ⌘-Kürzel gehen an den Host (performKeyEquivalent, auch ⌘Q/⌘W); ⌘-Tab/⌘-Leertaste über das Menü „Tasten“ (Abfangen per Event-Tap geht in der Sandbox nicht).
+- [x] A: Übersetzungen de/es, Build grün, Start: findet Dev-Host im WLAN, iCloud bereit, Code-Abfrage erscheint.
+- [ ] N: Mac-Client mit dem Dev-Host koppeln (Authenticator-Code + Bestätigung am Mac), Sitzung bedienen.
 - [ ] N: Mac → Mac mit zweitem Mac testen.
 
 ## Phase 3 – Windows-Host (M8)

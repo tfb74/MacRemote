@@ -1,43 +1,13 @@
 import MacRemoteKit
 import Network
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
+#endif
 
-/// Receives CloudKit's silent pushes and forwards them to the mailbox.
-final class AppDelegate: NSObject, UIApplicationDelegate {
-    static var onRemoteNotification: (() -> Void)?
-
-    func application(_ application: UIApplication,
-                     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
-        application.registerForRemoteNotifications()
-        return true
-    }
-
-    func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any],
-                     fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
-        Self.onRemoteNotification?()
-        completionHandler(.newData)
-    }
-}
-
-@main
-struct RemoteClientApp: App {
-    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @State private var acceptedTerms = LegalConsent.isAccepted
-
-    var body: some Scene {
-        WindowGroup {
-            NavigationStack {
-                HostListView()
-            }
-            // Asked once before first use; again only when the documents change in substance (D26).
-            .fullScreenCover(isPresented: .constant(!acceptedTerms)) {
-                LegalConsentView { acceptedTerms = true }
-                    .padding(32)
-                    .frame(maxWidth: 560)
-            }
-        }
-    }
+/// CloudKit's silent pushes; the app delegate of each platform forwards them here.
+enum RemoteNotifications {
+    static var onReceive: (() -> Void)?
 }
 
 /// How a session reaches the Mac.
@@ -93,11 +63,11 @@ final class HostBrowser: ObservableObject {
             self?.lanHosts = hosts
             self?.merge()
         }
-        relay.deviceName = UIDevice.current.name
+        relay.deviceName = ClientPlatform.deviceName
         relay.onPeersChange = { [weak self] _ in self?.merge() }
         relay.onHostsChange = { [weak self] in self?.merge() }
         relay.onStatusChange = { [weak self] status in self?.cloudStatus = status }
-        AppDelegate.onRemoteNotification = { [weak self] in self?.relay.refresh() }
+        RemoteNotifications.onReceive = { [weak self] in self?.relay.refresh() }
         relay.start()
     }
 
@@ -172,13 +142,15 @@ struct HostListView: View {
         }
         .navigationTitle(Text(verbatim: "MacRemote"))
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
+            ToolbarItem(placement: Self.leadingPlacement) {
                 Menu {
+                    #if os(iOS)
                     // iOS switches an app's language only in Settings (MacRemote › Language); this opens that page.
                     Button("Language", systemImage: "globe") {
                         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                     }
                     Divider()
+                    #endif
                     ForEach(LegalDocument.allCases) { document in
                         Button(document.title, systemImage: "doc.text") { shownDocument = document }
                     }
@@ -186,7 +158,7 @@ struct HostListView: View {
                     Label("More", systemImage: "ellipsis.circle")
                 }
             }
-            ToolbarItem(placement: .topBarLeading) {
+            ToolbarItem(placement: Self.leadingPlacement) {
                 Menu {
                     Text("Version \(AppVersion.display)")
                 } label: {
@@ -202,12 +174,18 @@ struct HostListView: View {
         }
         .sheet(item: $shownDocument) { LegalDocumentSheet(document: $0) }
         .navigationDestination(for: SessionTarget.self) { target in
-            SessionView(target: target, relay: browser.relay)
+            SessionScreen(target: target, relay: browser.relay)
         }
         .refreshable { browser.relay.refresh() }
         .onAppear(perform: browser.start)
         .onDisappear(perform: browser.stop)
     }
+
+    #if os(iOS)
+    private static let leadingPlacement = ToolbarItemPlacement.topBarLeading
+    #else
+    private static let leadingPlacement = ToolbarItemPlacement.navigation
+    #endif
 
     private var footerText: LocalizedStringKey {
         switch browser.cloudStatus {
@@ -272,7 +250,9 @@ private struct HostRow: View {
         guard let info = wakeInfo else { return }
         WakeSender.wake(info)
         wakeSentAt = Date()
+        #if os(iOS)
         UINotificationFeedbackGenerator().notificationOccurred(.success)
+        #endif
         onWake()
     }
 
@@ -317,11 +297,15 @@ private struct AddMacView: View {
             Form {
                 Section {
                     TextField("MacRemote ID, e.g. K7QM-4XPA", text: $macID)
+                        #if os(iOS)
                         .textInputAutocapitalization(.characters)
+                        #endif
                         .autocorrectionDisabled()
                         .font(.body.monospaced())
                     TextField("Authenticator code", text: $code)
+                        #if os(iOS)
                         .keyboardType(.numberPad)
+                        #endif
                         .textContentType(.oneTimeCode)
                         .font(.body.monospaced())
                 } footer: {
@@ -342,11 +326,16 @@ private struct AddMacView: View {
                 }
             }
             .navigationTitle("Add Mac")
+            #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
+            #else
+            .formStyle(.grouped)
+            .frame(minWidth: 420, minHeight: 300)
+            #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     // The system close glyph leaves room for the title on narrow screens (closed iPhone Duo).
-                    if #available(iOS 26.0, *) {
+                    if #available(iOS 26.0, macOS 26.0, *) {
                         Button(role: .cancel) { dismiss() }
                     } else {
                         Button("Cancel") { dismiss() }

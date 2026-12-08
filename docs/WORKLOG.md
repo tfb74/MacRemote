@@ -2,6 +2,13 @@
 
 Neueste Einträge oben.
 
+## 2026-12-08 – Mac-Client (M7, D32)
+- Neues Ziel `MacClient` (macOS 14, Sandbox), teilt die Quellen von `RemoteClient`; iOS-only nach `RemoteClient/iOS/`, Plattform-Unterschiede in `ClientPlatform.swift`, Statuskarten in `SessionStatusViews.swift`.
+- Sitzungsfenster: Video (`RTCMTLNSVideoView`, Seitenverhältnis über `contentRect`), Maus absolut mit Doppel-/Dreifachklick, Rechtsklick, Scrollen in Pixeln, Tastatur mit Mac-Keycodes 1:1, ⌘-Kürzel an den Host, Menü „Tasten“ je Host-Plattform, Monitorwahl, Datei senden (Dialog und Drag & Drop), Zwischenablage-Abgleich (Text/Bild, ohne Echo).
+- Akku-Erkennung am MacBook über IOKit für das Energieprofil.
+- Geprüft: Mac-Client, iPad-Client, Host bauen; Kit-Tests und Lint grün; App startet, iCloud „ready“, findet den Dev-Host im WLAN, Code-Abfrage auf Deutsch.
+- Offen: Koppeln und Sitzung (braucht Authenticator-Code und Bestätigung am Mac), Scrollrichtung prüfen.
+
 ## 2026-12-08 – Host-Plattform im Handshake (D32, Phase 1)
 - `accepted{platform?}` (`mac`/`windows`), Swift `HostPlatform` als String-Wrapper (unbekannte Werte brechen nichts), Rust `Accepted { platform }`, Testvektoren `accepted-mac`/`accepted-windows`, `PROTOCOL.md`.
 - Tastenregel: Host setzt 1:1 um; iPad tauscht für Windows-Hosts ⌘ ↔ ⌃ (`HostKeyMapping`), Sondertastenleiste zeigt dann Strg/Win/Alt. Windows-Client: kein Tausch bei Windows-Host, Tastenmenü mit Alt-Tab, Startmenü, Task-Manager, Win+L.
