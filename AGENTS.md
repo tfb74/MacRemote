@@ -26,7 +26,7 @@ xcodebuild -project MacRemote.xcodeproj -scheme RemoteClient -destination 'platf
 - `RemoteClient/` – SwiftUI, Video (RTCMTLVideoView), Touch-/Tastatur-Eingabe
 
 ## Test-Hinweise
-- Host neu starten: `osascript -e 'tell application id "com.felixbaumann.macremote.host" to quit'` (nicht `pkill`, sonst keine Offline-Meldung), dann `open build/Build/Products/Debug/MacRemote\ Host.app`.
+- Host neu starten: `osascript -e 'tell application id "com.felixbaumann.macremote.host.dev" to quit'` (nicht `pkill`, sonst keine Offline-Meldung), dann `open build/Build/Products/Debug/MacRemote\ Host\ Dev.app`.
 - Logs: `/usr/bin/log show --last 2m --info --predicate 'subsystem == "com.felixbaumann.macremote"'` (Mac) bzw. `xcrun simctl spawn <UDID> log show …` (Simulator).
 - Der Simulator spiegelt die Mac-Zwischenablage selbst – Clipboard-Tests nur über die Logzeilen „Clipboard: …“ bewerten.
 - Vor Tests, die die Mac-Zwischenablage ändern, sie mit einem Skript sichern und danach wiederherstellen.

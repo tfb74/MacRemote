@@ -26,8 +26,14 @@ final class SecurityLog: ObservableObject {
 
     @Published private(set) var entries: [Entry] = []
 
-    private let file = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("MacRemote").appendingPathComponent("security-log.json")
+    /// One file per app: the seal lives in each app's own Keychain, so the Dev build (D30) and the
+    /// release must not share a file. The release keeps the original name.
+    private let file: URL = {
+        let id = Bundle.main.bundleIdentifier ?? ""
+        let name = id == "com.felixbaumann.macremote.host" || id.isEmpty ? "security-log.json" : "security-log-\(id).json"
+        return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("MacRemote").appendingPathComponent(name)
+    }()
 
     /// Digest of the file as last written, in the Keychain: other processes of this user can
     /// edit the file, but not this entry.

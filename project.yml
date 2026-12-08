@@ -44,14 +44,13 @@ targets:
         # Not sandboxed: posting input events needs the Accessibility permission,
         # which the App Sandbox does not allow. Distributed via Developer ID (D3, D21).
         ENABLE_APP_SANDBOX: NO
-        ENABLE_HARDENED_RUNTIME: NO
+        # Also in Debug: the Dev app keeps screen recording and accessibility across builds (D30),
+        # so other code must not be able to inject a library into it.
+        ENABLE_HARDENED_RUNTIME: YES
         # Automatic signing: CloudKit and push need a provisioning profile (D10).
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_ENTITLEMENTS: MacHost/MacHost.entitlements
       configs:
-        # Notarization requires the hardened runtime; Debug stays as it is.
-        Release:
-          ENABLE_HARDENED_RUNTIME: YES
         # Debug is its own app (D30): macOS keeps screen recording and accessibility per bundle ID
         # and signature. Sharing the ID with the Developer ID release made every switch drop them.
         Debug:
