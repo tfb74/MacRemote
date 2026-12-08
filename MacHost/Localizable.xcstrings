@@ -1,6 +1,23 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ could not be removed from the Keychain and stays paired." : {
+      "comment" : "Alert when unpairing failed; argument is the device name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ konnte nicht aus dem Schlüsselbund entfernt werden und bleibt gekoppelt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo eliminar %@ del llavero y sigue vinculado."
+          }
+        }
+      }
+    },
     "A device wants to pair with this Mac" : {
       "localizations" : {
         "de" : {
@@ -890,6 +907,22 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Mantener activo: la pantalla puede apagarse, pero el Mac no entra en reposo, así puedes acceder a él desde cualquier lugar. Si aun así entra en reposo, el iPad en la misma red Wi-Fi puede activarlo; para ello, «Activar para acceso a la red» debe estar activado en Ajustes del Sistema › Batería (o Energía) › Opciones. Un Mac bloqueado se desbloquea desde el iPad con tu contraseña; esto no funciona tras cerrar sesión o reiniciar."
+          }
+        }
+      }
+    },
+    "Keychain Error" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlüsselbundfehler"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Error del llavero"
           }
         }
       }
@@ -2295,6 +2328,23 @@
         }
       }
     },
+    "The new secret could not be saved in the Keychain. The old secret stays valid." : {
+      "comment" : "Alert after generating a new authenticator secret failed.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das neue Geheimnis konnte nicht im Schlüsselbund gespeichert werden. Das alte Geheimnis bleibt gültig."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo guardar el nuevo secreto en el llavero. El secreto anterior sigue siendo válido."
+          }
+        }
+      }
+    },
     "The screen is covered for privacy. “Disconnect” at the top right ends the session." : {
       "localizations" : {
         "de" : {
@@ -2307,6 +2357,23 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "La pantalla está cubierta por privacidad. «Desconectar» arriba a la derecha termina la sesión."
+          }
+        }
+      }
+    },
+    "The secret was replaced, but some devices could not be unpaired. Remove them in Settings." : {
+      "comment" : "Alert after a new authenticator secret: removing pairings failed.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Geheimnis wurde ersetzt, aber einige Geräte konnten nicht entkoppelt werden. Entferne sie in den Einstellungen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El secreto se ha sustituido, pero algunos dispositivos no se pudieron desvincular. Elimínalos en Ajustes."
           }
         }
       }

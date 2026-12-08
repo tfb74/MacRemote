@@ -53,6 +53,8 @@ struct RemoteHost: Identifiable {
 final class HostBrowser: ObservableObject {
     @Published private(set) var hosts: [RemoteHost] = []
     @Published private(set) var cloudStatus: RelayMailbox.Status = .starting
+    /// Name of a Mac whose pairing the Keychain refused to remove.
+    @Published var forgetFailedName: String?
 
     let relay = RelayMailbox(role: .client)
     private let browser = BonjourBrowser()
@@ -91,7 +93,10 @@ final class HostBrowser: ObservableObject {
 
     func forget(_ host: RemoteHost) {
         if let peer = host.paired {
-            relay.removePeer(id: peer.id)
+            guard relay.removePeer(id: peer.id) else {
+                forgetFailedName = host.name
+                return
+            }
             WakeSender.remove(for: peer.id)
             UserDefaults.standard.removeObject(forKey: "noCode.\(peer.id)")
         }
@@ -173,6 +178,13 @@ struct HostListView: View {
             AddMacView(relay: browser.relay)
         }
         .sheet(item: $shownDocument) { LegalDocumentSheet(document: $0) }
+        .alert("Could Not Remove", isPresented: Binding(get: { browser.forgetFailedName != nil },
+                                                        set: { if !$0 { browser.forgetFailedName = nil } })) {
+            Button("OK") {}
+        } message: {
+            Text("\(browser.forgetFailedName ?? "") stays paired because the Keychain could not be changed. Try again later.",
+                 comment: "Alert when removing a Mac failed; argument is the Mac name.")
+        }
         .navigationDestination(for: SessionTarget.self) { target in
             SessionScreen(target: target, relay: browser.relay)
         }

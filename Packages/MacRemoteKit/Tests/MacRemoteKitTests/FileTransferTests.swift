@@ -1,3 +1,4 @@
+import CryptoKit
 import XCTest
 @testable import MacRemoteKit
 
@@ -118,5 +119,23 @@ final class FileTransferTests: XCTestCase {
         XCTAssertNotNil(manager.refusal(size: FileTransferManager.maxClipboardSize + 1, purpose: FileTransferManager.clipboardPurpose, isDuplicate: false))
         XCTAssertNotNil(manager.refusal(size: FileTransferManager.maxFileSize + 1, purpose: nil, isDuplicate: false))
         XCTAssertNotNil(manager.refusal(size: Int64.max / 2, purpose: nil, isDuplicate: false))
+    }
+
+    /// A second offer with the id of a finished file must not truncate the verified file.
+    func testRepeatedOfferCannotOverwriteAFinishedFile() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let manager = FileTransferManager()
+        manager.receiveDirectory = dir
+        let id = UUID()
+        let content = Data("verified".utf8)
+        manager.receiveControl(.offer(id: id, name: "a.txt", size: Int64(content.count), purpose: nil))
+        manager.receiveChunk(FileTransferManager.idData(id) + content)
+        manager.receiveControl(.complete(id: id, sha256: FileTransferManager.hex(SHA256.hash(data: content))))
+        let url = dir.appendingPathComponent(id.uuidString).appendingPathComponent("a.txt")
+        XCTAssertEqual(try Data(contentsOf: url), content)
+
+        manager.receiveControl(.offer(id: id, name: "a.txt", size: 100, purpose: nil))
+        XCTAssertEqual(try Data(contentsOf: url), content)
     }
 }

@@ -218,4 +218,11 @@ final class RemoteTextTests: XCTestCase {
         // Follows the language of the process (the test machine may be German).
         XCTAssertTrue(["File", "Datei", "Archivo"].contains(fallback), fallback)
     }
+
+    func testIncomingFileNameLosesBidiAndInvisibleCharacters() {
+        XCTAssertEqual(FileNames.safeIncomingName("invoice\u{202E}fdp.exe"), "invoicefdp.exe")
+        XCTAssertEqual(FileNames.safeIncomingName("a\u{200B}b\u{FEFF}\u{2066}.txt"), "ab.txt")
+        XCTAssertEqual(FileNames.safeIncomingName("a\u{0007}b.txt"), "ab.txt")
+        XCTAssertEqual(FileNames.safeIncomingName("Bericht für Jörg.pdf"), "Bericht für Jörg.pdf")
+    }
 }

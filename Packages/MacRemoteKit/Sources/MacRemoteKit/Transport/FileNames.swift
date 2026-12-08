@@ -3,7 +3,12 @@ import Foundation
 public enum FileNames {
     /// A file name offered by the peer, never trusted as a path; empty names get a localized placeholder.
     public static func safeIncomingName(_ name: String) -> String {
-        let safe = (name as NSString).lastPathComponent.replacingOccurrences(of: ":", with: "_")
+        // Bidi overrides and invisible characters (category Cf) could disguise the extension:
+        // "invoice\u{202E}fdp.exe" would show as "invoiceexe.pdf". Control characters go too.
+        let visible = String(String.UnicodeScalarView(name.unicodeScalars.filter {
+            $0.properties.generalCategory != .format && $0.properties.generalCategory != .control
+        }))
+        let safe = (visible as NSString).lastPathComponent.replacingOccurrences(of: ":", with: "_")
         return safe.isEmpty ? String(localized: "File", bundle: KitLocalization.bundle,
                                      comment: "Placeholder name for a received file without a name.") : safe
     }

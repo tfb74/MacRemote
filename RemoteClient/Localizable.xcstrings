@@ -1,6 +1,23 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ stays paired because the Keychain could not be changed. Try again later." : {
+      "comment" : "Alert when removing a Mac failed; argument is the Mac name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ bleibt gekoppelt, weil der Schlüsselbund nicht geändert werden konnte. Versuche es später noch einmal."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ sigue vinculado porque no se pudo modificar el llavero. Inténtalo de nuevo más tarde."
+          }
+        }
+      }
+    },
     "%@ – Low Power Mode" : {
       "comment" : "Picture profile and reason; argument is the profile name.",
       "localizations" : {
@@ -695,6 +712,22 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Se conecta por iCloud"
+          }
+        }
+      }
+    },
+    "Could Not Remove" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entfernen fehlgeschlagen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo eliminar"
           }
         }
       }

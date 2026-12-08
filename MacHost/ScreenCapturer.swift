@@ -12,6 +12,9 @@ final class ScreenCapturer: NSObject {
     /// Resolution and frame rate at the source. `full` = native up to 3840 px: Retina MacBooks
     /// (≤ 3456 px) stream natively, so zooming in shows real detail; 5K/6K displays are scaled.
     private(set) var limits = VideoLimits.full
+    /// Called on the main queue when the wanted display is gone and another one is captured,
+    /// so input follows the picture.
+    var onDisplayFallback: ((CGDirectDisplayID) -> Void)?
 
     private let source: RTCVideoSource
     private let rtcCapturer: RTCVideoCapturer
@@ -120,9 +123,15 @@ final class ScreenCapturer: NSObject {
         let stream = SCStream(filter: filter, configuration: config, delegate: self)
         try stream.addStreamOutput(self, type: .screen, sampleHandlerQueue: queue)
         try await stream.startCapture()
-        Log.capture.info("Capturing display \(displayID) at \(config.width)x\(config.height), \(self.limits.maxFramesPerSecond) fps")
+        let actualID = display.displayID
+        Log.capture.info("Capturing display \(actualID) at \(config.width)x\(config.height), \(self.limits.maxFramesPerSecond) fps")
         self.stream = stream
-        self.displayID = displayID
+        self.displayID = actualID
+        if actualID != displayID {
+            Log.capture.info("Display \(displayID) not found; capturing display \(actualID) instead")
+            wantedDisplayID = actualID
+            onDisplayFallback?(actualID)
+        }
         appliedLimits = started
         startRepeatTimer()
     }

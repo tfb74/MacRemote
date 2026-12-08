@@ -24,6 +24,11 @@ const DELETE_AFTER: Duration = Duration::from_secs(300);
 const PAIRING_TIMEOUT: Duration = Duration::from_secs(180);
 const HOST_REFRESH: Duration = Duration::from_secs(15);
 const IDLE_POLL: Duration = Duration::from_secs(10);
+/// A relay session whose Mac sent nothing back in this time ends with `relayTimedOut`
+/// (the Mac polls every few seconds while it is online).
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(60);
+/// Numbers tried per message when the name is taken.
+const SEND_ATTEMPTS: usize = 3;
 
 // MARK: Configuration
 
@@ -34,25 +39,38 @@ pub struct RelayConfig {
 }
 
 impl RelayConfig {
-    /// Built into the app (`MACREMOTE_CK_API_TOKEN`, `MACREMOTE_CK_ENVIRONMENT` at build time),
-    /// or from `cloudkit.json` in the data folder for tests against a Debug Mac
-    /// (`{"apiToken": "…", "environment": "development"}`).
+    /// Built into the app (`MACREMOTE_CK_API_TOKEN`, `MACREMOTE_CK_ENVIRONMENT` at build time).
+    /// Debug builds only: `cloudkit.json` in the data folder overrides it for tests against a
+    /// Debug Mac (`{"apiToken": "…", "environment": "development"}`). Release builds never read
+    /// that file, so a file on a USB stick can't send the client to another container token.
     pub fn load(dir: &std::path::Path) -> Option<Self> {
-        if let Ok(text) = std::fs::read_to_string(dir.join("cloudkit.json")) {
-            if let Ok(value) = serde_json::from_str::<Value>(&text) {
-                if let Some(token) = value["apiToken"].as_str().filter(|t| !t.is_empty()) {
-                    return Some(RelayConfig {
-                        api_token: token.to_string(),
-                        environment: value["environment"].as_str().unwrap_or("production").to_string(),
-                    });
-                }
-            }
+        #[cfg(debug_assertions)]
+        if let Some(config) = Self::from_file(dir) {
+            return Some(config);
         }
-        let token = option_env!("MACREMOTE_CK_API_TOKEN").filter(|t| !t.is_empty())?;
-        Some(RelayConfig {
-            api_token: token.to_string(),
-            environment: option_env!("MACREMOTE_CK_ENVIRONMENT").unwrap_or("production").to_string(),
-        })
+        #[cfg(not(debug_assertions))]
+        let _ = dir;
+        Self::new(option_env!("MACREMOTE_CK_API_TOKEN")?, option_env!("MACREMOTE_CK_ENVIRONMENT").unwrap_or("production"))
+    }
+
+    /// `None` without a token or with an environment other than exactly `development` or
+    /// `production` (it becomes part of the URL path).
+    pub fn new(api_token: &str, environment: &str) -> Option<Self> {
+        if api_token.is_empty() {
+            return None;
+        }
+        if !matches!(environment, "development" | "production") {
+            log::error!("relay: unknown CloudKit environment, internet access off");
+            return None;
+        }
+        Some(RelayConfig { api_token: api_token.to_string(), environment: environment.to_string() })
+    }
+
+    #[cfg(debug_assertions)]
+    fn from_file(dir: &std::path::Path) -> Option<Self> {
+        let text = std::fs::read_to_string(dir.join("cloudkit.json")).ok()?;
+        let value = serde_json::from_str::<Value>(&text).ok()?;
+        Self::new(value["apiToken"].as_str()?, value["environment"].as_str().unwrap_or("production"))
     }
 }
 
@@ -60,15 +78,16 @@ impl RelayConfig {
 
 #[derive(Debug)]
 pub enum CkError {
-    /// Sign-in needed; the URL opens Apple's sign-in page.
-    AuthRequired(Option<String>),
+    /// Sign-in needed; `url` opens Apple's sign-in page. `token` is the web auth token the
+    /// failing request used: only that token is cleared, not a newer one.
+    AuthRequired { url: Option<String>, token: Option<String> },
     Failed(String),
 }
 
 impl std::fmt::Display for CkError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            CkError::AuthRequired(_) => write!(f, "sign-in required"),
+            CkError::AuthRequired { .. } => write!(f, "sign-in required"),
             CkError::Failed(text) => write!(f, "{text}"),
         }
     }
@@ -104,49 +123,73 @@ enum CreateResult {
     Taken,
 }
 
+/// Keeps a rotated web auth token where the original one is stored.
+type TokenSink = Box<dyn Fn(&str) + Send + Sync>;
+
 pub struct CloudKit {
     config: RelayConfig,
+    base: String,
     http: reqwest::Client,
     web_auth_token: Mutex<Option<String>>,
+    on_rotate: Option<TokenSink>,
 }
 
 impl CloudKit {
-    fn new(config: RelayConfig, token: Option<String>) -> Self {
+    fn new(config: RelayConfig, base: &str, token: Option<String>, on_rotate: Option<TokenSink>) -> Self {
         CloudKit {
             config,
+            base: base.to_string(),
             http: reqwest::Client::builder().timeout(Duration::from_secs(20)).build().expect("HTTP client"),
             web_auth_token: Mutex::new(token),
+            on_rotate,
         }
     }
 
-    fn url(&self, path: &str) -> String {
+    fn url(&self, path: &str, token: Option<&str>) -> String {
         let mut url = format!(
-            "{API_BASE}/{CONTAINER}/{}/public/{path}?ckAPIToken={}",
+            "{}/{CONTAINER}/{}/public/{path}?ckAPIToken={}",
+            self.base,
             self.config.environment,
             urlencoding::encode(&self.config.api_token)
         );
-        if let Some(token) = self.web_auth_token.lock().unwrap().as_ref() {
+        if let Some(token) = token {
             url.push_str("&ckWebAuthToken=");
             url.push_str(&urlencoding::encode(token));
         }
         url
     }
 
-    async fn request(&self, path: &str, body: Option<Value>) -> Result<Value, CkError> {
+    /// The response and the web auth token the request was sent with.
+    async fn request_with_token(&self, path: &str, body: Option<Value>) -> Result<(Value, Option<String>), CkError> {
+        let used = self.token();
+        let url = self.url(path, used.as_deref());
         let request = match body {
-            Some(body) => self.http.post(self.url(path)).json(&body),
-            None => self.http.get(self.url(path)),
+            Some(body) => self.http.post(url).json(&body),
+            None => self.http.get(url),
         };
         let response = request.send().await.map_err(request_error)?;
         let status = response.status().as_u16();
         let value: Value = response.json().await.unwrap_or(Value::Null);
-        // A newer token may come back with any response.
-        if let Some(token) = value["ckWebAuthToken"].as_str() {
-            *self.web_auth_token.lock().unwrap() = Some(token.to_string());
+        // A newer token may come back with any response. It replaces the one this request used,
+        // never one that a sign-in or another request put in meanwhile.
+        if let Some(token) = value["ckWebAuthToken"].as_str().filter(|t| !t.is_empty()) {
+            let rotated = {
+                let mut current = self.web_auth_token.lock().unwrap();
+                let rotated = *current == used && current.as_deref() != Some(token);
+                if rotated {
+                    *current = Some(token.to_string());
+                }
+                rotated
+            };
+            if rotated {
+                if let Some(sink) = &self.on_rotate {
+                    sink(token);
+                }
+            }
         }
         match status {
-            200 => Ok(value),
-            401 | 421 => Err(CkError::AuthRequired(value["redirectURL"].as_str().map(str::to_string))),
+            200 => Ok((value, used)),
+            401 | 421 => Err(CkError::AuthRequired { url: value["redirectURL"].as_str().map(str::to_string), token: used }),
             _ => Err(CkError::Failed(format!(
                 "CloudKit {status}: {}",
                 value["serverErrorCode"].as_str().or(value["reason"].as_str()).unwrap_or("error")
@@ -154,12 +197,16 @@ impl CloudKit {
         }
     }
 
+    async fn request(&self, path: &str, body: Option<Value>) -> Result<Value, CkError> {
+        self.request_with_token(path, body).await.map(|(value, _)| value)
+    }
+
     /// `Ok(None)` when signed in, else the URL of Apple's sign-in page.
     pub async fn sign_in_url(&self) -> Result<Option<String>, CkError> {
         match self.request("users/caller", None).await {
             Ok(_) => Ok(None),
-            Err(CkError::AuthRequired(Some(url))) => Ok(Some(url)),
-            Err(CkError::AuthRequired(None)) => Err(CkError::Failed("no sign-in URL".into())),
+            Err(CkError::AuthRequired { url: Some(url), .. }) => Ok(Some(url)),
+            Err(CkError::AuthRequired { url: None, .. }) => Err(CkError::Failed("no sign-in URL".into())),
             Err(e) => Err(e),
         }
     }
@@ -170,6 +217,17 @@ impl CloudKit {
 
     pub fn set_token(&self, token: Option<String>) {
         *self.web_auth_token.lock().unwrap() = token;
+    }
+
+    /// Clears the token only if it is still `used`; `true` when the current token is gone.
+    fn clear_token_if(&self, used: Option<&str>) -> bool {
+        let mut current = self.web_auth_token.lock().unwrap();
+        if current.as_deref() == used {
+            *current = None;
+            true
+        } else {
+            false
+        }
     }
 
     pub async fn lookup(&self, names: &[String]) -> Result<HashMap<String, CkRecord>, CkError> {
@@ -195,24 +253,18 @@ impl CloudKit {
         Ok(found)
     }
 
-    async fn modify(&self, operations: Vec<Value>) -> Result<Value, CkError> {
-        self.request("records/modify", Some(json!({ "operations": operations, "atomic": false }))).await
+    async fn modify(&self, operations: Vec<Value>) -> Result<(Value, Option<String>), CkError> {
+        self.request_with_token("records/modify", Some(json!({ "operations": operations, "atomic": false }))).await
     }
 
     async fn create(&self, record_type: &str, name: &str, fields: Value) -> Result<CreateResult, CkError> {
-        let value = self
+        let (value, used) = self
             .modify(vec![json!({
                 "operationType": "create",
                 "record": { "recordType": record_type, "recordName": name, "fields": fields }
             })])
             .await?;
-        let record = &value["records"][0];
-        match record["serverErrorCode"].as_str() {
-            None => Ok(CreateResult::Created),
-            Some("CONFLICT" | "EXISTS" | "ACCESS_DENIED") => Ok(CreateResult::Taken),
-            Some("AUTHENTICATION_REQUIRED" | "AUTHENTICATION_FAILED") => Err(CkError::AuthRequired(None)),
-            Some(code) => Err(CkError::Failed(format!("CloudKit: {code}"))),
-        }
+        create_result(&value, name, used)
     }
 
     async fn replace(&self, record_type: &str, name: &str, fields: Value) -> Result<(), CkError> {
@@ -230,6 +282,22 @@ impl CloudKit {
             .map(|n| json!({ "operationType": "forceDelete", "record": { "recordName": n } }))
             .collect();
         self.modify(operations).await.map(|_| ())
+    }
+}
+
+/// The outcome of one `create` in a `records/modify` answer. Only a record that names itself
+/// counts as written; a missing or malformed entry is an error, never `Created`.
+fn create_result(value: &Value, name: &str, used: Option<String>) -> Result<CreateResult, CkError> {
+    let Some(record) = value["records"].get(0).and_then(Value::as_object) else {
+        return Err(CkError::Failed("CloudKit: no record in the answer".into()));
+    };
+    match record.get("serverErrorCode").map(|c| c.as_str()) {
+        None if record.get("recordName").and_then(Value::as_str) == Some(name) => Ok(CreateResult::Created),
+        None => Err(CkError::Failed("CloudKit: malformed record in the answer".into())),
+        Some(Some("CONFLICT" | "EXISTS")) => Ok(CreateResult::Taken),
+        Some(Some("AUTHENTICATION_REQUIRED" | "AUTHENTICATION_FAILED")) => Err(CkError::AuthRequired { url: None, token: used }),
+        Some(Some(code)) => Err(CkError::Failed(format!("CloudKit: {code}"))),
+        Some(None) => Err(CkError::Failed("CloudKit: malformed error in the answer".into())),
     }
 }
 
@@ -370,6 +438,9 @@ struct Inner {
     hosts: HashMap<String, HostAnnouncement>,
     /// Relay session ID → (channel ID, Mac device ID).
     sessions: HashMap<String, (u64, String)>,
+    /// Sessions the Mac has answered (any message); the others time out.
+    answered: HashSet<String>,
+    connect_timeout: Duration,
     /// A relay pairing waiting for the Mac: channel ID and its link.
     pairing: Option<(u64, Link)>,
     cursors: HashMap<String, StreamCursor>,
@@ -388,7 +459,19 @@ pub struct Relay {
 
 impl Relay {
     pub fn new(config: Option<RelayConfig>, store: Arc<Mutex<Store>>, events: EventSender, ui: Arc<dyn Events>) -> Arc<Self> {
+        Self::with_base(config, API_BASE, store, events, ui)
+    }
+
+    /// `base` is the CloudKit Web Services URL; tests point it at a local stand-in.
+    fn with_base(config: Option<RelayConfig>, base: &str, store: Arc<Mutex<Store>>, events: EventSender, ui: Arc<dyn Events>) -> Arc<Self> {
         let token = store.lock().unwrap().state.relay.web_auth_token.clone();
+        // A rotated token is kept like the one from the sign-in, so it survives a restart.
+        let keep = store.clone();
+        let on_rotate: TokenSink = Box::new(move |token: &str| {
+            let mut store = keep.lock().unwrap();
+            store.state.relay.web_auth_token = Some(token.to_string());
+            store.save();
+        });
         let status = match (&config, &token) {
             (None, _) => Status::Unconfigured,
             (Some(_), None) => Status::SignedOut,
@@ -396,7 +479,7 @@ impl Relay {
         };
         let long_ago = Instant::now() - Duration::from_secs(3600);
         Arc::new(Relay {
-            ck: config.map(|c| CloudKit::new(c, token)),
+            ck: config.map(|c| CloudKit::new(c, base, token, Some(on_rotate))),
             store,
             events,
             ui,
@@ -407,6 +490,8 @@ impl Relay {
                 last_host_refresh: long_ago,
                 hosts: HashMap::new(),
                 sessions: HashMap::new(),
+                answered: HashSet::new(),
+                connect_timeout: CONNECT_TIMEOUT,
                 pairing: None,
                 cursors: HashMap::new(),
                 pending_deletes: Vec::new(),
@@ -465,12 +550,21 @@ impl Relay {
 
     fn handle_error(&self, error: &CkError) {
         match error {
-            CkError::AuthRequired(_) => {
+            CkError::AuthRequired { token, .. } => {
+                // An answer to an older request must not sign out a token that came later.
                 if let Some(ck) = &self.ck {
-                    ck.set_token(None);
+                    if !ck.clear_token_if(token.as_deref()) {
+                        log::info!("relay: sign-in error for an older token, ignored");
+                        return;
+                    }
                 }
-                self.store.lock().unwrap().state.relay.web_auth_token = None;
-                self.store.lock().unwrap().save();
+                {
+                    let mut store = self.store.lock().unwrap();
+                    if store.state.relay.web_auth_token.as_deref() == token.as_deref() {
+                        store.state.relay.web_auth_token = None;
+                        store.save();
+                    }
+                }
                 self.set_status(Status::SignedOut);
             }
             CkError::Failed(text) => log::warn!("relay: {text}"),
@@ -610,30 +704,58 @@ impl Relay {
             let _ = self.events.send((channel_id, ChannelEvent::Closed { failure: Some("notPaired") }));
             return channel;
         };
-        self.inner.lock().unwrap().sessions.insert(session.clone(), (channel_id, mac.id.clone()));
+        let timeout = {
+            let mut inner = self.inner.lock().unwrap();
+            inner.sessions.insert(session.clone(), (channel_id, mac.id.clone()));
+            inner.connect_timeout
+        };
         self.poll_fast(Duration::from_secs(45));
         let _ = self.events.send((channel_id, ChannelEvent::Open { remote_key: None }));
         let relay = self.clone();
+        let id = session.clone();
         tokio::spawn(async move {
             while let Some(out) = outgoing.recv().await {
                 match out {
-                    Outgoing::Message(message) => relay.send(&link, &session, message).await,
+                    Outgoing::Message(message) => {
+                        if let Err(failure) = relay.send(&link, &id, message).await {
+                            // The Mac would never see this message: end instead of waiting.
+                            let _ = relay.events.send((channel_id, ChannelEvent::Closed { failure: Some(failure) }));
+                            break;
+                        }
+                    }
                     Outgoing::Close => break,
                 }
             }
-            relay.inner.lock().unwrap().sessions.remove(&session);
+            let mut inner = relay.inner.lock().unwrap();
+            inner.sessions.remove(&id);
+            inner.answered.remove(&id);
+        });
+        // No answer from the Mac in time (offline, not polling, a message lost): say so instead
+        // of "Connecting…" forever. The controller ignores this once the channel is gone.
+        let relay = self.clone();
+        tokio::spawn(async move {
+            tokio::time::sleep(timeout).await;
+            let silent = {
+                let inner = relay.inner.lock().unwrap();
+                inner.sessions.contains_key(&session) && !inner.answered.contains(&session)
+            };
+            if silent {
+                log::warn!("relay: no answer from the Mac within {}s", timeout.as_secs());
+                let _ = relay.events.send((channel_id, ChannelEvent::Closed { failure: Some("relayTimedOut") }));
+            }
         });
         channel
     }
 
-    async fn send(&self, link: &Link, session: &str, message: SignalMessage) {
-        let Some(ck) = &self.ck else { return };
+    /// Writes one message to the Mac. The error is the reason the session ends with.
+    async fn send(&self, link: &Link, session: &str, message: SignalMessage) -> Result<(), &'static str> {
+        let Some(ck) = &self.ck else { return Err("relayNotReady") };
         self.poll_fast(Duration::from_secs(45));
         let envelope = Envelope { session: session.to_string(), message, sent: now_since_reference() };
-        let Ok(plaintext) = serde_json::to_vec(&envelope) else { return };
+        let plaintext = serde_json::to_vec(&envelope).map_err(|_| "relaySendFailed")?;
         // One after another: sequence numbers must be gapless and in order.
         let _guard = self.send_lock.lock().await;
-        for _ in 0..3 {
+        for _ in 0..SEND_ATTEMPTS {
             let seq = *self.store.lock().unwrap().state.relay.out_seq.get(&link.out_stream).unwrap_or(&0);
             let name = format!("m-{}-{seq}", link.out_stream);
             let fields = json!({ "box": bytes_field(&relay_seal(&plaintext, &link.key, &name)) });
@@ -660,15 +782,17 @@ impl Relay {
                         let head = format!("h-{}", link.out_stream);
                         let _ = ck.replace("Head", &head, json!({ "next": { "value": seq + 1, "type": "INT64" } })).await;
                     }
-                    return;
+                    return Ok(());
                 }
                 Err(e) => {
                     log::warn!("relay send failed: {e}");
                     self.handle_error(&e);
-                    return;
+                    return Err(if matches!(e, CkError::AuthRequired { .. }) { "relayNotReady" } else { "relaySendFailed" });
                 }
             }
         }
+        log::warn!("relay send failed: {SEND_ATTEMPTS} numbers in a row were taken");
+        Err("relaySendFailed")
     }
 
     // MARK: Polling
@@ -787,13 +911,16 @@ impl Relay {
     }
 
     fn deliver(&self, envelope: Envelope, link: &Link) {
-        let inner = self.inner.lock().unwrap();
+        let mut inner = self.inner.lock().unwrap();
         let target = if envelope.session == "pairing" {
             inner.pairing.as_ref().filter(|(_, l)| l.in_stream == link.in_stream).map(|(id, _)| *id)
         } else {
             // A session belongs to one Mac: another paired Mac cannot inject into it.
             inner.sessions.get(&envelope.session).filter(|(_, mac)| *mac == link.mac_id).map(|(id, _)| *id)
         };
+        if target.is_some() && envelope.session != "pairing" {
+            inner.answered.insert(envelope.session.clone());
+        }
         drop(inner);
         if let Some(id) = target {
             let _ = self.events.send((id, ChannelEvent::Message(envelope.message)));
@@ -869,5 +996,183 @@ mod hardening_tests {
         assert!(error.to_string().contains("SECRET"), "reqwest puts the URL into its text");
         let CkError::Failed(text) = request_error(error) else { panic!() };
         assert!(!text.contains("SECRET"), "{text}");
+    }
+}
+
+#[cfg(test)]
+mod review_tests {
+    use super::*;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    use tokio::sync::mpsc;
+
+    struct NoUi;
+    impl Events for NoUi {
+        fn emit(&self, _event: &str, _payload: Value) {}
+    }
+
+    fn temp_store(token: Option<&str>) -> Arc<Mutex<Store>> {
+        let dir = std::env::temp_dir().join(format!("macremote-relay-{}", uuid::Uuid::new_v4()));
+        let mut store = Store::open_in(dir, true).unwrap();
+        store.state.relay.web_auth_token = token.map(str::to_string);
+        store.save();
+        Arc::new(Mutex::new(store))
+    }
+
+    fn config() -> Option<RelayConfig> {
+        RelayConfig::new("API", "development")
+    }
+
+    type Rx = mpsc::UnboundedReceiver<(u64, ChannelEvent)>;
+
+    fn relay(base: &str, token: Option<&str>) -> (Arc<Relay>, Rx, Arc<Mutex<Store>>) {
+        let store = temp_store(token);
+        let (tx, rx) = mpsc::unbounded_channel();
+        (Relay::with_base(config(), base, store.clone(), tx, Arc::new(NoUi)), rx, store)
+    }
+
+    fn mac() -> PairedMac {
+        PairedMac {
+            id: "6F1C2B9E-4D3A-4E8B-9C11-2A7F5D0E3B44".into(),
+            name: "Mac".into(),
+            public_key: STANDARD.encode(Identity::generate().public_key()),
+            mac_id: "ABCD-EFGH".into(),
+        }
+    }
+
+    /// Answers every HTTP request with `body` (status 200).
+    async fn fake_cloudkit(body: &'static str) -> String {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            loop {
+                let Ok((mut stream, _)) = listener.accept().await else { return };
+                tokio::spawn(async move {
+                    let mut data = Vec::new();
+                    let mut buf = [0u8; 4096];
+                    loop {
+                        let Ok(n) = stream.read(&mut buf).await else { return };
+                        if n == 0 { return; }
+                        data.extend_from_slice(&buf[..n]);
+                        let text = String::from_utf8_lossy(&data).to_string();
+                        if let Some(end) = text.find("\r\n\r\n") {
+                            let length = text[..end]
+                                .lines()
+                                .find_map(|l| l.to_ascii_lowercase().strip_prefix("content-length:").map(|v| v.trim().parse::<usize>().unwrap_or(0)))
+                                .unwrap_or(0);
+                            if data.len() >= end + 4 + length { break; }
+                        }
+                    }
+                    let reply = format!(
+                        "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                        body.len()
+                    );
+                    let _ = stream.write_all(reply.as_bytes()).await;
+                });
+            }
+        });
+        format!("http://{addr}")
+    }
+
+    async fn closed_failure(rx: &mut Rx) -> Option<&'static str> {
+        loop {
+            match tokio::time::timeout(Duration::from_secs(10), rx.recv()).await.expect("an event in time") {
+                Some((_, ChannelEvent::Closed { failure })) => return failure,
+                Some(_) => continue,
+                None => panic!("channel gone"),
+            }
+        }
+    }
+
+    #[test]
+    fn missing_or_malformed_create_answers_are_errors() {
+        let name = "m-x-0";
+        assert!(create_result(&Value::Null, name, None).is_err());
+        assert!(create_result(&json!({}), name, None).is_err());
+        assert!(create_result(&json!({ "records": [] }), name, None).is_err());
+        assert!(create_result(&json!({ "records": [null] }), name, None).is_err());
+        assert!(create_result(&json!({ "records": [{}] }), name, None).is_err());
+        assert!(create_result(&json!({ "records": [{ "recordName": "other" }] }), name, None).is_err());
+        assert!(matches!(create_result(&json!({ "records": [{ "recordName": name }] }), name, None), Ok(CreateResult::Created)));
+        assert!(matches!(create_result(&json!({ "records": [{ "serverErrorCode": "CONFLICT" }] }), name, None), Ok(CreateResult::Taken)));
+    }
+
+    #[test]
+    fn access_denied_is_an_error_not_a_taken_name() {
+        let answer = json!({ "records": [{ "recordName": "m-x-0", "serverErrorCode": "ACCESS_DENIED" }] });
+        assert!(matches!(create_result(&answer, "m-x-0", None), Err(CkError::Failed(_))));
+        let auth = json!({ "records": [{ "serverErrorCode": "AUTHENTICATION_REQUIRED" }] });
+        assert!(matches!(create_result(&auth, "m-x-0", Some("T".into())), Err(CkError::AuthRequired { token: Some(t), .. }) if t == "T"));
+    }
+
+    #[test]
+    fn environment_must_be_exactly_development_or_production() {
+        assert_eq!(RelayConfig::new("t", "production").unwrap().environment, "production");
+        assert_eq!(RelayConfig::new("t", "development").unwrap().environment, "development");
+        for bad in ["../../x", "Production", "production/../development", "", "development?x=1"] {
+            assert!(RelayConfig::new("t", bad).is_none(), "{bad}");
+        }
+        assert!(RelayConfig::new("", "production").is_none());
+    }
+
+    /// Debug builds (tests) read `cloudkit.json`, but only with a valid environment.
+    #[test]
+    fn cloudkit_json_is_validated() {
+        let dir = std::env::temp_dir().join(format!("macremote-ckjson-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("cloudkit.json"), r#"{"apiToken":"FILE","environment":"../evil"}"#).unwrap();
+        assert_ne!(RelayConfig::load(&dir).map(|c| c.api_token), Some("FILE".to_string()));
+        std::fs::write(dir.join("cloudkit.json"), r#"{"apiToken":"FILE","environment":"development"}"#).unwrap();
+        assert_eq!(RelayConfig::load(&dir).map(|c| c.api_token), Some("FILE".to_string()));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_401_for_an_older_token_keeps_the_current_one() {
+        let (relay, _rx, store) = relay(API_BASE, Some("NEW"));
+        relay.handle_error(&CkError::AuthRequired { url: None, token: Some("OLD".into()) });
+        assert_eq!(relay.ck.as_ref().unwrap().token().as_deref(), Some("NEW"));
+        assert_eq!(store.lock().unwrap().state.relay.web_auth_token.as_deref(), Some("NEW"));
+        assert_eq!(relay.status(), Status::Ready);
+
+        relay.handle_error(&CkError::AuthRequired { url: None, token: Some("NEW".into()) });
+        assert_eq!(relay.ck.as_ref().unwrap().token(), None);
+        assert_eq!(store.lock().unwrap().state.relay.web_auth_token, None);
+        assert_eq!(relay.status(), Status::SignedOut);
+    }
+
+    #[tokio::test]
+    async fn a_rotated_token_is_stored() {
+        let base = fake_cloudkit(r#"{"ckWebAuthToken":"ROTATED"}"#).await;
+        let (relay, _rx, store) = relay(&base, Some("FIRST"));
+        relay.ck.as_ref().unwrap().request("users/caller", None).await.unwrap();
+        assert_eq!(relay.ck.as_ref().unwrap().token().as_deref(), Some("ROTATED"));
+        assert_eq!(store.lock().unwrap().state.relay.web_auth_token.as_deref(), Some("ROTATED"));
+    }
+
+    #[tokio::test]
+    async fn a_silent_mac_ends_the_session_with_a_timeout() {
+        let (relay, mut rx, _store) = relay("http://127.0.0.1:1", Some("T"));
+        relay.inner.lock().unwrap().connect_timeout = Duration::from_millis(50);
+        let _channel = relay.open_session(7, &mac());
+        assert_eq!(closed_failure(&mut rx).await, Some("relayTimedOut"));
+    }
+
+    #[tokio::test]
+    async fn a_failed_send_ends_the_session() {
+        let (relay, mut rx, _store) = relay("http://127.0.0.1:1", Some("T"));
+        let channel = relay.open_session(8, &mac());
+        channel.send(SignalMessage::Bye {});
+        assert_eq!(closed_failure(&mut rx).await, Some("relaySendFailed"));
+    }
+
+    #[tokio::test]
+    async fn three_taken_numbers_end_the_session() {
+        let base = fake_cloudkit(r#"{"records":[{"recordName":"x","serverErrorCode":"CONFLICT"}]}"#).await;
+        let (relay, mut rx, store) = relay(&base, Some("T"));
+        let channel = relay.open_session(9, &mac());
+        channel.send(SignalMessage::Bye {});
+        assert_eq!(closed_failure(&mut rx).await, Some("relaySendFailed"));
+        let seq: i64 = store.lock().unwrap().state.relay.out_seq.values().copied().sum();
+        assert_eq!(seq, SEND_ATTEMPTS as i64);
     }
 }

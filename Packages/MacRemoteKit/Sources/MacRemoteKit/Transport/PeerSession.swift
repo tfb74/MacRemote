@@ -53,6 +53,8 @@ public final class PeerSession: NSObject {
     private let bundlesCandidates: Bool
     private var gatheringComplete = false
     private var gatheringWaiters: [() -> Void] = []
+    /// The bundled SDP went out; candidates found after that are sent one by one.
+    private var sentBundledDescription = false
 
     public static let defaultIceServers = [
         RTCIceServer(urlStrings: ["stun:stun.l.google.com:19302", "stun:stun.cloudflare.com:3478"]),
@@ -275,6 +277,7 @@ public final class PeerSession: NSObject {
         let send = { [weak self] in
             guard let self, let sdp = self.peerConnection.localDescription?.sdp else { return }
             self.signaling.send(makeMessage(sdp))
+            self.sentBundledDescription = self.bundlesCandidates
         }
         guard bundlesCandidates else { return send() }
         DispatchQueue.main.async {
@@ -330,8 +333,14 @@ extension PeerSession: RTCPeerConnectionDelegate {
     }
 
     public func peerConnection(_ peerConnection: RTCPeerConnection, didGenerate candidate: RTCIceCandidate) {
-        guard !bundlesCandidates else { return }
-        signaling.send(.candidate(sdp: candidate.sdp, sdpMLineIndex: candidate.sdpMLineIndex, sdpMid: candidate.sdpMid))
+        let message = SignalMessage.candidate(sdp: candidate.sdp, sdpMLineIndex: candidate.sdpMLineIndex, sdpMid: candidate.sdpMid)
+        guard bundlesCandidates else { return signaling.send(message) }
+        // Found after the 3 s wait: not in the SDP that went out, so it must travel on its own.
+        // One found just before may arrive twice; adding a candidate twice is harmless.
+        DispatchQueue.main.async {
+            guard self.sentBundledDescription, !self.gatheringComplete else { return }
+            self.signaling.send(message)
+        }
     }
 
     public func peerConnection(_ peerConnection: RTCPeerConnection, didOpen dataChannel: RTCDataChannel) {

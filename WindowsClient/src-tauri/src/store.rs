@@ -90,15 +90,24 @@ impl Store {
         (base.join("MacRemote"), false)
     }
 
-    pub fn open() -> Self {
+    pub fn open() -> std::io::Result<Self> {
         let (dir, portable) = Self::data_dir();
         Self::open_in(dir, portable)
     }
 
-    pub fn open_in(dir: PathBuf, portable: bool) -> Self {
+    /// Only a missing `state.bin` means "new". Any other read error is returned, so a file we
+    /// can't read right now (locked, permissions, a passing I/O error) is never replaced.
+    pub fn open_in(dir: PathBuf, portable: bool) -> std::io::Result<Self> {
         let _ = std::fs::create_dir_all(&dir);
         let path = dir.join("state.bin");
-        let existing = std::fs::read(&path).ok();
+        let existing = match std::fs::read(&path) {
+            Ok(data) => Some(data),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+            Err(e) => {
+                log::error!("state.bin could not be read: {e}");
+                return Err(e);
+            }
+        };
         let mut state = existing
             .as_ref()
             .and_then(|data| unprotect(data))
@@ -126,7 +135,7 @@ impl Store {
         }
         let store = Store { path, dir, portable, state };
         store.save();
-        store
+        Ok(store)
     }
 
     fn identity_of(state: &State) -> Option<Identity> {
@@ -248,6 +257,34 @@ fn unprotect(data: &[u8]) -> Option<Vec<u8>> {
 }
 
 #[cfg(test)]
+mod read_error_tests {
+    use super::*;
+
+    /// A state file that exists but cannot be read now (here: a folder in its place) is no
+    /// reason to start over: opening fails and nothing is written.
+    #[test]
+    fn read_errors_do_not_overwrite_the_state() {
+        let dir = std::env::temp_dir().join(format!("macremote-store-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(dir.join("state.bin")).unwrap();
+        std::fs::write(dir.join("state.bin").join("keep"), b"x").unwrap();
+        assert!(Store::open_in(dir.clone(), true).is_err());
+        assert!(dir.join("state.bin").join("keep").exists());
+        let names: Vec<String> = std::fs::read_dir(&dir).unwrap().filter_map(|e| e.ok()).map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+        assert_eq!(names, vec!["state.bin".to_string()], "no new or moved-aside files");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_missing_file_starts_fresh() {
+        let dir = std::env::temp_dir().join(format!("macremote-store-{}", uuid::Uuid::new_v4()));
+        let store = Store::open_in(dir.clone(), true).unwrap();
+        assert!(!store.state.identity.is_empty());
+        assert!(dir.join("state.bin").exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+#[cfg(test)]
 mod unreadable_tests {
     use super::*;
 
@@ -256,7 +293,7 @@ mod unreadable_tests {
         let dir = std::env::temp_dir().join(format!("macremote-store-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("state.bin"), b"not a state file").unwrap();
-        let store = Store::open_in(dir.clone(), true);
+        let store = Store::open_in(dir.clone(), true).unwrap();
         assert!(!store.state.identity.is_empty(), "a fresh identity");
         let kept: Vec<_> = std::fs::read_dir(&dir)
             .unwrap()
@@ -269,7 +306,7 @@ mod unreadable_tests {
         // A readable file stays where it is and keeps its identity.
         let identity = store.state.identity.clone();
         drop(store);
-        let again = Store::open_in(dir.clone(), true);
+        let again = Store::open_in(dir.clone(), true).unwrap();
         assert_eq!(again.state.identity, identity);
         let _ = std::fs::remove_dir_all(&dir);
     }

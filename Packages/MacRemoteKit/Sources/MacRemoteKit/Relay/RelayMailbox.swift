@@ -260,9 +260,13 @@ public final class RelayMailbox {
         peers.contains { $0.id == id && $0.publicKey != publicKey }
     }
 
-    public func removePeer(id: String) {
-        PeerStore.remove(id: id)
+    /// `false` if the Keychain could not be changed; the device then stays paired.
+    @discardableResult
+    public func removePeer(id: String) -> Bool {
+        let removed = PeerStore.remove(id: id)
+        if !removed { Log.signaling.error("Keychain update failed; pairing not removed") }
         reloadPeers()
+        return removed
     }
 
     // MARK: Channels

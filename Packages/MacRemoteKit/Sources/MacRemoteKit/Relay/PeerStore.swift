@@ -117,11 +117,15 @@ public enum PeerStore {
         }
     }
 
-    /// Invalidates every authenticator entry made for the old secret.
-    @discardableResult
-    public static func resetTOTPSecret() -> Data {
+    /// Invalidates every authenticator entry made for the old secret. `nil` if the Keychain
+    /// could not store the new one: the old secret stays valid, also after a restart.
+    public static func resetTOTPSecret() -> Data? {
         let secret = TOTP.generateSecret()
-        _ = backing.save(secret, as: "totp")
+        let status = backing.save(secret, as: "totp")
+        guard status == errSecSuccess else {
+            Log.signaling.error("Keychain save of the new authenticator secret failed (\(status))")
+            return nil
+        }
         return secret
     }
 

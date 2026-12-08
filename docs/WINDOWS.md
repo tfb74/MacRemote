@@ -12,10 +12,18 @@ Zwei Varianten, beide ohne Administratorrechte:
 | `MacRemote-<Version>-Setup.exe` | Installation für den aktuellen Windows-Nutzer (Startmenü, Deinstallation über „Apps“). |
 | `MacRemote-<Version>-Portable.zip` | Entpacken und `MacRemote.exe` starten. Daten liegen in `data\` daneben (USB-Stick geeignet). |
 
-Downloads: [Releases](https://github.com/tfb74/MacRemote/releases). Sobald SignPath Foundation das Projekt freigegeben hat, sind Exe und Setup signiert (Herausgeber „SignPath Foundation“, D29). Bis dahin zeigt Windows beim ersten Start „Der Computer wurde durch Windows geschützt“ (SmartScreen): **Weitere Informationen → Trotzdem ausführen**. Firmen-PCs blockieren unsignierte Apps oft ganz. Ob die Datei echt ist, zeigt der Vergleich mit `SHA256SUMS.txt`:
+Downloads: [Releases](https://github.com/tfb74/MacRemote/releases). Exe und Setup sind von **SignPath Foundation** signiert (D29). Ob eine Datei echt ist, zeigt nur diese Signatur: Rechtsklick auf die Datei → **Eigenschaften → Digitale Signaturen**. Dort muss als Signaturgeber „SignPath Foundation“ stehen und unter „Details“ „Die digitale Signatur ist gültig“. In PowerShell:
+```powershell
+Get-AuthenticodeSignature .\MacRemote-0.1.0-Setup.exe | Format-List Status, SignerCertificate
+```
+`Status` muss `Valid` sein, der Signaturgeber `CN=SignPath Foundation, O=SignPath Foundation, …`. Fehlt die Signatur oder ist sie ungültig, die Datei nicht starten.
+
+`SHA256SUMS.txt` zeigt nur, dass eine Datei vollständig und unbeschädigt heruntergeladen wurde. Echtheit belegt sie nicht, denn sie liegt am selben Ort wie die Dateien und könnte mit ihnen zusammen ausgetauscht werden:
 ```powershell
 Get-FileHash .\MacRemote-0.1.0-Setup.exe -Algorithm SHA256
 ```
+v0.1.0 war das einzige unsignierte Release; dafür gibt es keinen Echtheitsnachweis.
+
 Beim ersten Start fragt die Windows-Firewall eventuell nach dem Zugriff auf **private Netzwerke**. Mit „Zulassen“ werden Macs im WLAN gefunden. Ohne diese Freigabe geht nur der Internet-Weg.
 
 Voraussetzung ist die Microsoft Edge WebView2 Runtime. Unter Windows 11 und aktuellem Windows 10 ist sie vorhanden; das Setup lädt sie sonst nach.
@@ -83,7 +91,7 @@ Offizielle Releases baut GitHub Actions (`.github/workflows/windows-release.yml`
 - Signieren: Secret `SIGNPATH_API_TOKEN` und Variable `SIGNPATH_ORGANIZATION_ID`. Fehlen sie, bleibt alles unsigniert. Signiert wird nur auf dem Standardzweig und für `v*`-Tags.
 - Ein Tag ohne Signatur bricht ab, und `publish` läuft nur, wenn `finish` die Signatur von SignPath Foundation an Exe und Setup bestätigt hat. Keine Einstellung schaltet das ab (D29). v0.1.0 war das einzige unsignierte Release.
 - Jobs: `build` (kompiliert, testet) → `sign-exe` → `package` (packt die Exe unverändert ins Setup, ohne neu zu kompilieren) → `sign-setup` → `finish` (Prüfungen, ZIP, Prüfsummen) → `publish`. Nur die Sign-Jobs sehen den SignPath-Token (Umgebung `signing`, nur Standardzweig und `v*`-Tags); sie führen keinen Projektcode aus.
-- Veröffentlicht wird im Job `publish` mit der Umgebung `release` (nur `v*`-Tags); der Nutzer gibt jedes Release dort frei. Ein Ruleset erlaubt nur Admins, `v*`-Tags anzulegen, zu verschieben oder zu löschen. Der Tag muss auf einem Commit des Standardzweigs liegen.
+- Veröffentlicht wird im Job `publish` mit der Umgebung `release` (nur `v*`-Tags). Freigeben darf nur der Nutzer als Required Reviewer, nie ein Agent; kein Agent-Token hat Release- oder Admin-Rechte. Ein Ruleset erlaubt nur Admins, `v*`-Tags anzulegen, zu verschieben oder zu löschen. Der Tag muss auf einem Commit des Standardzweigs liegen.
 - Offen: Der NSIS-Uninstaller im Setup bleibt unsigniert (er entsteht beim Packen; ihn zu signieren bräuchte eine Signatur mitten im NSIS-Lauf). Auf Rechnern mit Smart App Control kann das Deinstallieren darum blockiert werden.
 - Werkzeuge sind fest (Runner `windows-2025`, Rust 1.100.1, Node 22.23.5, tauri-cli 2.13.0) und werden bei jedem Lauf neu installiert; der Workflow nutzt keinen Cache. MSVC bindet den WebView2-Loader in die Exe; eine `WebView2Loader.dll` daneben bricht den Build ab. Das Setup wird mit `--no-binary-patching` gebaut, damit die signierte Exe darin unverändert bleibt; der Workflow prüft die Signatur der Exe im Setup.
 - In SignPath: Projekt `MacRemote`, Signing Policy `release-signing`, Artifact Configurations `exe` (eine PE-Datei) und `setup` (eine PE-Datei), Trusted Build System „GitHub.com“. Jede Anfrage gibt der Nutzer in SignPath frei; der Workflow wartet bis zu einer Stunde.
@@ -100,12 +108,12 @@ Einmalig richtet der Entwickler das in der CloudKit Console ein (nicht jeder Nut
    - Schutz geben allein die Security Roles und die Daten: `_world` darf nur lesen, `_icloud` nur anlegen, `_creator` nur eigene Records ändern. Relay-Records sind mit den Schlüsseln aus der Kopplung verschlüsselt; ohne sie erfährt man nur, dass es Records gibt und wann (Ausnahme: der Mac-Name im öffentlichen `host-`-Record, offener Punkt in `docs/legal/README.md`). Neue Record-Typen müssen das genauso halten.
    - Missbrauch (Fluten der Public DB) zeigt die CloudKit Console unter Usage. Dann Token austauschen: neuen Token anlegen, Secret ersetzen, Release bauen, alten Token löschen. Ältere Clients verlieren dann den Internet-Weg, bis sie aktualisiert sind; WLAN geht weiter.
 
-Ohne Token baut die App normal. Sie zeigt dann „kein Internetzugang eingerichtet“, und das WLAN funktioniert weiter. Zum Testen kann `cloudkit.json` mit `{"apiToken": "…", "environment": "development"}` im Datenordner liegen. Liegt der Mac im selben Netz, nimmt der Client das WLAN. Um den Relay-Weg trotzdem zu testen, einen Debug-Build mit `MACREMOTE_FORCE_RELAY=1` starten (Release-Builds kennen den Schalter nicht).
+Ohne Token baut die App normal. Sie zeigt dann „kein Internetzugang eingerichtet“, und das WLAN funktioniert weiter. Zum Testen kann in **Debug-Builds** `cloudkit.json` mit `{"apiToken": "…", "environment": "development"}` im Datenordner liegen; Release-Builds lesen die Datei nicht (sonst könnte eine Datei auf dem USB-Stick den eingebauten Token ersetzen). `environment` muss genau `development` oder `production` sein, sonst bleibt der Internet-Weg aus. Liegt der Mac im selben Netz, nimmt der Client das WLAN. Um den Relay-Weg trotzdem zu testen, einen Debug-Build mit `MACREMOTE_FORCE_RELAY=1` starten (Release-Builds kennen den Schalter nicht).
 
 ### Ereignisse Rust → Oberfläche
 | Ereignis | Inhalt |
 |---|---|
-| `session` | `{type}` mit `connecting`, `comparing{code, confirmHere, name}`, `waitingForMac`, `paired{mac, route}`, `accepted{route, mac}`, `needsCode{reason?, key?}`, `signal{message}`, `ended{reason, text?, key?}` |
+| `session` | `{type}` mit `connecting`, `comparing{code, confirmHere, name}`, `waitingForMac`, `paired{mac, route}`, `accepted{route, mac}`, `needsCode{reason?, key?}`, `signal{message}`, `ended{reason, text?, key?}` (über das Relay zusätzlich `relayTimedOut`: keine Antwort vom Mac in 60 s, und `relaySendFailed`: eine Nachricht ließ sich nicht schreiben) |
 | `macs-changed` | Liste neu laden (`macs`) |
 | `relay` | `{status: unconfigured \| signedOut \| ready \| error, message?}` |
 | `syskey` | `{code, down}`: abgefangene Systemtaste (`KeyboardEvent.code`) |

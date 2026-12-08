@@ -167,6 +167,12 @@ private struct DeviceSettings: View {
             SecurityLogSection(log: controller.securityLog)
         }
         .formStyle(.grouped)
+        .alert("Keychain Error", isPresented: Binding(get: { controller.unpairError != nil },
+                                                      set: { if !$0 { controller.unpairError = nil } })) {
+            Button("OK") {}
+        } message: {
+            Text(controller.unpairError ?? "")
+        }
     }
 }
 

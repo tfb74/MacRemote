@@ -53,6 +53,9 @@ public final class FileTransferManager: NSObject {
     /// Recently finished outgoing transfers, so a refusal that arrives late is still reported.
     private var finished: [(id: UUID, name: String)] = []
     private var incoming: [UUID: Incoming] = [:]
+    /// Every incoming id of this session: a finished file must not be overwritten by a new offer
+    /// with the same id while its delivery is still queued.
+    private var usedIncomingIDs: Set<UUID> = []
 
     private final class Outgoing {
         let id = UUID()
@@ -221,19 +224,20 @@ public final class FileTransferManager: NSObject {
         }
     }
 
-    private func receiveControl(_ control: FileControl) {
+    func receiveControl(_ control: FileControl) {
         switch control {
         case let .offer(id, name, size, purpose):
             // Never trust the sender's name as a path.
             let safeName = FileNames.safeIncomingName(name)
             // A repeated offer for a running transfer is ignored, not answered with a cancel.
             guard incoming[id] == nil else { return }
-            if let reason = refusal(size: size, purpose: purpose, isDuplicate: false) {
+            if let reason = refusal(size: size, purpose: purpose, isDuplicate: usedIncomingIDs.contains(id)) {
                 sendControl(.cancel(id: id))
                 notifyFailure(String(localized: "\(safeName) refused: \(reason)", bundle: KitLocalization.bundle,
                                      comment: "Incoming file refused; arguments are a file name and the reason."))
                 return
             }
+            usedIncomingIDs.insert(id)
             let folder = receiveDirectory.appendingPathComponent(id.uuidString)
             let url = folder.appendingPathComponent(safeName)
             do {
@@ -281,7 +285,7 @@ public final class FileTransferManager: NSObject {
         }
     }
 
-    private func receiveChunk(_ frame: Data) {
+    func receiveChunk(_ frame: Data) {
         guard frame.count > 16, let id = Self.uuid(frame.prefix(16)), let transfer = incoming[id] else { return }
         let data = frame.dropFirst(16)
         // More than announced: the size checks would mean nothing otherwise.
@@ -322,7 +326,8 @@ public final class FileTransferManager: NSObject {
             .resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?.volumeAvailableCapacityForImportantUsage
         // Space already promised to running transfers counts as taken.
         let promised = incoming.values.reduce(Int64(0)) { $0 + max($1.size - $1.received, 0) }
-        if let free, size > free - Self.reservedDiskSpace - promised { return String(localized: "not enough free space", bundle: KitLocalization.bundle, comment: "Reason an incoming file was refused.") }
+        // Unknown free space counts as none: better a refused file than a full disk.
+        if size > (free ?? 0) - Self.reservedDiskSpace - promised { return String(localized: "not enough free space", bundle: KitLocalization.bundle, comment: "Reason an incoming file was refused.") }
         return nil
     }
 

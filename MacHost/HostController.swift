@@ -97,6 +97,10 @@ final class HostController: ObservableObject {
     private var activePeerID: String?
     /// Latest file transfer line for the menu, e.g. "Received: report.pdf".
     @Published private(set) var transferStatus: String?
+    /// Shown when the Keychain refused a change asked for in the authenticator window.
+    @Published var authenticatorError: String?
+    /// Shown when the Keychain refused to remove a pairing.
+    @Published var unpairError: String?
     static let downloadFolder = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("MacRemote")
     /// Sent once the data channel is open if capture failed before.
@@ -203,7 +207,10 @@ final class HostController: ObservableObject {
     /// curtain (and the badge in pass-through mode) never take clicks and don't count.
     private func isOwnWindow(at point: CGPoint) -> Bool {
         guard let infos = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
-            as? [[String: Any]] else { return false }
+            as? [[String: Any]] else {
+            // Fail closed: without the window list, own windows cannot be told apart (D27).
+            return true
+        }
         let ownPID = ProcessInfo.processInfo.processIdentifier
         let windows = infos.compactMap { info -> OwnWindows.Window? in
             guard let owner = info[kCGWindowOwnerPID as String] as? pid_t, owner == ownPID,
@@ -313,19 +320,31 @@ final class HostController: ObservableObject {
     /// stops working, and so does everything that was granted with a code – pairings, session
     /// tokens and the running session.
     func resetAuthenticator() {
-        totp = TOTP(secret: PeerStore.resetTOTPSecret())
+        guard let secret = PeerStore.resetTOTPSecret() else {
+            authenticatorError = String(localized: "The new secret could not be saved in the Keychain. The old secret stays valid.",
+                                        comment: "Alert after generating a new authenticator secret failed.")
+            return
+        }
+        totp = TOTP(secret: secret)
         codeGuard = TOTPGuard(totp: totp)
         PeerStore.setSecret("", for: "totpGuard")
         updatePairingLock()
         sessionTokens = SessionTokens()
-        for peer in relay.peers { relay.removePeer(id: peer.id) }
+        let stillPaired = relay.peers.filter { !relay.removePeer(id: $0.id) }
+        if !stillPaired.isEmpty {
+            authenticatorError = String(localized: "The secret was replaced, but some devices could not be unpaired. Remove them in Settings.",
+                                        comment: "Alert after a new authenticator secret: removing pairings failed.")
+        }
         if channel != nil { disconnect() }
         objectWillChange.send()
     }
 
     func unpair(_ peer: PairedPeer) {
         sessionTokens.revoke(for: peer.id)
-        relay.removePeer(id: peer.id)
+        if !relay.removePeer(id: peer.id) {
+            unpairError = String(localized: "\(DisplayName.sanitized(peer.name)) could not be removed from the Keychain and stays paired.",
+                                 comment: "Alert when unpairing failed; argument is the device name.")
+        }
         if activePeerID == peer.id { disconnect() }
     }
 
@@ -736,6 +755,10 @@ final class HostController: ObservableObject {
                 channel.send(.iceConfig(servers: turn, relayOnly: relayOnly))
             }
             let capturer = ScreenCapturer(source: session.makeVideoSource())
+            capturer.onDisplayFallback = { [weak self] id in
+                self?.activeDisplayID = id
+                self?.injector.displayID = id
+            }
             self.session = session
             self.capturer = capturer
             session.startAsOfferer()
