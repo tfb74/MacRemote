@@ -2,6 +2,19 @@
 
 Neueste Einträge oben.
 
+## 2026-12-08 – Alle Richtungen geplant (D32)
+- Wunsch des Nutzers: Mac ↔ Windows, Windows ↔ Windows, Mac ↔ Mac, iOS → alles.
+- D32 angelegt, Nicht-Ziel „Windows als Host“ aufgehoben, Meilensteine M7 (Mac-Client), M8 (Windows-Host), M9 (Windows-Dienst, zurückgestellt) in GOALS.md und NEXT_STEPS.md.
+- Kein Code geändert.
+- Offen: Produktname, Machbarkeit WebRTC-Senden aus WebView2 (Schritt 30).
+
+## 2026-12-08 – Co-Modus am Mac statt schwarzem Vorhang (D31)
+- Wunsch des Nutzers: Der schwarze Sichtschutz stört; lieber gemeinsam am Mac arbeiten, nur Hinweis oben rechts.
+- Einstellung „Während der Fernsteuerung“: „Gemeinsam arbeiten“ (neu Standard) oder „Bildschirm verdecken“ (bisheriger Sichtschutz). Neuer UserDefaults-Schlüssel `coversScreenD31`, damit der alte Standard (an) nicht mitwandert.
+- Im Co-Modus bleibt der Bildschirm sichtbar und bedienbar; das Schild oben rechts (Gerät, Weg, „Trennen“) zeigt die Sitzung; Dimmen erst nach der Ruhezeit ohne lokale Eingabe (bestehender Pfad aus D24).
+- Geprüft: Build grün, Dev-Host neu gestartet, Schlüssel ungesetzt → Co-Modus.
+- Offen: Sitzung live mit iPad im Co-Modus (Schild, gleichzeitige Maus vor Ort und fern), Einstellungen-Ansicht ansehen, Spanisch prüfen.
+
 ## 2026-12-08 – iPhone und iPhone Duo im Simulator geprüft
 - Vorbedingungen (Skill `app-resizability`): Startbildschirm vorhanden, iPad alle vier Ausrichtungen, kein `UIRequiresFullScreen`; SwiftUI mit Scene-Lebenszyklus, keine Altlasten (`UIScreen.main`, `interfaceOrientation`, `userInterfaceIdiom`, Safe-Area-Annahmen).
 - iPhone Duo (iOS 27.2) zu, halb offen, offen: Zustimmung, Startseite, „Mac hinzufügen“ passen sich an, auch beim Auf-/Zuklappen mit offenem Dialog; keine schwarzen Ränder. Mac im WLAN gefunden.

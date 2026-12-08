@@ -1,7 +1,7 @@
 # Ziele
 
 ## Vision
-Einen Mac vom iPad oder iPhone aus steuern – wie TeamViewer, aber Apple-nativ, schnell und sicher. Funktioniert überall: im WLAN, über Mobilfunk, in fremden Netzen und auch dann, wenn der Mac in einem VPN hängt.
+Macs und Windows-PCs steuern – vom iPad, iPhone, Mac oder Windows-PC aus, in jeder Richtung (D32). Wie TeamViewer, aber schnell, sicher und ohne eigenen Server. Funktioniert überall: im WLAN, über Mobilfunk, in fremden Netzen und auch dann, wenn der Mac in einem VPN hängt.
 
 ## Produktziele
 1. **Steuerung**: flüssiges Live-Bild (≥ 30 fps, scharfer Text; Ausnahme, Entscheidung 2026-10-30: im Bildprofil „Automatisch“ darf die Rate auf 15 fps fallen bei Mobilfunk/Hotspot, Datensparmodus, Stromsparmodus, Wärme oder Akku ≤ 20 % ohne Ladekabel; „Beste Qualität“ bleibt jederzeit wählbar), Maus per Touch (Trackpad- und Direkt-Modus), Tastatur (Soft- und Hardware), Scrollen, Drag.
@@ -20,7 +20,7 @@ Einen Mac vom iPad oder iPhone aus steuern – wie TeamViewer, aber Apple-nativ,
 ## Nicht-Ziele (vorerst)
 - Steuerung des Login-/Sperrbildschirms (braucht privilegierten Helper).
 - Android.
-- Windows als Host (Windows-PC fernsteuern) – nur Windows als Client ist geplant (M6).
+- Windows: UAC-Abfragen, Sperr- und Anmeldebildschirm bedienen (braucht SYSTEM-Dienst mit Adminrechten, M9).
 - Audio-Streaming.
 
 ## Meilensteine
@@ -31,4 +31,7 @@ Einen Mac vom iPad oder iPhone aus steuern – wie TeamViewer, aber Apple-nativ,
 | M3 | Barrieren: TURN-Fallback für VPN/Firmennetze | offen – braucht Cloudflare-Account |
 | M4 | Mehrere Monitore, Zwischenablage (Text + Bild), Dateien | fertig |
 | M5 | Produktreife: Onboarding, Einstellungen, Notarisierung, TestFlight, CloudKit-Schema Production | Onboarding/Einstellungen fertig, Rest offen |
-| M6 | Windows-Client: portabel oder Installer ohne Adminrechte, erst WLAN, dann Internet (D28) | geplant |
+| M6 | Windows-Client: portabel oder Installer ohne Adminrechte, erst WLAN, dann Internet (D28) | Code steht, Tests offen |
+| M7 | Mac-Client: macOS-Ziel von `RemoteClient` (Mac → Mac, Mac → Windows) (D32) | geplant |
+| M8 | Windows-Host in der Windows-App, ohne Adminrechte (iOS/Mac/Windows → Windows) (D32) | geplant |
+| M9 | Optional: Windows-Dienst für UAC und Anmeldebildschirm (Adminrechte) | zurückgestellt |

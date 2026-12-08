@@ -124,8 +124,17 @@ private struct SecuritySettings: View {
                     Text("Did you not try to pair a device? Leave it locked – it opens again by itself.")
                 }
             }
-            Toggle("Cover the Mac’s screen during remote control", isOn: $controller.coversScreen)
-            Text("People at the Mac see a dark screen with a notice and the Disconnect button, not what you do; the iPad sees the screen as usual. Off: the display dims to minimum brightness after the energy saver’s display-sleep time without local use.")
+            Picker("During remote control", selection: $controller.coversScreen) {
+                Text("Work together").tag(false)
+                Text("Cover the screen").tag(true)
+            }
+            Group {
+                if controller.coversScreen {
+                    Text("People at the Mac see a dark screen with a notice and the Disconnect button, not what you do; the iPad sees the screen as usual.")
+                } else {
+                    Text("The Mac’s screen stays visible and usable: people at the Mac and the remote device can work at the same time. A badge at the top right shows who is connected and ends the session. Without local use, the display dims after the energy saver’s display-sleep time.")
+                }
+            }
                 .font(.caption)
                 .foregroundStyle(.secondary)
             Toggle("Require code for every connection", isOn: $controller.requiresCodeEachSession)

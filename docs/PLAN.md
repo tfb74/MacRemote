@@ -1,0 +1,44 @@
+# Gesamtplan (Stand 2026-12-08)
+
+Alle offenen und fehlenden Aufgaben in einer Liste. **A** = macht der Agent ohne Rückfrage, **N** = braucht den Nutzer (Gerät, Account, Entscheidung). Erledigtes wird hier abgehakt und im WORKLOG beschrieben. Entscheidungen: D32 (alle Richtungen).
+
+## Phase 0 – Aufräumen
+- [ ] A: Co-Modus (D31) bauen, prüfen, committen.
+
+## Phase 1 – Protokoll für alle Richtungen (D32)
+- [ ] A: Host meldet Plattform (`mac` / `windows`) im Handshake (`accepted`), optional, alte Clients ignorieren es. Swift, Rust, JS, Testvektoren, `PROTOCOL.md`.
+- [ ] A: Tastenregel festlegen: Der Host setzt Modifier 1:1 um (Mac: ⌘ ⌥ ⌃; Windows: command = Win, option = Alt, control = Strg). Der **Client** passt an: Ist der Host Windows, sendet iPad/Mac-Client ⌘ als Strg (Einstellung), der Windows-Client sendet Strg als Strg und Win als Win.
+- [ ] A: iPad-Client: Host-Plattform merken, Kürzel und Sondertastenleiste danach (Strg statt ⌘, „Win“ statt ⌘-Symbol).
+- [ ] A: Windows-Client: bei Windows-Host keine Strg/Win↔⌘-Vertauschung.
+
+## Phase 2 – Mac-Client (M7)
+- [ ] A: Ziel `MacClient` in `project.yml` (macOS 14), teilt `SessionController` und Startseite mit `RemoteClient` (`#if os(iOS)` an den wenigen UIKit-Stellen).
+- [ ] A: Mac-Sitzungsfenster: Video (`RTCMTLNSVideoView`), Maus absolut, Rad/Trackpad, Rechtsklick, Tastatur (Keycodes 1:1 vom Mac), Monitorwahl, Vollbild.
+- [ ] A: Zwischenablage (NSPasteboard), Dateien per Drag & Drop.
+- [ ] A: ⌘-Tab / ⌘-Leertaste abfangen (nur mit Bedienungshilfen-Freigabe, sonst Hinweis).
+- [ ] A: Übersetzungen de/es, Build grün, Start im WLAN gegen den Dev-Host (Logzeilen).
+- [ ] N: Mac → Mac mit zweitem Mac testen.
+
+## Phase 3 – Windows-Host (M8)
+- [ ] A: Machbarkeit: WebRTC-Senden. Entscheidung in D32 (WebView2 `getDisplayMedia` braucht Auswahl vor Ort → kein unbeaufsichtigter Zugriff; nativ in Rust mit webrtc-rs + H.264).
+- [ ] A: Tastenumsetzung `MacKeyCode` → Windows-Scancode (mit Tests, läuft auch auf dem Mac).
+- [ ] A: Eingabe per `SendInput` (Maus absolut über alle Monitore, Rad, Tasten, Text als Unicode).
+- [ ] A: Host-Rolle im Handshake/Kopplung (Gegenstück zum Client-Code in Rust), Sitzungs-Token, Authenticator.
+- [ ] A: Bildschirmaufnahme + H.264, Monitorliste, eigene Fenster ausschließen.
+- [ ] A: Bonjour-Anmeldung `_macremote._tcp`, Freigabe-Dialog und Host-Ansicht in der Windows-App.
+- [ ] A: Zwischenablage, Dateien, Relay-Record schreiben (Internet).
+- [ ] A: Cross-Build für Windows grün, `cargo test` grün.
+- [ ] N: Tests auf Windows 11: iPad → Windows, Mac → Windows, Windows → Windows.
+
+## Phase 4 – Bestehende offene Punkte
+- [ ] A: Sitzungs-Token auf dem iPad im Schlüsselbund (NEXT_STEPS 7).
+- [ ] A: Dateiübertragung: Abbrechen-Knopf (NEXT_STEPS 12).
+- [ ] N: iPad-Tests (Bedienung, Zoom, Mobilfunk, Akku-Messung T8).
+- [ ] N: Windows-Client-Tests auf Windows 10/11 (24), Sitzung übers Internet belegen.
+- [ ] N: SignPath-Antrag, Developer-ID-Zertifikat, Notarisierung, App Store Connect, CloudKit-Schema Production + Production-Token.
+- [ ] N: Mac-Name im öffentlichen `host-`-Record verschlüsseln oder weglassen (Entscheidung).
+- [ ] N: Cloudflare/TURN (zurückgestellt), Spanisch durch Muttersprachler.
+- [ ] N: Neuer Produktname (beschlossen, Auswahl später).
+
+## Fragen an den Nutzer
+Werden während der Arbeit hier gesammelt und am Ende gestellt.

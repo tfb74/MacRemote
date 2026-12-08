@@ -486,18 +486,19 @@
         }
       }
     },
-    "Cover the Mac’s screen during remote control" : {
+    "Cover the screen" : {
+      "comment" : "Picker option: Mac screen is covered black during a session.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bildschirm am Mac während der Fernsteuerung verdecken"
+            "value" : "Bildschirm verdecken"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Cubrir la pantalla del Mac durante el control remoto"
+            "value" : "Cubrir la pantalla"
           }
         }
       }
@@ -581,6 +582,23 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Listo"
+          }
+        }
+      }
+    },
+    "During remote control" : {
+      "comment" : "Settings picker: what the Mac's own screen shows during a session.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Während der Fernsteuerung"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Durante el control remoto"
           }
         }
       }
@@ -1294,18 +1312,19 @@
         }
       }
     },
-    "People at the Mac see a dark screen with a notice and the Disconnect button, not what you do; the iPad sees the screen as usual. Off: the display dims to minimum brightness after the energy saver’s display-sleep time without local use." : {
+    "People at the Mac see a dark screen with a notice and the Disconnect button, not what you do; the iPad sees the screen as usual." : {
+      "comment" : "Explains the 'Cover the screen' option.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wer am Mac sitzt, sieht einen dunklen Bildschirm mit Hinweis und „Trennen“-Knopf, aber nicht, was du tust; das iPad sieht den Bildschirm wie gewohnt. Aus: Der Bildschirm wird nach der Ruhezeit aus den Energieeinstellungen auf minimale Helligkeit gedimmt, wenn niemand den Mac vor Ort benutzt."
+            "value" : "Wer am Mac sitzt, sieht einen dunklen Bildschirm mit Hinweis und „Trennen“-Knopf, aber nicht, was du tust; das iPad sieht den Bildschirm wie gewohnt."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Quien esté frente al Mac verá una pantalla oscura con un aviso y el botón «Desconectar», pero no lo que haces; el iPad ve la pantalla como siempre. Desactivado: la pantalla baja al brillo mínimo tras el tiempo de reposo de la pantalla configurado en Ahorro de energía si nadie usa el Mac en local."
+            "value" : "Quien esté frente al Mac verá una pantalla oscura con un aviso y el botón «Desconectar», pero no lo que haces; el iPad ve la pantalla como siempre."
           }
         }
       }
@@ -2236,6 +2255,23 @@
         }
       }
     },
+    "The Mac’s screen stays visible and usable: people at the Mac and the remote device can work at the same time. A badge at the top right shows who is connected and ends the session. Without local use, the display dims after the energy saver’s display-sleep time." : {
+      "comment" : "Explains the 'Work together' option.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Bildschirm am Mac bleibt sichtbar und bedienbar: Wer am Mac sitzt und das entfernte Gerät können gleichzeitig arbeiten. Ein Schild oben rechts zeigt, wer verbunden ist, und beendet die Sitzung. Ohne Nutzung vor Ort wird der Bildschirm nach der Ruhezeit aus den Energieeinstellungen gedimmt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La pantalla del Mac sigue visible y utilizable: quien esté frente al Mac y el dispositivo remoto pueden trabajar a la vez. Una etiqueta arriba a la derecha muestra quién está conectado y termina la sesión. Si nadie usa el Mac en local, la pantalla se atenúa tras el tiempo de reposo configurado en Ahorro de energía."
+          }
+        }
+      }
+    },
     "The new language is used after a restart. A running remote session is disconnected." : {
       "comment" : "Alert message after changing the app language.",
       "localizations" : {
@@ -2456,6 +2492,23 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Te damos la bienvenida a MacRemote"
+          }
+        }
+      }
+    },
+    "Work together" : {
+      "comment" : "Picker option: Mac screen stays visible, both sides can work.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gemeinsam arbeiten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Trabajar juntos"
           }
         }
       }
