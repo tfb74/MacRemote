@@ -10,7 +10,8 @@ use crate::proto::messages::SignalMessage;
 use mdns_sd::{ServiceDaemon, ServiceInfo};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use super::media::{Link, MediaSession};
+use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::mpsc;
@@ -37,6 +38,38 @@ pub struct Server {
     save: Arc<SaveConfig>,
     next_id: AtomicU64,
     running: Mutex<Option<Running>>,
+    media: Mutex<Option<Arc<MediaSession>>>,
+    me: Weak<Server>,
+}
+
+/// The media session talks back to the server through this; a stale session (replaced by a
+/// newer one) is ignored.
+struct MediaLink {
+    server: Weak<Server>,
+    session: Mutex<Weak<MediaSession>>,
+}
+
+impl MediaLink {
+    fn current(&self) -> Option<Arc<Server>> {
+        let server = self.server.upgrade()?;
+        let mine = self.session.lock().unwrap().upgrade()?;
+        let current = server.media.lock().unwrap().clone()?;
+        Arc::ptr_eq(&mine, &current).then_some(server)
+    }
+}
+
+impl Link for MediaLink {
+    fn signal(&self, message: SignalMessage) {
+        if let Some(server) = self.current() {
+            server.run(|core| core.outgoing(message));
+        }
+    }
+
+    fn ended(&self) {
+        if let Some(server) = self.current() {
+            server.run(|core| core.end_session(true));
+        }
+    }
 }
 
 struct Running {
@@ -47,13 +80,15 @@ struct Running {
 
 impl Server {
     pub fn new(core: Core, events: Arc<dyn Events>, save: SaveConfig) -> Arc<Self> {
-        Arc::new(Server {
+        Arc::new_cyclic(|me| Server {
             core: Arc::new(Mutex::new(core)),
             senders: Arc::new(Mutex::new(HashMap::new())),
             events,
             save: Arc::new(save),
             next_id: AtomicU64::new(1),
             running: Mutex::new(None),
+            media: Mutex::new(None),
+            me: me.clone(),
         })
     }
 
@@ -190,6 +225,24 @@ impl Server {
                 Action::Save => {
                     let config = self.core.lock().unwrap().config.clone();
                     (self.save)(&config);
+                }
+                Action::StartMedia => {
+                    let link = Arc::new(MediaLink { server: self.me.clone(), session: Mutex::new(Weak::new()) });
+                    let session = MediaSession::start(Arc::clone(&link) as Arc<dyn Link>);
+                    *link.session.lock().unwrap() = Arc::downgrade(&session);
+                    if let Some(old) = self.media.lock().unwrap().replace(session) {
+                        tokio::spawn(async move { old.stop().await });
+                    }
+                }
+                Action::StopMedia => {
+                    if let Some(old) = self.media.lock().unwrap().take() {
+                        tokio::spawn(async move { old.stop().await });
+                    }
+                }
+                Action::ToMedia(message) => {
+                    if let Some(session) = self.media.lock().unwrap().as_ref() {
+                        session.handle(message);
+                    }
                 }
             }
         }

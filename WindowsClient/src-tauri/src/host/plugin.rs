@@ -2,12 +2,10 @@
 //! Commands are allowed for the main window only (capabilities/default.json, build.rs).
 
 use super::core::{Core, HostConfig};
-use super::inject::Injector;
 use super::server::{now, Server};
 use super::storage::{HostFile, Storage};
 use super::totp::{Purpose, Totp};
 use crate::controller::Events;
-use crate::proto::messages::SignalMessage;
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine;
 use serde_json::{json, Value};
@@ -29,7 +27,6 @@ pub struct Host {
     server: Arc<Server>,
     storage: Arc<Storage>,
     file: Arc<Mutex<HostFile>>,
-    injector: Mutex<Injector>,
     /// A new authenticator secret, used only after a code from it was entered.
     pending_secret: Mutex<Option<Vec<u8>>>,
 }
@@ -58,9 +55,7 @@ pub fn init() -> TauriPlugin<Wry> {
             confirm_pairing,
             unlock_pairing,
             remove_device,
-            signal,
             end_session,
-            input,
         ])
         .setup(|app, _api| {
             let (dir, _) = crate::store::Store::data_dir();
@@ -86,7 +81,7 @@ pub fn init() -> TauriPlugin<Wry> {
                 }),
             );
             let enabled = server.core.lock().unwrap().config.enabled;
-            app.manage(Host { server: Arc::clone(&server), storage, file, injector: Mutex::new(Injector::default()), pending_secret: Mutex::new(None) });
+            app.manage(Host { server: Arc::clone(&server), storage, file, pending_secret: Mutex::new(None) });
             if enabled {
                 let app = app.clone();
                 tauri::async_runtime::spawn(async move {
@@ -148,8 +143,8 @@ async fn set_enabled(enabled: bool, app: AppHandle, host: State<'_, Host>) -> Re
     if enabled {
         host.server.start(host.identity()).await?;
     } else {
+        host.server.run(|core| core.end_session(true));
         host.server.stop();
-        host.injector.lock().unwrap().release_all();
     }
     exclude_from_capture(&app, enabled);
     Ok(status(host))
@@ -210,27 +205,7 @@ fn remove_device(id: String, host: State<'_, Host>) {
     host.server.run(|core| core.remove_device(&id));
 }
 
-/// Offer and ICE candidates from the UI's peer connection.
-#[tauri::command]
-fn signal(message: Value, host: State<'_, Host>) -> Result<()> {
-    let message: SignalMessage = serde_json::from_value(message).map_err(|e| e.to_string())?;
-    host.server.run(|core| core.outgoing(message));
-    Ok(())
-}
-
 #[tauri::command]
 fn end_session(host: State<'_, Host>) {
     host.server.run(|core| core.end_session(true));
-    host.injector.lock().unwrap().release_all();
-}
-
-/// Input from the session's control channel; only while a session runs.
-#[tauri::command]
-fn input(message: Value, host: State<'_, Host>) {
-    if host.server.core.lock().unwrap().session.is_none() {
-        return;
-    }
-    if let Some(input) = super::input::parse(&message) {
-        host.injector.lock().unwrap().apply(input);
-    }
 }

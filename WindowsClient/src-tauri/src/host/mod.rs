@@ -4,11 +4,16 @@
 //! (`ui/host-session.js`), input injected here (`inject`).
 
 pub mod auth;
+pub mod capture;
+pub mod convert;
 pub mod core;
+pub mod encode;
 pub mod inject;
 pub mod input;
 pub mod keymap;
+pub mod media;
 pub mod plugin;
+pub mod rtc;
 pub mod server;
 pub mod storage;
 pub mod totp;

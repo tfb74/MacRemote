@@ -238,3 +238,9 @@ mod platform {
         false
     }
 }
+
+/// Size of the monitor that is captured and controlled (primary in stage 1).
+pub fn captured_monitor_size() -> (usize, usize) {
+    let r = platform::captured_monitor();
+    (r.width.max(0) as usize, r.height.max(0) as usize)
+}

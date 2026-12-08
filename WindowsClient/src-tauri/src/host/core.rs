@@ -62,6 +62,11 @@ pub enum Action {
     Emit(&'static str, Value),
     /// The config changed and must be stored.
     Save,
+    /// Build the WebRTC connection for the running session; it sends the offer.
+    StartMedia,
+    StopMedia,
+    /// Answer or candidate from the client for the WebRTC connection.
+    ToMedia(SignalMessage),
 }
 
 pub struct Core {
@@ -158,6 +163,7 @@ impl Core {
         }
         if self.session.as_ref().is_some_and(|s| s.connection == connection) {
             self.session = None;
+            actions.push(Action::StopMedia);
             actions.push(Action::Emit("host-session-ended", json!({})));
         }
         actions
@@ -205,7 +211,7 @@ impl Core {
             SignalMessage::Hello { device_id, code, .. } => self.hello(connection, device_id, code, now),
             SignalMessage::Bye {} if self.is_session(connection) => self.end_session(false),
             SignalMessage::Answer { .. } | SignalMessage::Candidate { .. } if self.is_session(connection) => {
-                vec![Action::Emit("host-signal", json!({ "message": message }))]
+                vec![Action::ToMedia(message)]
             }
             _ => vec![],
         }
@@ -360,6 +366,7 @@ impl Core {
         if let Some(old) = self.session.take() {
             actions.push(Action::Send(old.connection, SignalMessage::Bye {}));
             actions.push(Action::Close(old.connection));
+            actions.push(Action::StopMedia);
             actions.push(Action::Emit("host-session-ended", json!({})));
         }
         self.session = Some(Session { connection, device_id: device_id.clone(), name: peer.name.clone() });
@@ -368,11 +375,12 @@ impl Core {
             let token = self.tokens.issue(&device_id, now);
             actions.push(Action::Send(connection, SignalMessage::SessionToken { token }));
         }
+        actions.push(Action::StartMedia);
         actions.push(Action::Emit("host-session-started", json!({ "name": peer.name, "how": how.as_str() })));
         actions
     }
 
-    /// Offer and candidates from the UI's peer connection; nothing else leaves this way.
+    /// Offer and candidates from the WebRTC connection; nothing else leaves this way.
     pub fn outgoing(&mut self, message: SignalMessage) -> Vec<Action> {
         let Some(session) = &self.session else { return vec![] };
         match message {
@@ -389,6 +397,7 @@ impl Core {
             actions.push(Action::Send(session.connection, SignalMessage::Bye {}));
         }
         actions.push(Action::Close(session.connection));
+        actions.push(Action::StopMedia);
         actions.push(Action::Emit("host-session-ended", json!({})));
         actions
     }
@@ -457,6 +466,7 @@ mod tests {
         assert_eq!(messages[0], SignalMessage::Accepted { platform: Some("windows".into()) });
         assert!(matches!(messages[1], SignalMessage::SessionToken { .. }));
         assert_eq!(core.session.as_ref().unwrap().name, "iPad");
+        assert!(actions.contains(&Action::StartMedia));
     }
 
     #[test]
@@ -513,14 +523,15 @@ mod tests {
     }
 
     #[test]
-    fn only_offer_and_candidates_go_out_from_the_ui() {
+    fn only_offer_and_candidates_go_out_and_answers_go_to_media() {
         let mut core = core();
         pair(&mut core, 1, [1; 32]);
         core.message(1, SignalMessage::Hello { device_name: "iPad".into(), device_id: "IPAD".into(), code: None }, NOW);
         assert_eq!(core.outgoing(SignalMessage::Offer { sdp: "v=0".into() }).len(), 1);
         assert!(core.outgoing(SignalMessage::PairConfirmed {}).is_empty());
         let answer = core.message(1, SignalMessage::Answer { sdp: "v=0".into() }, NOW);
-        assert!(matches!(&answer[0], Action::Emit("host-signal", _)));
+        assert!(matches!(&answer[0], Action::ToMedia(SignalMessage::Answer { .. })));
+        assert!(core.end_session(true).contains(&Action::StopMedia));
     }
 
     #[test]
