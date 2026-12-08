@@ -2,6 +2,11 @@
 
 Neueste Einträge oben.
 
+## 2026-12-08 – CloudKit-Schema nach Production
+- Record-Typen `Device` und `Signal` (Reste aus M2, von keiner App mehr genutzt) aus Development gelöscht, damit sie nicht dauerhaft in Production landen (Entscheidung Nutzer).
+- Deployt: `Head`, `Host`, `Message`, `PairRequest` mit Indizes; Rollen `_world` lesen, `_icloud` anlegen, `_creator` schreiben.
+- Offen: Production-Token anlegen und in GitHub eintragen, `MACREMOTE_CK_ENVIRONMENT=production`. Bis dahin spricht der Windows-Client mit Development, Release-Apps (Mac, iOS) mit Production – sie sehen sich über iCloud nicht.
+
 ## 2026-12-08 – Windows-Host: Bild, Einbindung, Probelauf auf dem Mac (M8, D34)
 - Host-Kern (efc7e89): Handshake/Kopplung mit Zahlenvergleich, Authenticator (TOTP), Sitzungs-Token, Bonjour, Eingabe per `SendInput`, Tastenumsetzung.
 - Bild unbeaufsichtigt (595f267): DXGI Desktop Duplication mit Mauszeiger, BGRA→NV12, H.264 über Media Foundation, webrtc-rs mit `control`/`files`, Keyframe auf PLI, `displays` und `videoLimits`. Loopback-Test mit echtem webrtc-rs-Client: Steuernachricht und RTP kommen an.

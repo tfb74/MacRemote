@@ -41,4 +41,4 @@ Der erste Befehl fragt den Token ab, er landet so nicht in der Shell-History.
 
 ## Noch offen vor dem ersten signierten Release
 - ~~Mac-Name im öffentlichen `host-`-Record~~: erledigt (D33, 2026-12-08). Der Mac-Host mit dieser Änderung muss vor dem signierten Windows-Release ausgeliefert sein.
-- CloudKit-Schema nach Production deployen und `MACREMOTE_CK_ENVIRONMENT` auf `production` stellen, mit Production-Token.
+- CloudKit-Schema nach Production: deployt am 2026-12-08 (Head, Host, Message, PairRequest; ungenutzte `Device`/`Signal` vorher aus Development gelöscht). Noch offen: Production-Token anlegen, als `MACREMOTE_CK_API_TOKEN` eintragen, `MACREMOTE_CK_ENVIRONMENT` auf `production` stellen.

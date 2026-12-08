@@ -14,7 +14,8 @@
 - [x] Apple-ID-Anmeldung im Windows-Client (macOS-Debug-Build, Development) – klappt
 - [x] Kopplung übers Internet (Debug-Host, Development) – klappt, 2026-12-07
 - [ ] Sitzung übers Internet: im Mac-Log noch nicht belegt (erste Sitzung lief übers WLAN; Debug-Client mit `MACREMOTE_FORCE_RELAY=1` erzwingt den Relay-Weg)
-- [ ] Vor Release: Schema nach Production deployen, Production-Token anlegen
+- [x] Vor Release: Schema nach Production deployen (2026-12-08)
+- [ ] Vor Release: Production-Token anlegen, GitHub-Secret und `MACREMOTE_CK_ENVIRONMENT=production`
 - [x] Open Source (MIT), README mit Code signing policy, Windows-Release über GitHub Actions (D29)
 - [x] Repo öffentlich, Release-Workflow grün, erstes unsigniertes Release `v0.1.0` (2026-12-07)
 - [ ] SignPath Foundation: Antrag nach `docs/SIGNPATH.md` (Nutzer), dann `SIGNPATH_API_TOKEN` (Umgebung `signing`) und `SIGNPATH_ORGANIZATION_ID` setzen, `ALLOW_UNSIGNED_RELEASE` löschen, signiertes Release bauen

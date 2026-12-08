@@ -41,7 +41,7 @@ Alle offenen und fehlenden Aufgaben in einer Liste. **A** = macht der Agent ohne
 - [ ] A: Dateiübertragung: Abbrechen-Knopf (NEXT_STEPS 12).
 - [ ] N: iPad-Tests (Bedienung, Zoom, Mobilfunk, Akku-Messung T8).
 - [ ] N: Windows-Client-Tests auf Windows 10/11 (24), Sitzung übers Internet belegen.
-- [ ] N: SignPath-Antrag, Developer-ID-Zertifikat, Notarisierung, App Store Connect, CloudKit-Schema Production + Production-Token.
+- [ ] N: SignPath-Antrag, Developer-ID-Zertifikat, Notarisierung, App Store Connect, CloudKit-Schema Production (erledigt 2026-12-08) + Production-Token.
 - [x] N: Mac-Name im öffentlichen `host-`-Record: Platzhalter, echter Name versiegelt nach der Kopplung (D33).
 - [ ] N: Cloudflare/TURN (zurückgestellt), Spanisch durch Muttersprachler.
 - [ ] N: Neuer Produktname (beschlossen, Auswahl später).
