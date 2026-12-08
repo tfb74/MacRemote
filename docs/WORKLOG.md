@@ -2,6 +2,12 @@
 
 Neueste Einträge oben.
 
+## 2026-12-08 – Host-Plattform im Handshake (D32, Phase 1)
+- `accepted{platform?}` (`mac`/`windows`), Swift `HostPlatform` als String-Wrapper (unbekannte Werte brechen nichts), Rust `Accepted { platform }`, Testvektoren `accepted-mac`/`accepted-windows`, `PROTOCOL.md`.
+- Tastenregel: Host setzt 1:1 um; iPad tauscht für Windows-Hosts ⌘ ↔ ⌃ (`HostKeyMapping`), Sondertastenleiste zeigt dann Strg/Win/Alt. Windows-Client: kein Tausch bei Windows-Host, Tastenmenü mit Alt-Tab, Startmenü, Task-Manager, Win+L.
+- Geprüft: Kit 117 Tests, `cargo test`, JS-Tests (10), iPad- und Host-Build grün.
+- Offen: Ende-zu-Ende erst mit einem Windows-Host prüfbar.
+
 ## 2026-12-08 – Alle Richtungen geplant (D32)
 - Wunsch des Nutzers: Mac ↔ Windows, Windows ↔ Windows, Mac ↔ Mac, iOS → alles.
 - D32 angelegt, Nicht-Ziel „Windows als Host“ aufgehoben, Meilensteine M7 (Mac-Client), M8 (Windows-Host), M9 (Windows-Dienst, zurückgestellt) in GOALS.md und NEXT_STEPS.md.

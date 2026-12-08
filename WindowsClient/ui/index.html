@@ -84,10 +84,14 @@
       <div class="menu">
         <button id="keys-button" class="tool" data-t="sendKeys"></button>
         <div id="keys-menu" class="menu-items" hidden>
-          <button data-combo="cmdTab" data-t="cmdTab"></button>
-          <button data-combo="cmdSpace" data-t="cmdSpace"></button>
-          <button data-combo="missionControl" data-t="missionControl"></button>
-          <button data-combo="lock" data-t="ctrlAltDel"></button>
+          <button class="mac-only" data-combo="cmdTab" data-t="cmdTab"></button>
+          <button class="mac-only" data-combo="cmdSpace" data-t="cmdSpace"></button>
+          <button class="mac-only" data-combo="missionControl" data-t="missionControl"></button>
+          <button class="mac-only" data-combo="lock" data-t="ctrlAltDel"></button>
+          <button class="windows-only" data-combo="altTab" data-t="altTab"></button>
+          <button class="windows-only" data-combo="startMenu" data-t="startMenu"></button>
+          <button class="windows-only" data-combo="taskManager" data-t="taskManager"></button>
+          <button class="windows-only" data-combo="winLock" data-t="winLock"></button>
         </div>
       </div>
       <button id="send-file" class="tool" data-t="sendFile"></button>

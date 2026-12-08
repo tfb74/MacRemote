@@ -682,6 +682,23 @@
         }
       }
     },
+    "Ctrl" : {
+      "comment" : "Label of the Windows Control key in the special keys bar.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strg"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ctrl"
+          }
+        }
+      }
+    },
     "Currently: %@" : {
       "comment" : "Menu line in automatic picture mode; argument describes the current profile.",
       "localizations" : {

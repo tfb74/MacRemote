@@ -594,7 +594,7 @@ public final class RelayMailbox {
             send(.denied(reason: reason.text, key: reason), over: reply, session: "pairing")
         } else if addPeer(peer) {
             Log.signaling.info("Paired with \(request.deviceName, privacy: .public)")
-            send(.accepted, over: reply, session: "pairing")
+            send(.accepted(platform: .mac), over: reply, session: "pairing")
         } else {
             Log.signaling.error("Pairing could not be stored")
             send(.denied(reason: DenialReason.macNotReady.text, key: .macNotReady), over: reply, session: "pairing")

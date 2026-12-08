@@ -41,6 +41,7 @@ const TEXTS = {
     // Session
     displays: 'Display', sendFile: 'Send file…', fullscreen: 'Full screen', disconnect: 'Disconnect',
     sendKeys: 'Keys', ctrlAltDel: 'Lock screen (⌃⌘Q)', cmdTab: '⌘ Tab', cmdSpace: '⌘ Space', missionControl: 'Mission Control',
+    altTab: 'Alt Tab', startMenu: 'Start menu (Win)', taskManager: 'Task Manager (Ctrl+Shift+Esc)', winLock: 'Lock screen (Win+L)',
     screenLocked: 'The Mac’s screen is locked. Type your Mac password to unlock it.',
     route_lan: 'Local network', route_relay: 'Internet',
     sending: 'Sending “{name}” … {percent} %', sent: '“{name}” sent.', sendFailed: 'Sending “{name}” failed.',
@@ -123,6 +124,7 @@ const TEXTS = {
     portable: 'portabel', version: 'Version {version}',
     displays: 'Bildschirm', sendFile: 'Datei senden …', fullscreen: 'Vollbild', disconnect: 'Trennen',
     sendKeys: 'Tasten', ctrlAltDel: 'Bildschirm sperren (⌃⌘Q)', cmdTab: '⌘ Tab', cmdSpace: '⌘ Leertaste', missionControl: 'Mission Control',
+    altTab: 'Alt Tab', startMenu: 'Startmenü (Win)', taskManager: 'Task-Manager (Strg+Umschalt+Esc)', winLock: 'Bildschirm sperren (Win+L)',
     screenLocked: 'Der Bildschirm des Macs ist gesperrt. Tippe dein Mac-Passwort, um ihn zu entsperren.',
     route_lan: 'Lokales Netzwerk', route_relay: 'Internet',
     sending: 'Sende „{name}“ … {percent} %', sent: '„{name}“ gesendet.', sendFailed: 'Senden von „{name}“ fehlgeschlagen.',
@@ -202,6 +204,7 @@ const TEXTS = {
     portable: 'portátil', version: 'Versión {version}',
     displays: 'Pantalla', sendFile: 'Enviar archivo…', fullscreen: 'Pantalla completa', disconnect: 'Desconectar',
     sendKeys: 'Teclas', ctrlAltDel: 'Bloquear pantalla (⌃⌘Q)', cmdTab: '⌘ Tab', cmdSpace: '⌘ Espacio', missionControl: 'Mission Control',
+    altTab: 'Alt Tab', startMenu: 'Menú Inicio (Win)', taskManager: 'Administrador de tareas (Ctrl+Mayús+Esc)', winLock: 'Bloquear pantalla (Win+L)',
     screenLocked: 'La pantalla del Mac está bloqueada. Escribe la contraseña del Mac para desbloquearla.',
     route_lan: 'Red local', route_relay: 'Internet',
     sending: 'Enviando «{name}» … {percent} %', sent: '«{name}» enviado.', sendFailed: 'No se pudo enviar «{name}».',

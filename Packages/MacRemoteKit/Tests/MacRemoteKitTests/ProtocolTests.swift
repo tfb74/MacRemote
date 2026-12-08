@@ -69,3 +69,36 @@ final class ProtocolTests: XCTestCase {
         XCTAssertNil(MacKeyCode.forCharacter("ü"))
     }
 }
+
+/// D32: the host's platform in `accepted`, and the ⌘ ↔ ⌃ swap for Windows hosts.
+final class HostPlatformTests: XCTestCase {
+    func testAcceptedWithoutPlatformStillDecodes() throws {
+        let old = Data("{\"accepted\":{}}".utf8)
+        XCTAssertEqual(try MessageCoder.decode(SignalMessage.self, from: old), .accepted(platform: nil))
+        XCTAssertEqual(try MessageCoder.encode(SignalMessage.accepted()), old)
+    }
+
+    func testUnknownPlatformDecodes() throws {
+        let newer = Data("{\"accepted\":{\"platform\":\"linux\"}}".utf8)
+        guard case let .accepted(platform) = try MessageCoder.decode(SignalMessage.self, from: newer) else {
+            return XCTFail("not accepted")
+        }
+        XCTAssertEqual(platform?.rawValue, "linux")
+        XCTAssertFalse(platform!.usesControlForShortcuts)
+    }
+
+    func testMacHostKeepsKeys() {
+        let (code, modifiers) = HostKeyMapping.adapt(code: 8, modifiers: [.command, .shift], for: .mac)
+        XCTAssertEqual(code, 8)
+        XCTAssertEqual(modifiers, [.command, .shift])
+    }
+
+    func testWindowsHostSwapsCommandAndControl() {
+        let (code, modifiers) = HostKeyMapping.adapt(code: 8, modifiers: [.command, .shift], for: .windows)
+        XCTAssertEqual(code, 8)
+        XCTAssertEqual(modifiers, [.control, .shift])
+        XCTAssertEqual(HostKeyMapping.adapt(code: MacKeyCode.command, modifiers: [.command], for: .windows).0, MacKeyCode.control)
+        XCTAssertEqual(HostKeyMapping.adapt(code: MacKeyCode.rightControl, modifiers: [.control], for: .windows).0, MacKeyCode.rightCommand)
+        XCTAssertEqual(HostKeyMapping.adapt(code: 0, modifiers: [.control], for: .windows).1, [.command])
+    }
+}

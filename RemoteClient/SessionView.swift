@@ -439,10 +439,18 @@ private struct SpecialKeysBar: View {
             HStack(spacing: 8) {
                 key("esc") { controller.sendKey(MacKeyCode.escape) }
                 key("⇥") { controller.sendKey(MacKeyCode.tab) }
-                modifier("⌃", .control)
-                modifier("⌥", .option)
-                modifier("⇧", .shift)
-                modifier("⌘", .command)
+                if controller.hostPlatform.usesControlForShortcuts {
+                    // Windows host: keys are swapped ⌘ ↔ ⌃ on the way (D32).
+                    modifier(String(localized: "Ctrl", comment: "Label of the Windows Control key in the special keys bar."), .command)
+                    modifier("Win", .control)
+                    modifier("Alt", .option)
+                    modifier("⇧", .shift)
+                } else {
+                    modifier("⌃", .control)
+                    modifier("⌥", .option)
+                    modifier("⇧", .shift)
+                    modifier("⌘", .command)
+                }
                 key("←") { controller.sendKey(MacKeyCode.leftArrow) }
                 key("↑") { controller.sendKey(MacKeyCode.upArrow) }
                 key("↓") { controller.sendKey(MacKeyCode.downArrow) }

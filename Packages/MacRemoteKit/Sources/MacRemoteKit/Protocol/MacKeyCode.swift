@@ -13,6 +13,8 @@ public enum MacKeyCode {
     public static let shift: UInt16 = 56
     public static let option: UInt16 = 58
     public static let control: UInt16 = 59
+    public static let rightCommand: UInt16 = 54
+    public static let rightControl: UInt16 = 62
     public static let forwardDelete: UInt16 = 117
     public static let home: UInt16 = 115
     public static let end: UInt16 = 119
@@ -72,4 +74,25 @@ public enum MacKeyCode {
         table.merge(others) { _, new in new }
         return table
     }()
+}
+
+/// Adapts keys from an Apple keyboard to the host (D32). The host applies keys 1:1
+/// (Windows: command = Win, control = Ctrl), so Apple clients swap ⌘ and ⌃ for a Windows host:
+/// ⌘C copies there as it does on a Mac, and ⌃ reaches the Win key.
+public enum HostKeyMapping {
+    public static func adapt(code: UInt16, modifiers: KeyModifiers, for platform: HostPlatform) -> (UInt16, KeyModifiers) {
+        guard platform.usesControlForShortcuts else { return (code, modifiers) }
+        let swappedCode: UInt16
+        switch code {
+        case MacKeyCode.command: swappedCode = MacKeyCode.control
+        case MacKeyCode.rightCommand: swappedCode = MacKeyCode.rightControl
+        case MacKeyCode.control: swappedCode = MacKeyCode.command
+        case MacKeyCode.rightControl: swappedCode = MacKeyCode.rightCommand
+        default: swappedCode = code
+        }
+        var swapped = modifiers.subtracting([.command, .control])
+        if modifiers.contains(.command) { swapped.insert(.control) }
+        if modifiers.contains(.control) { swapped.insert(.command) }
+        return (swappedCode, swapped)
+    }
 }

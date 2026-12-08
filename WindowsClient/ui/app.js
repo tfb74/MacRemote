@@ -410,8 +410,12 @@ function startSession(event) {
   $('session-name').textContent = mac.name;
   $('session-route').textContent = t(`route_${event.route}`);
   appWindow.setTitle(`MacRemote – ${mac.name}`).catch(() => {});
+  // Windows host (D32): Ctrl stays Ctrl and Win stays Win, no swap to ⌘.
+  const platform = event.platform ?? 'mac';
+  $('keys-menu').dataset.platform = platform;
   session = new Session({
-    mac, route: event.route, settings: { ...settings }, invoke,
+    mac, route: event.route, platform,
+    settings: { ...settings, ctrlAsCommand: settings.ctrlAsCommand && platform !== 'windows' }, invoke,
     toast,
     onEnd: (reason) => {
       invoke('disconnect').catch(() => {});

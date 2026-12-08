@@ -83,8 +83,12 @@ pub enum SignalMessage {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         code: Option<String>,
     },
+    /// `platform` is "mac" or "windows" (D32); older hosts leave it out (then it is a Mac).
     #[serde(rename = "accepted")]
-    Accepted {},
+    Accepted {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        platform: Option<String>,
+    },
     #[serde(rename = "rejected")]
     Rejected {},
     #[serde(rename = "codeRequired")]

@@ -680,7 +680,7 @@ final class HostController: ObservableObject {
             channel = connection
             activePeerID = peer.id
             clientName = DisplayName.sanitized(peer.name)
-            connection.send(.accepted)
+            connection.send(.accepted(platform: .mac))
             let route = connection is RelaySignalingChannel
                 ? String(localized: "Via iCloud", comment: "How the remote device connected; shown in the session badge.")
                 : String(localized: "On Wi-Fi", comment: "How the remote device connected; shown in the session badge.")

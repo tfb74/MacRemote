@@ -96,3 +96,7 @@ input:focus, select:focus, button:focus-visible { outline: 2px solid var(--accen
 body.fs .toolbar { position: absolute; top: 0; left: 50%; transform: translate(-50%, -100%); transition: transform 0.15s; border-radius: 0 0 8px 8px; z-index: 5; }
 body.fs .toolbar.peek, body.fs .toolbar:hover { transform: translate(-50%, 0); }
 #session { position: relative; }
+
+/* Shortcuts menu by host platform (D32). */
+#keys-menu[data-platform="windows"] .mac-only,
+#keys-menu:not([data-platform="windows"]) .windows-only { display: none; }

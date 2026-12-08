@@ -6,7 +6,9 @@ public enum SignalMessage: Codable, Equatable, Sendable {
     /// `deviceID` is a stable per-installation ID the host can remember as trusted.
     /// `code` is the current authenticator code, if the user entered one (D13).
     case hello(deviceName: String, deviceID: String, code: String?)
-    case accepted
+    /// `platform` tells the client what it controls, so it can map shortcuts (D32).
+    /// Optional: older hosts leave it out (then it is a Mac), older clients ignore it.
+    case accepted(platform: HostPlatform? = nil)
     case rejected
     /// The Mac wants an authenticator code for this session.
     case codeRequired
@@ -34,6 +36,24 @@ public enum SignalMessage: Codable, Equatable, Sendable {
     case pairConfirmed
     /// Host → client before the offer: extra ICE servers (TURN) and whether to force the relay (D16).
     case iceConfig(servers: [IceServerConfig], relayOnly: Bool)
+}
+
+/// The operating system of the host (D32). A string wrapper, not an enum, so a value from a
+/// newer host still decodes and the session goes on; unknown platforms count as a Mac.
+public struct HostPlatform: RawRepresentable, Codable, Hashable, Sendable {
+    public let rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws { rawValue = try decoder.singleValueContainer().decode(String.self) }
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
+
+    public static let mac = HostPlatform(rawValue: "mac")
+    public static let windows = HostPlatform(rawValue: "windows")
+
+    /// Windows hosts take Ctrl where a Mac takes ⌘ (D32).
+    public var usesControlForShortcuts: Bool { self == .windows }
 }
 
 /// Transport for `SignalMessage`s: `SecureConnection` in the LAN, `RelaySignalingChannel`

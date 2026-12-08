@@ -394,7 +394,7 @@ impl Controller {
                 let name = mac.name.clone();
                 self.emit(json!({ "type": "comparing", "code": code, "confirmHere": false, "name": name }));
             }
-            (Mode::RelayPairing(mac), SignalMessage::Accepted {}) => {
+            (Mode::RelayPairing(mac), SignalMessage::Accepted { .. }) => {
                 let mac = mac.clone();
                 if !self.store.lock().unwrap().add_mac(mac.clone()) {
                     return self.end("macIdTaken", json!({}));
@@ -405,11 +405,12 @@ impl Controller {
             }
 
             // Session.
-            (Mode::Session, SignalMessage::Accepted {}) => {
+            (Mode::Session, SignalMessage::Accepted { platform }) => {
                 current.accepted = true;
                 let route = current.channel.route;
                 let mac = current.mac.clone();
-                self.emit(json!({ "type": "accepted", "route": route, "mac": mac }));
+                let platform = platform.unwrap_or_else(|| "mac".into());
+                self.emit(json!({ "type": "accepted", "route": route, "mac": mac, "platform": platform }));
             }
             (Mode::Session, SignalMessage::SessionToken { token }) => {
                 if let Some(mac) = &current.mac {

@@ -51,6 +51,8 @@ final class SessionController: ObservableObject {
     private var keyboardRequestedUntil: Date?
     /// Modifiers tapped in the special-keys bar, applied to the next key.
     @Published var stickyModifiers: KeyModifiers = []
+    /// What the client controls; from `accepted` (D32). Keys are swapped ⌘ ↔ ⌃ for Windows.
+    @Published private(set) var hostPlatform: HostPlatform = .mac
 
     /// Magnification of the remote screen (1 = fit).
     @Published private(set) var zoom: CGFloat = 1
@@ -513,13 +515,14 @@ final class SessionController: ObservableObject {
     // MARK: Keyboard
 
     func sendKey(_ code: UInt16, modifiers: KeyModifiers = []) {
-        let all = modifiers.union(stickyModifiers)
+        let (code, all) = HostKeyMapping.adapt(code: code, modifiers: modifiers.union(stickyModifiers), for: hostPlatform)
         stickyModifiers = []
         session?.send(.key(code: code, isDown: true, modifiers: all))
         session?.send(.key(code: code, isDown: false, modifiers: all))
     }
 
     func sendKey(_ code: UInt16, isDown: Bool, modifiers: KeyModifiers) {
+        let (code, modifiers) = HostKeyMapping.adapt(code: code, modifiers: modifiers, for: hostPlatform)
         session?.send(.key(code: code, isDown: isDown, modifiers: modifiers))
     }
 
@@ -542,7 +545,8 @@ final class SessionController: ObservableObject {
 
     private func handleSignal(_ message: SignalMessage) {
         switch message {
-        case .accepted:
+        case let .accepted(platform):
+            hostPlatform = platform ?? .mac
             if !lastHelloHadCode, target.route.isCloud { macAllowsNoCode = true }
             status = .connecting
         case .rejected:

@@ -3,13 +3,13 @@
 Alle offenen und fehlenden Aufgaben in einer Liste. **A** = macht der Agent ohne Rückfrage, **N** = braucht den Nutzer (Gerät, Account, Entscheidung). Erledigtes wird hier abgehakt und im WORKLOG beschrieben. Entscheidungen: D32 (alle Richtungen).
 
 ## Phase 0 – Aufräumen
-- [ ] A: Co-Modus (D31) bauen, prüfen, committen.
+- [x] A: Co-Modus (D31) bauen, prüfen, committen.
 
 ## Phase 1 – Protokoll für alle Richtungen (D32)
-- [ ] A: Host meldet Plattform (`mac` / `windows`) im Handshake (`accepted`), optional, alte Clients ignorieren es. Swift, Rust, JS, Testvektoren, `PROTOCOL.md`.
-- [ ] A: Tastenregel festlegen: Der Host setzt Modifier 1:1 um (Mac: ⌘ ⌥ ⌃; Windows: command = Win, option = Alt, control = Strg). Der **Client** passt an: Ist der Host Windows, sendet iPad/Mac-Client ⌘ als Strg (Einstellung), der Windows-Client sendet Strg als Strg und Win als Win.
-- [ ] A: iPad-Client: Host-Plattform merken, Kürzel und Sondertastenleiste danach (Strg statt ⌘, „Win“ statt ⌘-Symbol).
-- [ ] A: Windows-Client: bei Windows-Host keine Strg/Win↔⌘-Vertauschung.
+- [x] A: Host meldet Plattform (`mac` / `windows`) im Handshake (`accepted`), optional, alte Clients ignorieren es. Swift, Rust, JS, Testvektoren, `PROTOCOL.md`.
+- [x] A: Tastenregel festlegen: Der Host setzt Modifier 1:1 um (Mac: ⌘ ⌥ ⌃; Windows: command = Win, option = Alt, control = Strg). Der **Client** passt an: Ist der Host Windows, sendet iPad/Mac-Client ⌘ als Strg (Einstellung), der Windows-Client sendet Strg als Strg und Win als Win.
+- [x] A: iPad-Client: Host-Plattform merken, Kürzel und Sondertastenleiste danach (Strg statt ⌘, „Win“ statt ⌘-Symbol).
+- [x] A: Windows-Client: bei Windows-Host keine Strg/Win↔⌘-Vertauschung.
 
 ## Phase 2 – Mac-Client (M7)
 - [ ] A: Ziel `MacClient` in `project.yml` (macOS 14), teilt `SessionController` und Startseite mit `RemoteClient` (`#if os(iOS)` an den wenigen UIKit-Stellen).

@@ -64,7 +64,7 @@ Swift-`Codable`-Regeln, die jeder Client nachbauen muss:
 
 Alle Fälle stehen mit Beispiel in den Vektoren unter `messages` (Kanal `signaling`, `control`, `files`). Kurzfassung:
 
-**Signaling** (`SignalMessage`): `hello{deviceName, deviceID, code?}`, `accepted`, `rejected`, `codeRequired`, `denied{reason, key?}`, `sessionToken{_0}`, `offer{sdp}`, `answer{sdp}`, `candidate{sdp, sdpMLineIndex, sdpMid?}`, `bye`, `pairRequest{deviceName, deviceID, publicKey, code}`, `pairInfo{deviceID, name, publicKey, macID, commitment}`, `pairNonce{_0}`, `pairReveal{_0}`, `pairConfirmed`, `iceConfig{servers[{urls, username?, credential?}], relayOnly}`.
+**Signaling** (`SignalMessage`): `hello{deviceName, deviceID, code?}`, `accepted{platform?}`, `rejected`, `codeRequired`, `denied{reason, key?}`, `sessionToken{_0}`, `offer{sdp}`, `answer{sdp}`, `candidate{sdp, sdpMLineIndex, sdpMid?}`, `bye`, `pairRequest{deviceName, deviceID, publicKey, code}`, `pairInfo{deviceID, name, publicKey, macID, commitment}`, `pairNonce{_0}`, `pairReveal{_0}`, `pairConfirmed`, `iceConfig{servers[{urls, username?, credential?}], relayOnly}`.
 
 **Steuerung** (`ControlMessage`, Kanal `control`): Host → Client `displays{_0:[{id, name, width, height}], activeID}`, `cursorPosition{x, y}`, `notice{_0, key?}`, `info{_0, key?}`, `textFocus{_0}`, `wakeInfo{_0:{interfaces[{macAddress, ipv4, broadcast?}]}}`, `screenLocked{_0}`; beide Richtungen `clipboard{_0}` (max. 100 000 Zeichen); Client → Host `selectDisplay{_0}`, `pointerMove{x, y}`, `mouseButton{_0: "left"|"right", isDown}`, `click{_0, count}`, `scroll{dx, dy}`, `key{code, isDown, modifiers}`, `text{_0}`, `videoLimits{_0:{maxFramesPerSecond, maxPixelDimension, maxBitrateKbps, isPaused}}`.
 - Zeigerkoordinaten sind auf 0…1 des aktiven Displays normiert.
@@ -74,7 +74,7 @@ Alle Fälle stehen mit Beispiel in den Vektoren unter `messages` (Kanal `signali
 
 ### Anmelden (`hello`)
 1. Client sendet `hello`. `code` ist leer, ein 6-stelliger Authenticator-Code oder `t:<Token>` (Sitzungs-Token aus einer früheren Sitzung).
-2. Host antwortet `accepted`, `codeRequired` (dann schließt er; mit Code neu verbinden), `denied{reason, key}` oder `rejected`. Nach einer Anmeldung mit Code oder direkt nach dem Koppeln schickt er zusätzlich `sessionToken` (gilt 12 h, nur für diese Geräte-ID, nur im Speicher des Macs).
+2. Host antwortet `accepted{platform}` (`"mac"` oder `"windows"`, D32; fehlt das Feld, ist es ein Mac; unbekannte Werte nicht ablehnen), `codeRequired` (dann schließt er; mit Code neu verbinden), `denied{reason, key}` oder `rejected`. Nach einer Anmeldung mit Code oder direkt nach dem Koppeln schickt er zusätzlich `sessionToken` (gilt 12 h, nur für diese Geräte-ID, nur im Speicher des Macs).
 3. Host sendet ggf. `iceConfig` (Client muss die Server übernehmen, **bevor** das Offer kommt; nur STUN/TURN unter `cloudflare.com` annehmen, max. 4 Server × 8 URLs), dann `offer`. Client antwortet `answer`. Im WLAN folgen einzelne `candidate`s (Trickle-ICE); über das Relay steckt alles in der SDP (Sammeln bis fertig, höchstens 3 s).
 4. `bye` beendet die Sitzung von beiden Seiten.
 
@@ -139,3 +139,7 @@ RFC 6238: HMAC-SHA1, 6 Ziffern, 30-s-Schritte, ±1 Schritt Toleranz, jeder Schri
 
 ## 8. Testschlüssel der Vektoren
 Private Schlüssel = `SHA256("macremote-vector:<Name>")` für `client-identity`, `client-ephemeral`, `host-identity`, `host-ephemeral`; Nonces ebenso (`host-nonce`, `client-nonce`, `relay-nonce-1/2`, letztere auf 12 Bytes gekürzt). Alle Byte-Folgen in der Datei sind Hex in Kleinbuchstaben.
+
+## Host-Plattform und Tasten (D32)
+- Der Host setzt `key`-Nachrichten 1:1 um. Auf einem Windows-Host gilt: `command` (55/54) = Win-Taste, `control` (59/62) = Strg, `option` (58/61) = Alt, `shift` = Umschalt. Tastencodes bleiben `MacKeyCode`; der Host rechnet sie in Scancodes um.
+- Clients mit Apple-Tastatur (iPad, Mac) tauschen für einen Windows-Host ⌘ ↔ ⌃ (Code und Modifier-Bit), damit ⌘C dort kopiert. Der Windows-Client sendet für einen Windows-Host Strg als `control` und Win als `command`, also ohne Tausch.
