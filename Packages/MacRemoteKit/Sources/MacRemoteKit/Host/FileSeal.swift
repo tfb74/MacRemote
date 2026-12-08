@@ -16,4 +16,12 @@ public enum FileSeal {
         guard let data else { return false }
         return digest(data) == storedDigest
     }
+
+    /// File name of the security log. Each app seals its log in its own Keychain, so the Dev build
+    /// (D30) must not share the release's file; the release keeps the original name.
+    public static func securityLogName(bundleID: String?, releaseBundleID: String?) -> String {
+        guard let bundleID, !bundleID.isEmpty, bundleID != releaseBundleID else { return "security-log.json" }
+        let safe = bundleID.filter { $0.isLetter || $0.isNumber || $0 == "." || $0 == "-" }
+        return "security-log-\(safe).json"
+    }
 }

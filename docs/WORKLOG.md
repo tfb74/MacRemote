@@ -2,6 +2,12 @@
 
 Neueste Einträge oben.
 
+## 2026-12-08 – Review-Funde zu D30/D29 behoben
+- Debug-Host mit Hardened Runtime; Restrisiko Debugger (`get-task-allow`) in D30 benannt.
+- Sicherheitsprotokoll pro App (`FileSeal.securityLogName`, getestet); Release-ID nur noch in project.yml (`RELEASE_BUNDLE_IDENTIFIER`, Info.plist `MRReleaseBundleIdentifier`). Einmalig gab es beim Umstieg eine falsche Meldung „Sicherheitsprotokoll geändert“ in der Dev-App (Siegel zeigte noch auf die alte gemeinsame Datei) – erwartbar, kein Angriff.
+- Name im Finder/Datenschutz kommt aus `PRODUCT_NAME` (Katalog-Einträge entfernt); AGENTS.md mit Dev-Neustartbefehl.
+- Windows-Workflow: Tags ohne Signatur brechen immer ab, `publish` nur nach bestandener SignPath-Signaturprüfung; `ALLOW_UNSIGNED_RELEASE` wird nicht mehr gelesen (Variable im Repo kann gelöscht werden). D29 entsprechend.
+
 ## 2026-12-08 – iPad: Zoom bleibt unter den Fingern (Pinch + Verschieben)
 - Ursache: `setZoom` setzte den Fingerpunkt jedes Frame in die Bildmitte. Außerhalb der Mitte wanderte das Bild dadurch weg vom Finger und schaukelte sich beim seitlichen Bewegen auf. Dazu kämpften Scroll- (2 Finger) und Pinch-Geste ohne klare Entscheidung.
 - Jetzt wie in Fotos: Der Mac-Punkt unter den Fingern bleibt beim Zoomen dort, Bewegen der Finger beim Pinchen verschiebt die Ansicht. Geometrie (`contentRect`, `viewportOffset`, `normalized(screenPoint:)`, `setZoom(_:keeping:at:in:)`) liegt im `SessionController`.
@@ -13,7 +19,8 @@ Neueste Einträge oben.
 ## 2026-12-08 – Windows-Release v0.1.0 veröffentlicht
 - Freigabe der Umgebung `release` auf Wunsch des Nutzers per API erteilt; Run 47877966292 grün.
 - https://github.com/tfb74/MacRemote/releases/tag/v0.1.0 mit `MacRemote-0.1.0-Setup.exe`, `MacRemote-0.1.0-Portable.zip`, `SHA256SUMS.txt`; Prüfsummen nach Download bestätigt. Unsigniert.
-- Offen: SignPath-Antrag (docs/SIGNPATH.md), Mac-Name im `host-`-Record, unsigniertes Uninstaller.
+- SignPath-Foundation-Antrag abgeschickt (Kategorie Productivity, Build-System GitHub Actions, Reputation ehrlich als neues Projekt); Code of Conduct und Datenverarbeitung vom Nutzer bestätigt.
+- Offen: Antwort von SignPath abwarten, danach Schritte 4–6 in docs/SIGNPATH.md; Mac-Name im `host-`-Record, unsigniertes Uninstaller.
 
 ## 2026-12-08 – Debug-Host als eigene App, Release notarisiert (D30)
 - Debug-Host heißt jetzt „MacRemote Host Dev“ (`com.felixbaumann.macremote.host.dev`), damit Bildschirmaufnahme/Bedienungshilfen der Release-App über Updates stabil bleiben (D30). Build läuft, Relay „ready“.

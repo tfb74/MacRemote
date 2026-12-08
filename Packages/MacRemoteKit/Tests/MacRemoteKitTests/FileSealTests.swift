@@ -13,6 +13,16 @@ final class FileSealTests: XCTestCase {
         XCTAssertFalse(FileSeal.isIntact(data: nil, storedDigest: digest))
     }
 
+    func testSecurityLogNamePerApp() {
+        let release = "com.felixbaumann.macremote.host"
+        XCTAssertEqual(FileSeal.securityLogName(bundleID: release, releaseBundleID: release), "security-log.json")
+        XCTAssertEqual(FileSeal.securityLogName(bundleID: nil, releaseBundleID: release), "security-log.json")
+        XCTAssertEqual(FileSeal.securityLogName(bundleID: "", releaseBundleID: release), "security-log.json")
+        XCTAssertEqual(FileSeal.securityLogName(bundleID: release + ".dev", releaseBundleID: release),
+                       "security-log-com.felixbaumann.macremote.host.dev.json")
+        XCTAssertEqual(FileSeal.securityLogName(bundleID: "a/../b", releaseBundleID: release), "security-log-a..b.json")
+    }
+
     func testNeverSealedFileIsTrusted() {
         XCTAssertTrue(FileSeal.isIntact(data: Data("x".utf8), storedDigest: nil))
         XCTAssertTrue(FileSeal.isIntact(data: nil, storedDigest: nil))

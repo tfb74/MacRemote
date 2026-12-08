@@ -26,11 +26,11 @@ final class SecurityLog: ObservableObject {
 
     @Published private(set) var entries: [Entry] = []
 
-    /// One file per app: the seal lives in each app's own Keychain, so the Dev build (D30) and the
-    /// release must not share a file. The release keeps the original name.
+    /// One file per app (D30). The release ID comes from project.yml (`RELEASE_BUNDLE_IDENTIFIER`).
     private let file: URL = {
-        let id = Bundle.main.bundleIdentifier ?? ""
-        let name = id == "com.felixbaumann.macremote.host" || id.isEmpty ? "security-log.json" : "security-log-\(id).json"
+        let name = FileSeal.securityLogName(
+            bundleID: Bundle.main.bundleIdentifier,
+            releaseBundleID: Bundle.main.object(forInfoDictionaryKey: "MRReleaseBundleIdentifier") as? String)
         return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("MacRemote").appendingPathComponent(name)
     }()

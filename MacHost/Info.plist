@@ -24,6 +24,8 @@
 	<true/>
 	<key>LSUIElement</key>
 	<true/>
+	<key>MRReleaseBundleIdentifier</key>
+	<string>$(RELEASE_BUNDLE_IDENTIFIER)</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_macremote._tcp</string>
