@@ -45,7 +45,7 @@ Alle offenen und fehlenden Aufgaben in einer Liste. **A** = macht der Agent ohne
 ## Fragen an den Nutzer
 Werden während der Arbeit hier gesammelt und am Ende gestellt.
 1. Mac-Client mit dem Dev-Host koppeln (Authenticator-Code am iPhone nötig) – wann?
-2. Windows-11-Gerät für Host- und Client-Tests verfügbar?
+2. Windows-11-Gerät für Host- und Client-Tests verfügbar? → **Ja** (Nutzer, 2026-12-08).
 3. Bildaufnahme Windows-Host: WebView2 `getDisplayMedia` mit automatischer Bildschirmwahl ist unbelegt; Fallback wäre einmalige Auswahl am PC pro Sitzung. Ok als Stufe 1?
-4. Zweig `all-directions` nach den Tests in `m2-cloudkit` zusammenführen?
+4. Zweig `all-directions` nach den Tests in `m2-cloudkit` zusammenführen? → **Ja, nach den Tests** (Nutzer, 2026-12-08).
 5. Neuer Produktname (später).
