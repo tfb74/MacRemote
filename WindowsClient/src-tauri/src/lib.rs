@@ -5,6 +5,7 @@ pub mod channel;
 pub mod clipboard;
 pub mod controller;
 pub mod files;
+pub mod host;
 pub mod lan;
 pub mod legal;
 pub mod proto;
@@ -328,6 +329,7 @@ fn set_key_capture(enabled: bool, app: AppHandle) {
 
 pub fn run() {
     tauri::Builder::default()
+        .plugin(host::plugin::init())
         .setup(|app| {
             let handle = app.handle().clone();
             let events: Arc<dyn Events> = Arc::new(TauriEvents(handle.clone()));

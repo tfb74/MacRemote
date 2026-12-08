@@ -23,7 +23,7 @@ pub fn bgra_to_nv12(src: &Bgra, out: &mut Vec<u8>) -> (usize, usize) {
     for row in 0..h {
         let line = &src.data[row * src.stride..row * src.stride + w * 4];
         let y_line = &mut y_plane[row * w..(row + 1) * w];
-        for (x, px) in line.chunks_exact(4).enumerate() {
+        for (x, px) in line.as_chunks::<4>().0.iter().enumerate() {
             let (b, g, r) = (px[0] as i32, px[1] as i32, px[2] as i32);
             y_line[x] = (((47 * r + 157 * g + 16 * b + 128) >> 8) + 16) as u8;
         }

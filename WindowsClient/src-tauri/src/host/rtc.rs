@@ -95,7 +95,7 @@ impl HostPeer {
     /// Builds the connection and sends the offer through `events`.
     pub async fn start(events: UnboundedSender<PeerEvent>) -> webrtc::error::Result<Arc<Self>> {
         let mut media = MediaEngine::default();
-        let codec = RTCRtpCodecParameters { rtp_codec: h264(), payload_type: 102, ..Default::default() };
+        let codec = RTCRtpCodecParameters { rtp_codec: h264(), payload_type: 102 };
         media.register_codec(codec, RtpCodecKind::Video)?;
         let registry = register_default_interceptors(Registry::new(), &mut media)?;
         let registry = registry.with(Slot::from(14_000), KeyFrameRequests::default());

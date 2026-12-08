@@ -201,7 +201,7 @@ impl Server {
 
     fn after(self: &Arc<Self>, seconds: f64, step: impl FnOnce(&mut Core) -> Vec<Action> + Send + 'static) {
         let server = Arc::clone(self);
-        tokio::spawn(async move {
+        super::spawn(async move {
             tokio::time::sleep(Duration::from_secs_f64(seconds)).await;
             let actions = step(&mut server.core.lock().unwrap());
             server.apply(actions);
@@ -231,12 +231,12 @@ impl Server {
                     let session = MediaSession::start(Arc::clone(&link) as Arc<dyn Link>);
                     *link.session.lock().unwrap() = Arc::downgrade(&session);
                     if let Some(old) = self.media.lock().unwrap().replace(session) {
-                        tokio::spawn(async move { old.stop().await });
+                        super::spawn(async move { old.stop().await });
                     }
                 }
                 Action::StopMedia => {
                     if let Some(old) = self.media.lock().unwrap().take() {
-                        tokio::spawn(async move { old.stop().await });
+                        super::spawn(async move { old.stop().await });
                     }
                 }
                 Action::ToMedia(message) => {

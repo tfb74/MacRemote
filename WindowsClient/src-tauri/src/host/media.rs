@@ -72,7 +72,7 @@ impl MediaSession {
         let (events_tx, mut events) = mpsc::unbounded_channel();
         let (frames_tx, mut frames) = mpsc::channel::<(Encoded, Duration)>(4);
         let me = Arc::clone(&session);
-        let main = tokio::spawn(async move {
+        let main = super::spawn(async move {
             let peer = match HostPeer::start(events_tx).await {
                 Ok(peer) => peer,
                 Err(e) => {

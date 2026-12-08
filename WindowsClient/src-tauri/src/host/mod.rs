@@ -17,3 +17,15 @@ pub mod rtc;
 pub mod server;
 pub mod storage;
 pub mod totp;
+
+/// Spawns on the current Tokio runtime, or on Tauri's when called from a plain thread
+/// (synchronous plugin commands run on the main thread).
+pub(crate) fn spawn<F>(future: F) -> tokio::task::JoinHandle<()>
+where
+    F: std::future::Future<Output = ()> + Send + 'static,
+{
+    match tokio::runtime::Handle::try_current() {
+        Ok(handle) => handle.spawn(future),
+        Err(_) => tauri::async_runtime::handle().inner().spawn(future),
+    }
+}
