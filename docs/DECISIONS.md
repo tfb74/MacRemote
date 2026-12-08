@@ -128,6 +128,7 @@ Wunsch des Nutzers: Der Mac soll während einer Sitzung dunkel sein; „lokal sp
 - **Lokal vs. fern**: Eingespeiste Ereignisse tragen eine Markierung (`eventSourceUserData`); ein Event-Monitor erkennt lokale Eingaben. Das unsichtbare Schild lässt Fern-Klicks durch (sonst träfe man blind „Trennen“), lokale Maus macht es wieder klickbar.
 - Sicherheit für Personen am Mac: Sie sehen, *dass* ferngesteuert wird, und können trennen; Eingaben vor Ort bleiben möglich (kein Sperren der lokalen Tastatur/Maus).
 - Beim Beenden des Hosts wird Helligkeit und Sichtschutz immer zurückgesetzt.
+(Seit D31 nicht mehr Standard, sondern Option.)
 *Verworfen*: lokale Eingaben blockieren (Person am Mac könnte nicht eingreifen, widerspricht D22), Bildschirm ausschalten (ScreenCaptureKit liefert dann nichts mehr), externe Monitore dimmen (DDC, unzuverlässig – der Sichtschutz deckt sie ab).
 
 ### D26 – Rechtstexte und Zustimmung vor der ersten Nutzung (2026-11-01)
@@ -148,7 +149,7 @@ Angreifer-Review der veröffentlichbaren Apps (Binaries zerlegt, öffentliche Cl
 - **Protokoll sichtbar** (Einstellungen › Geräte); abgelehnte Versuche verdrängen nie Sitzungen/Kopplungen. Code-Sperre und zuletzt benutzter Code überstehen Neustarts (Schlüsselbund).
 - Klein: TURN 8 h, Quarantäne-Flag für empfangene Dateien, Zwischendateien werden gelöscht, Release-Skript prüft Hardened Runtime / kein `get-task-allow` / Push production.
 - Folge: Der Fernnutzer sieht das Menü von MacRemote Host nicht mehr und kann darüber keine Dateien vom Mac ans iPad schicken – das macht die Person am Mac (Menü › Dateien senden) oder per Teilen am iPad.
-- **Restrisiken**: Ein eingelassener Fernnutzer kann über andere Programme (Terminal: `defaults`, `security`, AppleScript mit Bedienungshilfen-Recht) weiterhin alles, was der angemeldete Nutzer kann – der Filter betrifft nur Klicks in MacRemotes eigene Fenster; Fernzugriff bleibt Vertrauenssache. Wer die MacRemote-ID kennt, kann mit 10 entschlüsselbaren Anfragen pro 10 min die Kopplung über iCloud blockieren (WLAN-Kopplung geht weiter). Kopplung im WLAN schickt den Code an den antwortenden Mac – ein falscher Mac kann ihn abgreifen, scheitert dann aber am Zahlenvergleich mit Commit/Aufdecken (sauber nur mit PAKE lösbar). `host-<MacID>` zeigt Mac-Name und Online-Zeit jedem, der die ID kennt. Massenhaft Records in der Public DB lassen sich nur betrieblich begrenzen. Ein WLAN-Angreifer kann den lokalen Weg stören (iCloud bleibt).
+- **Restrisiken**: Ein eingelassener Fernnutzer kann über andere Programme (Terminal: `defaults`, `security`, AppleScript mit Bedienungshilfen-Recht) weiterhin alles, was der angemeldete Nutzer kann – der Filter betrifft nur Klicks in MacRemotes eigene Fenster; Fernzugriff bleibt Vertrauenssache. Wer die MacRemote-ID kennt, kann mit 10 entschlüsselbaren Anfragen pro 10 min die Kopplung über iCloud blockieren (WLAN-Kopplung geht weiter). Kopplung im WLAN schickt den Code an den antwortenden Mac – ein falscher Mac kann ihn abgreifen, scheitert dann aber am Zahlenvergleich mit Commit/Aufdecken (sauber nur mit PAKE lösbar). `host-<MacID>` zeigt die Online-Zeit jedem, der die ID kennt (den Mac-Namen nicht mehr, D33). Massenhaft Records in der Public DB lassen sich nur betrieblich begrenzen. Ein WLAN-Angreifer kann den lokalen Weg stören (iCloud bleibt).
 *Verworfen*: PAKE (SPAKE2) für die WLAN-Kopplung (keine CryptoKit-Unterstützung, Eigenbau riskanter als der Gewinn), eingehende Fenster-Klicks des iPads per Event-Tap filtern (Eingaben entstehen ohnehin im Host – dort zu prüfen ist einfacher).
 
 ### D25 – Sprachumschalter in den Apps (2026-11-01)
@@ -197,3 +198,32 @@ Der Debug-Build des Mac-Hosts hat die Bundle-ID `com.felixbaumann.macremote.host
 - **Grund**: macOS speichert Bildschirmaufnahme und Bedienungshilfen pro Bundle-ID und Signatur. Teilten sich Debug (Apple Development) und Release (Developer ID) die ID, verwarf jeder Wechsel die Freigaben. Die Developer-ID-Signatur ist teambasiert und bleibt über Updates gleich, die Freigabe also auch.
 - **Folgen**: Die Dev-App braucht einmal eigene Freigaben und eine eigene Kopplung (eigener Schlüsselbund-Eintrag). Weil sie die Freigaben jetzt behält, läuft auch Debug mit Hardened Runtime: Fremde Bibliotheken lassen sich nicht mehr einschleusen. Ein Debugger darf über `get-task-allow` aber weiter andocken, also kann ein anderes Programm desselben Nutzers bei aktivierten Entwicklerwerkzeugen Code in der Dev-App ausführen und deren Freigaben nutzen. Bewusst in Kauf genommen für Entwickler-Macs; die Dev-App nur zum Testen laufen lassen und ihre Freigaben entfernen, wenn länger nicht entwickelt wird. Jede App führt ihr eigenes Sicherheitsprotokoll (`security-log.json` für Release, `security-log-<Bundle-ID>.json` sonst), weil das Siegel im Schlüsselbund der jeweiligen App liegt. Der Name in Finder und Datenschutz-Liste kommt aus `PRODUCT_NAME`, nicht aus dem String-Katalog. Debug spricht CloudKit development, Release production; Clients müssen zur selben Umgebung passen.
 - **Alternativen**: eine ID für beide (Freigaben gehen bei jedem Wechsel verloren); nur Release testen (langsame Notarisierung pro Änderung).
+
+### D31 – Co-Modus als Standard statt Sichtschutz (2026-12-08)
+Wunsch des Nutzers: Der schwarze Bildschirm am Mac während der Sitzung gefällt nicht; lieber gleichzeitig am Gerät arbeiten, nur ein Hinweis oben rechts.
+- Standard ist jetzt **„Gemeinsam arbeiten“**: Bildschirm bleibt sichtbar und bedienbar, nur das Schild oben rechts (Gerät, Weg, „Trennen“). Der Sichtschutz aus D24 bleibt als Option „Bildschirm verdecken“.
+- Neuer Schlüssel `coversScreenD31` (Standard aus), damit alte Installationen nicht beim früheren Standard bleiben.
+- Lokale und ferne Eingaben teilen sich Maus und Tastatur (ein Zeiger); das ist bei Co-Arbeit gewollt. Schild-Logik (durchlässig bei Fern-Maus, klickbar nach lokaler Eingabe, D24/D27) bleibt.
+*Verworfen*: halbtransparenter Vorhang (schützt nichts und stört trotzdem beim Arbeiten), zweiter Zeiger für die Ferneingabe (macOS kennt nur einen Systemzeiger).
+
+### D32 – Alle Richtungen: Mac und Windows als Host, Mac, Windows und iOS als Client (2026-12-08)
+Wunsch des Nutzers: Mac → Windows, Windows → Mac, Windows → Windows, Mac → Mac, iOS → alles. Hebt das Nicht-Ziel „Windows als Host“ auf.
+| Client ↓ / Host → | Mac | Windows |
+|---|---|---|
+| iPad/iPhone | M1–M5 (fertig/offen) | M8 |
+| Windows | M6 | M8 |
+| Mac | M7 | M7 + M8 |
+- **Protokoll bleibt v1** (`docs/PROTOCOL.md`). `MacKeyCode` bleibt das Tastenformat auf der Leitung; ein Windows-Host rechnet es in Scancodes/Virtual-Keys um. Neu: der Host meldet seine Plattform (`mac`/`windows`) im Handshake (zusätzliches optionales Feld, alte Clients ignorieren es), damit Clients Kürzel passend belegen (⌘ ↔ Strg). Bonjour-Typ `_macremote._tcp` und CloudKit-Record `host-<ID>` gelten für beide Host-Arten.
+- **Mac-Client (M7)**: eigenes Ziel `MacClient`, das die Quellen von `RemoteClient` mitbaut (Startseite, Kopplung, `SessionController`, Statuskarten, String-Katalog); nur iOS-Ansichten liegen in `RemoteClient/iOS/`, Mac-Ansichten in `MacClient/`. Gleiche Bundle-ID wie die iPad-App (Universal Purchase: ein App-Store-Eintrag, gleiche CloudKit-Rechte). Sandbox an, empfangene Dateien in Downloads › MacRemote. ⌘-Kürzel gehen an den Host, solange das Bild den Fokus hat (auch ⌘Q); ⌘-Tab/⌘-Leertaste nimmt macOS vorher weg, dafür gibt es das Menü „Tasten“ (ein Event-Tap bräuchte Bedienungshilfen und geht in der Sandbox nicht).
+- **Windows-Host (M8)**: Teil der bestehenden Tauri-App in `WindowsClient/` (eine Windows-App für beide Rollen, Kopplung/Relay/DPAPI/Signatur werden geteilt). Aufnahme (Windows.Graphics.Capture), Eingabe (`SendInput`), Fenster-Ausschluss (`WDA_EXCLUDEFROMCAPTURE`) in Rust. Ob WebRTC im WebView2 (`getDisplayMedia`) oder nativ in Rust läuft, klärt zuerst ein Machbarkeitstest: `getDisplayMedia` braucht pro Sitzung eine Auswahl vor Ort, unbeaufsichtigter Zugriff wäre damit unmöglich.
+- **Stufe 1 ohne Adminrechte**: Der Windows-Host läuft als Nutzer-App (wie D28). Folge: UAC-Abfragen, Sperr- und Anmeldebildschirm sind nicht sichtbar bzw. bedienbar (gleiche Grenze wie heute beim Mac). Ein SYSTEM-Dienst dafür (M9) braucht Adminrechte bei der Installation und wird getrennt entschieden.
+- **Reihenfolge**: M6 fertig (Windows-Code erprobt) → M7 Mac-Client (günstig, viel Wiederverwendung) → M8 Windows-Host.
+- **Neuer Produktname** (Nutzer, 2026-12-08): beschlossen, die Auswahl folgt später. „MacRemote“ passt nicht mehr, sobald Windows Host ist.
+*Alternativen*: eigener Windows-Host in C#/.NET (zweite Windows-Codebasis, nichts geteilt mit dem Client); iOS-App auf dem Mac („Designed for iPad“) statt eigenem macOS-Ziel (kein Abfangen von ⌘-Tab, Zeiger, Menüs schlecht); neues plattformneutrales Tastenformat (bricht alle Clients ohne Nutzen).
+
+### D33 – Mac-Name nicht im öffentlichen `host-`-Record (2026-12-08)
+- **Entscheidung:** `host-<MacID>` trägt als `name` immer den Platzhalter „Mac“. Den echten Namen schickt der Mac versiegelt im Feld `hostName` des Relay-Umschlags, nur mit `pairReveal` und `accepted` der Kopplung, also erst nach geprüftem Authenticator-Code, nie mit `denied`.
+- **Grund:** Der Record ist mit dem öffentlichen API-Token (in der Windows-Exe, Repo öffentlich) für jeden lesbar, der die MacRemote-ID kennt; Mac-Namen enthalten oft den Namen der Person.
+- **Kompatibel:** `name` bleibt Pflichtfeld mit Platzhalter, ältere Clients finden den Mac weiter (zeigen dann „Mac“). Ältere Macs schicken kein `hostName`, neue Clients nehmen dann `name`. Bestehende Kopplungen behalten ihren gespeicherten Namen.
+- **Alternativen:** Namen mit einem Schlüssel aller gekoppelten Geräte verschlüsseln (neuer Gruppenschlüssel, Verteilung, Rotation – zu viel für einen Anzeigenamen); Feld ganz weglassen (bricht ältere Clients).
+- **Rest:** Online-Zeit und Geräte-ID bleiben öffentlich für jeden mit der ID (nötig zum Finden).

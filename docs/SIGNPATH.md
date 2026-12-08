@@ -40,5 +40,5 @@ Der erste Befehl fragt den Token ab, er landet so nicht in der Shell-History.
 - Der Workflow prüft, dass Exe, Setup und die Exe im Setup von „SignPath Foundation“ signiert sind.
 
 ## Noch offen vor dem ersten signierten Release
-- Mac-Name im Klartext im öffentlichen `host-`-Record (`docs/legal/README.md`): Mit dem öffentlichen Token kann jeder diese Records lesen. Vorher verschlüsseln oder weglassen (Protokolländerung, Entscheidung des Nutzers).
+- ~~Mac-Name im öffentlichen `host-`-Record~~: erledigt (D33, 2026-12-08). Der Mac-Host mit dieser Änderung muss vor dem signierten Windows-Release ausgeliefert sein.
 - CloudKit-Schema nach Production deployen und `MACREMOTE_CK_ENVIRONMENT` auf `production` stellen, mit Production-Token.

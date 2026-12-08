@@ -1,13 +1,13 @@
 # Política de privacidad
 
-Fecha: 1 de noviembre de 2026 · Versión 1
+Fecha: 8 de diciembre de 2026 · Versión 2
 
 **Responsable:** Felix Baumann, [DIRECCIÓN], [CORREO ELECTRÓNICO]
 
 ## En resumen
 - Sin cuenta, sin seguimiento, sin publicidad y sin servicios de análisis.
 - El proveedor no tiene servidores propios. La pantalla, las entradas, el portapapeles y los archivos viajan cifrados directamente entre tus dispositivos.
-- Para conectarse por internet, las apps usan Apple iCloud. El nombre de tu Mac y algunos identificadores técnicos se guardan en una base de datos que el proveedor puede consultar (apartado 3).
+- Para conectarse por internet, las apps usan Apple iCloud. Algunos identificadores técnicos se guardan en una base de datos que el proveedor puede consultar; el nombre de tu Mac no se puede leer allí (apartado 3).
 
 ## 1. Datos en tus dispositivos
 Estos datos permanecen en tus dispositivos; el proveedor no tiene acceso a ellos:
@@ -25,10 +25,10 @@ El contenido de la pantalla, las entradas de ratón y teclado, el portapapeles (
 
 ## 3. Conexión a través de iCloud
 Para conexiones fuera de tu propia red Wi-Fi, las apps usan la base de datos pública de la app en Apple iCloud (CloudKit). En ella se guardan:
-- **El anuncio del Mac:** nombre del Mac, ID de MacRemote, ID de dispositivo, clave pública y la última hora en que estuvo accesible. Estos datos no están cifrados para que un iPad pueda encontrar el Mac por su ID. Se conservan mientras se use MacRemote Host.
+- **El anuncio del Mac:** ID de MacRemote, ID de dispositivo, clave pública y la última hora en que estuvo accesible. Estos datos no están cifrados para que un dispositivo pueda encontrar el Mac por su ID. Se conservan mientras se use MacRemote Host. Un dispositivo solo conoce el nombre de tu Mac después de introducir el código correcto, de forma cifrada.
 - **Solicitudes de vinculación y mensajes de conexión:** cifrados de extremo a extremo; se eliminan tras unos cinco minutos.
 
-Apple trata estos datos como proveedor de servicios. El proveedor puede consultar técnicamente la base de datos pública (nombre del Mac, identificadores, horas; no el contenido cifrado) y solo lo hace para resolver errores o en caso de abuso. Consejo: si el nombre de tu Mac contiene tu nombre, puedes cambiarlo en Ajustes del Sistema.
+Apple trata estos datos como proveedor de servicios. El proveedor puede consultar técnicamente la base de datos pública (identificadores, horas; no el contenido cifrado) y solo lo hace para resolver errores o en caso de abuso.
 
 A través del servicio de notificaciones push de Apple, iCloud activa la app cuando llega un mensaje nuevo; para ello, Apple trata un token del dispositivo.
 

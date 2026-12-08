@@ -17,6 +17,8 @@ pub enum ChannelEvent {
     /// Ready to send. `remote_key` is the Mac's long-term key proven by the LAN handshake.
     Open { remote_key: Option<[u8; 32]> },
     Message(SignalMessage),
+    /// Relay pairing: the Mac's real name, sent along with its reply after the code check.
+    HostName(String),
     /// `failure` is set when the connection never got up (e.g. "wrongHost", "handshake").
     Closed { failure: Option<&'static str> },
 }

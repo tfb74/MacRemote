@@ -53,10 +53,13 @@ final class HostController: ObservableObject {
     private var dimTimer: Timer?
     /// Read once per session; `pmset` is a process launch.
     private var displaySleepMinutes: Int?
-    /// Covers the Mac's own screen during a session (D24); off: dim after the display-sleep time.
-    @Published var coversScreen = UserDefaults.standard.object(forKey: "coversScreen") as? Bool ?? true {
+    /// Covers the Mac's own screen during a session (D24). Off (default since D31): work together –
+    /// the screen stays visible, only the badge at the top right shows the session; the display
+    /// dims after the display-sleep time without local use. New key, so the old default (on) does
+    /// not carry over.
+    @Published var coversScreen = UserDefaults.standard.object(forKey: "coversScreenD31") as? Bool ?? false {
         didSet {
-            UserDefaults.standard.set(coversScreen, forKey: "coversScreen")
+            UserDefaults.standard.set(coversScreen, forKey: "coversScreenD31")
             if session != nil { applyLocalScreen() }
         }
     }
@@ -696,7 +699,7 @@ final class HostController: ObservableObject {
             channel = connection
             activePeerID = peer.id
             clientName = DisplayName.sanitized(peer.name)
-            connection.send(.accepted)
+            connection.send(.accepted(platform: .mac))
             let route = connection is RelaySignalingChannel
                 ? String(localized: "Via iCloud", comment: "How the remote device connected; shown in the session badge.")
                 : String(localized: "On Wi-Fi", comment: "How the remote device connected; shown in the session badge.")

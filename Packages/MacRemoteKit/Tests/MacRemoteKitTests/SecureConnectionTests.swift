@@ -45,13 +45,13 @@ final class SecureConnectionTests: XCTestCase {
             connection.onMessage = { message in
                 XCTAssertEqual(message, .hello(deviceName: "iPad", deviceID: "A", code: "123456"))
                 XCTAssertEqual(connection.remoteKey, iPad.publicKey.rawRepresentation)
-                connection.send(.accepted)
+                connection.send(.accepted(platform: .windows))
                 received.fulfill()
             }
         }
         let client = SecureConnection(endpoint: endpoint, role: .client(identity: iPad, expectedHostKey: mac.publicKey.rawRepresentation))
         client.onMessage = { message in
-            XCTAssertEqual(message, .accepted)
+            XCTAssertEqual(message, .accepted(platform: .windows))
             XCTAssertEqual(client.remoteKey, mac.publicKey.rawRepresentation)
             answered.fulfill()
         }

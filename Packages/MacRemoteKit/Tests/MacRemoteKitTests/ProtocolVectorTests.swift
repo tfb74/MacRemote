@@ -127,7 +127,7 @@ final class ProtocolVectorTests: XCTestCase {
             frames.append(FrameVector(from: "client", counter: index, plaintext: plain.hex, frame: sealed.hex,
                                       wire: (UInt32(sealed.count).bigEndianData + sealed).hex))
         }
-        let accepted = try MessageCoder.encode(SignalMessage.accepted)
+        let accepted = try MessageCoder.encode(SignalMessage.accepted())
         let hostFrame = try hostSession.seal(accepted)
         try require(clientSession.open(hostFrame) == accepted)
         frames.append(FrameVector(from: "host", counter: 0, plaintext: accepted.hex, frame: hostFrame.hex,
@@ -215,7 +215,9 @@ final class ProtocolVectorTests: XCTestCase {
             ("hello", .hello(deviceName: "Felix’ PC", deviceID: clientDeviceID, code: nil)),
             ("hello-code", .hello(deviceName: "Felix’ PC", deviceID: clientDeviceID, code: "287082")),
             ("hello-token", .hello(deviceName: "Felix’ PC", deviceID: clientDeviceID, code: "t:q83vEjRWeJA=")),
-            ("accepted", .accepted),
+            ("accepted", .accepted()),
+            ("accepted-mac", .accepted(platform: .mac)),
+            ("accepted-windows", .accepted(platform: .windows)),
             ("rejected", .rejected),
             ("codeRequired", .codeRequired),
             ("denied", .denied(reason: "Wrong code.", key: .wrongCode)),

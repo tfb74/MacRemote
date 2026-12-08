@@ -172,7 +172,7 @@ async fn pairs_then_signs_in_and_forwards_webrtc() {
     let SignalMessage::Hello { code, device_id, .. } = mac.receive().await else { panic!("hello") };
     assert_eq!(code, None);
     assert_eq!(device_id, client.store.lock().unwrap().state.device_id);
-    mac.send(SignalMessage::Accepted {}).await;
+    mac.send(SignalMessage::Accepted { platform: Some("mac".into()) }).await;
     mac.send(SignalMessage::SessionToken { token: "tok".into() }).await;
     mac.send(SignalMessage::IceConfig {
         servers: vec![IceServerConfig { urls: vec!["turn:evil.example".into(), "turns:turn.cloudflare.com:443".into()], username: None, credential: None }],

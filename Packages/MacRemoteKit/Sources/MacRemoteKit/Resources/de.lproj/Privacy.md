@@ -1,13 +1,13 @@
 # Datenschutzerklärung
 
-Stand: 1. November 2026 · Version 1
+Stand: 8. Dezember 2026 · Version 2
 
 **Verantwortlich:** Felix Baumann, [ANSCHRIFT], [E-MAIL]
 
 ## Kurz gesagt
 - Kein Konto, kein Tracking, keine Werbung, keine Analyse-Dienste.
 - Der Anbieter betreibt keine eigenen Server. Bildschirm, Eingaben, Zwischenablage und Dateien gehen verschlüsselt direkt zwischen deinen Geräten.
-- Für den Verbindungsaufbau über das Internet nutzen die Apps Apple iCloud. Dabei liegen der Name deines Macs und technische Kennungen in einer Datenbank, die der Anbieter einsehen kann (Abschnitt 3).
+- Für den Verbindungsaufbau über das Internet nutzen die Apps Apple iCloud. Dabei liegen technische Kennungen in einer Datenbank, die der Anbieter einsehen kann; der Name deines Macs ist dort nicht lesbar (Abschnitt 3).
 
 ## 1. Daten auf deinen Geräten
 Diese Daten bleiben auf deinen Geräten; der Anbieter hat keinen Zugriff:
@@ -25,10 +25,10 @@ Bildschirminhalt, Maus- und Tastatureingaben, die Zwischenablage (wenn du sie sy
 
 ## 3. Verbindungsaufbau über iCloud
 Für Verbindungen außerhalb des eigenen WLANs nutzen die Apps die öffentliche Datenbank der App in Apple iCloud (CloudKit). Dort werden gespeichert:
-- **Ankündigung des Macs:** Name des Macs, MacRemote-ID, Geräte-ID, öffentlicher Schlüssel und Zeitpunkt der letzten Erreichbarkeit. Diese Angaben sind nicht verschlüsselt, damit ein iPad den Mac über seine ID finden kann. Sie bleiben gespeichert, solange MacRemote Host genutzt wird.
+- **Ankündigung des Macs:** MacRemote-ID, Geräte-ID, öffentlicher Schlüssel und Zeitpunkt der letzten Erreichbarkeit. Diese Angaben sind nicht verschlüsselt, damit ein Gerät den Mac über seine ID finden kann. Sie bleiben gespeichert, solange MacRemote Host genutzt wird. Den Namen deines Macs erfährt ein Gerät erst nach Eingabe des richtigen Codes, verschlüsselt.
 - **Kopplungsanfragen und Verbindungsnachrichten:** Ende-zu-Ende verschlüsselt; sie werden nach etwa fünf Minuten gelöscht.
 
-Apple verarbeitet diese Daten als Dienstleister. Der Anbieter kann die öffentliche Datenbank technisch einsehen (Mac-Name, Kennungen, Zeitpunkte, nicht die verschlüsselten Inhalte) und tut das nur zur Fehlersuche oder bei Missbrauch. Tipp: Enthält der Name deines Macs deinen Namen, kannst du ihn in den Systemeinstellungen ändern.
+Apple verarbeitet diese Daten als Dienstleister. Der Anbieter kann die öffentliche Datenbank technisch einsehen (Kennungen, Zeitpunkte, nicht die verschlüsselten Inhalte) und tut das nur zur Fehlersuche oder bei Missbrauch.
 
 Über den Apple Push Notification Service weckt iCloud die App, wenn eine neue Nachricht eintrifft; dabei verarbeitet Apple ein Geräte-Token.
 

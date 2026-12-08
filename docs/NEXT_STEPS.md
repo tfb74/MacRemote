@@ -52,3 +52,17 @@ Erst nach den offenen iPad-Tests nach `CURRENT_TASK.md` ziehen. Test-PC: Windows
 24. Test auf Windows 10 und 11: portabel vom USB-Stick, Setup ohne Adminrechte, Windows-Firewall-Abfrage, Neu-Koppeln auf zweitem PC.
 25. Internet über Apple-ID (D28): zuerst Machbarkeit auf dem Windows-PC – API-Token in der CloudKit Console (Nutzer), Anmeldung im WebView2, `records/lookup` von `host-<MacID>`, Lebensdauer des `ckWebAuthToken`. Danach Kopplung und Sitzung über das Relay (§6 PROTOCOL.md).
 26. Optional: Azure Trusted Signing, Tauri-Updater.
+
+## M7 – Mac-Client (D32)
+Nach M6.
+27. Plattform-Feld im Handshake (`hello`/`accepted`, optional) + Testvektoren; iPad- und Windows-Client belegen Kürzel je nach Host (⌘ ↔ Strg).
+28. `RemoteClient` als macOS-Ziel in `project.yml`: Video, Maus (absolut, Zeiger ausblenden), Tastatur inkl. ⌘-Tab/⌘-Leertaste abfangen (Bedienungshilfen), Zwischenablage, Dateien.
+29. Mac → Mac testen (Dev-Host + Mac-Client auf einem Mac geht nicht sinnvoll: zweiter Mac oder VM nötig – Nutzer).
+
+## M8 – Windows-Host (D32)
+30. Machbarkeit: WebRTC-Senden aus WebView2 (`getDisplayMedia` ohne Auswahl-Dialog?) vs. nativ in Rust; Latenz und CPU messen. Ergebnis → D32 ergänzen.
+31. Host-Rolle in der Windows-App: Bonjour-Anmeldung, Handshake/Kopplung als Host (Code aus dem Mac-Host nach §§ PROTOCOL.md), Freigabe-Dialog, Infobereich-Symbol.
+32. Aufnahme (Windows.Graphics.Capture, mehrere Monitore), Hardware-H.264, eigene Fenster ausschließen.
+33. Eingabe: `SendInput` mit `MacKeyCode` → Scancode, Maus absolut über alle Monitore, Mausrad.
+34. Zwischenablage und Dateien (Grenzen D27), Relay-Anmeldung in der Public DB (Host-Record schreiben).
+35. Tests: iPad → Windows, Windows → Windows (zwei PCs oder VM), Mac → Windows.

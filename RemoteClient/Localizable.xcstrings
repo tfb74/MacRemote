@@ -159,6 +159,23 @@
         }
       }
     },
+    "Alt Tab" : {
+      "comment" : "Key combination sent to a Windows host.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alt Tab"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alt Tab"
+          }
+        }
+      }
+    },
     "Another Mac with the same ID is already paired. Please remove it first." : {
       "comment" : "Pairing failed.",
       "localizations" : {
@@ -715,6 +732,23 @@
         }
       }
     },
+    "Ctrl" : {
+      "comment" : "Label of the Windows Control key in the special keys bar.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strg"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ctrl"
+          }
+        }
+      }
+    },
     "Currently: %@" : {
       "comment" : "Menu line in automatic picture mode; argument describes the current profile.",
       "localizations" : {
@@ -828,6 +862,23 @@
         }
       }
     },
+    "Disconnect" : {
+      "comment" : "Mac client toolbar: ends the session.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trennen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desconectar"
+          }
+        }
+      }
+    },
     "Disconnected." : {
       "comment" : "Session ended: the user left on purpose.",
       "localizations" : {
@@ -847,6 +898,23 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Desconectado."
+          }
+        }
+      }
+    },
+    "Display" : {
+      "comment" : "Mac client toolbar: menu to pick the host's display.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildschirm"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pantalla"
           }
         }
       }
@@ -1142,6 +1210,23 @@
         }
       }
     },
+    "Keys" : {
+      "comment" : "Mac client toolbar: menu with key combinations to send.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tasten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teclas"
+          }
+        }
+      }
+    },
     "Lands on the Mac in Downloads › MacRemote." : {
       "localizations" : {
         "de" : {
@@ -1205,6 +1290,40 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Solo Wi-Fi local: iCloud no disponible: %@"
+          }
+        }
+      }
+    },
+    "Lock screen (Win+L)" : {
+      "comment" : "Key combination sent to a Windows host.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildschirm sperren (Win+L)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bloquear pantalla (Win+L)"
+          }
+        }
+      }
+    },
+    "Lock screen (⌃⌘Q)" : {
+      "comment" : "Key combination sent to a Mac host.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildschirm sperren (⌃⌘Q)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bloquear pantalla (⌃⌘Q)"
           }
         }
       }
@@ -1361,6 +1480,23 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Coincide"
+          }
+        }
+      }
+    },
+    "Mission Control" : {
+      "comment" : "Name of the macOS feature; key combination sent to a Mac host.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mission Control"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mission Control"
           }
         }
       }
@@ -2013,6 +2149,23 @@
         }
       }
     },
+    "Start menu (Win)" : {
+      "comment" : "Key sent to a Windows host: the Windows key.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Startmenü (Win)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menú Inicio (Win)"
+          }
+        }
+      }
+    },
     "Swipe with one finger" : {
       "localizations" : {
         "de" : {
@@ -2141,6 +2294,23 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Toca con dos dedos"
+          }
+        }
+      }
+    },
+    "Task Manager (Ctrl+Shift+Esc)" : {
+      "comment" : "Key combination sent to a Windows host.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Task-Manager (Strg+Umschalt+Esc)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Administrador de tareas (Ctrl+Mayús+Esc)"
           }
         }
       }
@@ -2575,6 +2745,23 @@
         }
       }
     },
+    "“%@” received – Downloads › MacRemote" : {
+      "comment" : "Mac client: info after receiving a file; argument is the file name. Downloads is the Finder folder.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ empfangen – Downloads › MacRemote"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» recibido – Descargas › MacRemote"
+          }
+        }
+      }
+    },
     "“%@” received – Files › MacRemote › MacRemote" : {
       "comment" : "Info after receiving a file; argument is the file name. The folder names are literal (Files app: app folder, then receive folder).",
       "localizations" : {
@@ -2594,6 +2781,40 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "«%@» recibido – Archivos › MacRemote › MacRemote"
+          }
+        }
+      }
+    },
+    "⌘ Space" : {
+      "comment" : "Key combination sent to a Mac host.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘ Leertaste"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘ Espacio"
+          }
+        }
+      }
+    },
+    "⌘ Tab" : {
+      "comment" : "Key combination sent to a Mac host.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘ Tab"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘ Tab"
           }
         }
       }

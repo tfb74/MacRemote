@@ -18,7 +18,7 @@ final class CatalogTests: XCTestCase {
         return url
     }
 
-    static let roots = ["MacHost", "RemoteClient", "Packages/MacRemoteKit/Sources"]
+    static let roots = ["MacHost", "RemoteClient", "MacClient", "Packages/MacRemoteKit/Sources"]
 
     static func files(withExtension ext: String) -> [URL] {
         var result: [URL] = []

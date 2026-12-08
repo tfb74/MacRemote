@@ -28,9 +28,29 @@ const COMMANDS: &[&str] = &[
     "set_key_capture",
 ];
 
+/// The Windows host (D32) as an inlined plugin: `plugin:host|…`, granted by `host:default`.
+const HOST_COMMANDS: &[&str] = &[
+    "status",
+    "set_enabled",
+    "setup_authenticator",
+    "confirm_authenticator",
+    "set_requires_code",
+    "confirm_pairing",
+    "unlock_pairing",
+    "remove_device",
+    "end_session",
+];
+
 fn main() {
     tauri_build::try_build(
-        tauri_build::Attributes::new().app_manifest(tauri_build::AppManifest::new().commands(COMMANDS)),
+        tauri_build::Attributes::new()
+            .app_manifest(tauri_build::AppManifest::new().commands(COMMANDS))
+            .plugin(
+                "host",
+                tauri_build::InlinedPlugin::new()
+                    .commands(HOST_COMMANDS)
+                    .default_permission(tauri_build::DefaultPermissionRule::AllowAllCommands),
+            ),
     )
     .expect("tauri build");
 }

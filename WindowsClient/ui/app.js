@@ -3,6 +3,7 @@
 
 import { t, setLanguage, currentLanguage, translate, denialText, endText, has } from './i18n.js';
 import { Session } from './session.js';
+import { initHost, refreshHost } from './host.js';
 
 const tauri = window.__TAURI__;
 const invoke = (command, args, options) => tauri.core.invoke(command, args, options);
@@ -162,6 +163,7 @@ async function start() {
   translate();
   $('device-name').textContent = info.deviceName;
   $('version').textContent = t('version', { version: info.version }) + (info.portable ? ` (${t('portable')})` : '');
+  initHost({ modal, toast, closeModal: () => closeModal(null) }).catch((error) => console.warn('host', error));
   if (!info.consentAccepted) return showConsent();
   showHome();
 }
@@ -410,8 +412,12 @@ function startSession(event) {
   $('session-name').textContent = mac.name;
   $('session-route').textContent = t(`route_${event.route}`);
   appWindow.setTitle(`MacRemote – ${mac.name}`).catch(() => {});
+  // Windows host (D32): Ctrl stays Ctrl and Win stays Win, no swap to ⌘.
+  const platform = event.platform ?? 'mac';
+  $('keys-menu').dataset.platform = platform;
   session = new Session({
-    mac, route: event.route, settings: { ...settings }, invoke,
+    mac, route: event.route, platform,
+    settings: { ...settings, ctrlAsCommand: settings.ctrlAsCommand && platform !== 'windows' }, invoke,
     toast,
     onEnd: (reason) => {
       invoke('disconnect').catch(() => {});
@@ -487,6 +493,7 @@ $('set-language').onchange = () => {
   translate();
   $('version').textContent = t('version', { version: info.version }) + (info.portable ? ` (${t('portable')})` : '');
   refresh();
+  refreshHost();
 };
 $('pair-internet').onclick = () => pairRelay();
 $('icloud-sign-in').onclick = () => invoke('relay_sign_in').catch((error) => toast(String(error), { error: true }));

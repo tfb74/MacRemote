@@ -157,6 +157,16 @@
     },
     {
       "channel" : "signaling",
+      "json" : "{\"accepted\":{\"platform\":\"mac\"}}",
+      "name" : "signal/accepted-mac"
+    },
+    {
+      "channel" : "signaling",
+      "json" : "{\"accepted\":{\"platform\":\"windows\"}}",
+      "name" : "signal/accepted-windows"
+    },
+    {
+      "channel" : "signaling",
       "json" : "{\"rejected\":{}}",
       "name" : "signal/rejected"
     },

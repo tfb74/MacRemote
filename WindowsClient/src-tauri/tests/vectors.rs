@@ -150,14 +150,14 @@ fn signal_messages() {
         let theirs: Value = serde_json::from_str(json).unwrap();
         assert_eq!(ours, theirs, "{}", message["name"]);
     }
-    assert_eq!(seen, 20);
+    assert_eq!(seen, 22);
 }
 
 #[test]
 fn unknown_messages_and_fields() {
     assert!(SignalMessage::decode(br#"{"somethingNew":{}}"#).is_err());
     let msg = SignalMessage::decode(br#"{"accepted":{"extra":1}}"#).unwrap();
-    assert_eq!(msg, SignalMessage::Accepted {});
+    assert_eq!(msg, SignalMessage::Accepted { platform: None });
     let msg = SignalMessage::decode(br#"{"denied":{"key":{"id":"futureReason","x":1},"reason":"Text"}}"#).unwrap();
     assert!(matches!(msg, SignalMessage::Denied { key: Some(ReasonKey { ref id, .. }), .. } if id == "futureReason"));
     let msg = SignalMessage::decode(br#"{"hello":{"deviceID":"A","deviceName":"B","code":null}}"#).unwrap();

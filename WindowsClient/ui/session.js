@@ -368,6 +368,11 @@ export class Session {
       cmdSpace: [MAC.command, 49],
       missionControl: [MAC.control, 126],
       lock: [MAC.control, MAC.command, 12],
+      // Windows host (D32): command = Win, control = Ctrl, option = Alt on the host.
+      altTab: [MAC.option, 48],
+      startMenu: [MAC.command],
+      taskManager: [MAC.control, MAC.shift, 53],
+      winLock: [MAC.command, 37],
     };
     const keys = combos[name];
     if (!keys) return;

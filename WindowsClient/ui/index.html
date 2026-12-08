@@ -52,6 +52,37 @@
             <button id="icloud-sign-out" class="secondary" data-t="signOut" hidden></button>
           </div>
         </div>
+        <div class="card" id="host-card">
+          <h2 data-t="hostTitle"></h2>
+          <label class="check"><input type="checkbox" id="host-enabled"><span data-t="hostAllow"></span></label>
+          <p id="host-status" class="muted"></p>
+          <div id="host-session-row" class="actions start" hidden>
+            <button id="host-end-session" class="secondary danger" data-t="hostEndSession"></button>
+          </div>
+          <div id="host-setup-panel" hidden>
+            <p class="muted small" data-t="hostSetupHint"></p>
+            <div id="host-qr" class="qr"></div>
+            <p class="muted small"><span data-t="hostSecret"></span> <code id="host-secret"></code></p>
+            <form id="host-setup-form">
+              <label class="field"><span data-t="code"></span>
+                <input id="host-setup-code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" pattern="[0-9 ]*">
+              </label>
+              <p id="host-setup-error" class="error" hidden></p>
+              <div class="actions start">
+                <button type="button" id="host-setup-cancel" class="secondary" data-t="cancel"></button>
+                <button type="submit" class="primary" data-t="hostConfirm"></button>
+              </div>
+            </form>
+          </div>
+          <label class="check"><input type="checkbox" id="host-requires-code"><span data-t="hostRequiresCode"></span></label>
+          <h3 class="small" data-t="hostDevices"></h3>
+          <ul id="host-devices" class="list"></ul>
+          <p id="host-devices-empty" class="muted small" data-t="hostNoDevices"></p>
+          <div class="actions start">
+            <button id="host-setup" class="secondary"></button>
+            <button id="host-unlock" class="secondary" data-t="hostUnlock" hidden></button>
+          </div>
+        </div>
         <div class="card">
           <h2 data-t="settings"></h2>
           <label class="check"><input type="checkbox" id="set-ctrl"><span data-t="ctrlAsCommand"></span></label>
@@ -84,10 +115,14 @@
       <div class="menu">
         <button id="keys-button" class="tool" data-t="sendKeys"></button>
         <div id="keys-menu" class="menu-items" hidden>
-          <button data-combo="cmdTab" data-t="cmdTab"></button>
-          <button data-combo="cmdSpace" data-t="cmdSpace"></button>
-          <button data-combo="missionControl" data-t="missionControl"></button>
-          <button data-combo="lock" data-t="ctrlAltDel"></button>
+          <button class="mac-only" data-combo="cmdTab" data-t="cmdTab"></button>
+          <button class="mac-only" data-combo="cmdSpace" data-t="cmdSpace"></button>
+          <button class="mac-only" data-combo="missionControl" data-t="missionControl"></button>
+          <button class="mac-only" data-combo="lock" data-t="ctrlAltDel"></button>
+          <button class="windows-only" data-combo="altTab" data-t="altTab"></button>
+          <button class="windows-only" data-combo="startMenu" data-t="startMenu"></button>
+          <button class="windows-only" data-combo="taskManager" data-t="taskManager"></button>
+          <button class="windows-only" data-combo="winLock" data-t="winLock"></button>
         </div>
       </div>
       <button id="send-file" class="tool" data-t="sendFile"></button>
