@@ -344,7 +344,14 @@ private struct AddMacView: View {
             .navigationTitle("Add Mac")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    // The system close glyph leaves room for the title on narrow screens (closed iPhone Duo).
+                    if #available(iOS 26.0, *) {
+                        Button(role: .cancel) { dismiss() }
+                    } else {
+                        Button("Cancel") { dismiss() }
+                    }
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     if isPairing {
                         ProgressView()

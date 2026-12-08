@@ -2,6 +2,13 @@
 
 Neueste Einträge oben.
 
+## 2026-12-08 – iPhone und iPhone Duo im Simulator geprüft
+- Vorbedingungen (Skill `app-resizability`): Startbildschirm vorhanden, iPad alle vier Ausrichtungen, kein `UIRequiresFullScreen`; SwiftUI mit Scene-Lebenszyklus, keine Altlasten (`UIScreen.main`, `interfaceOrientation`, `userInterfaceIdiom`, Safe-Area-Annahmen).
+- iPhone Duo (iOS 27.2) zu, halb offen, offen: Zustimmung, Startseite, „Mac hinzufügen“ passen sich an, auch beim Auf-/Zuklappen mit offenem Dialog; keine schwarzen Ränder. Mac im WLAN gefunden.
+- Fehler behoben: Zugeklappt (und damit auf schmalen iPhones) wurde der Titel „Mac hinzufügen“ abgeschnitten – Abbrechen ab iOS 26 als System-✕ (`Button(role: .cancel)`), darunter weiter Text.
+- Sitzungsansicht nur im Code geprüft (GeometryReader/`bounds`, Auflösung folgt der Größe); live braucht sie eine Kopplung am Mac.
+- Offen: Sitzung auf iPhone/Duo mit echtem Mac (Zoom, Griffe, Tastatur beim Auf-/Zuklappen), echtes iPhone, Spanisch/Englisch.
+
 ## 2026-12-08 – Review-Funde zu D30/D29 behoben
 - Debug-Host mit Hardened Runtime; Restrisiko Debugger (`get-task-allow`) in D30 benannt.
 - Sicherheitsprotokoll pro App (`FileSeal.securityLogName`, getestet); Release-ID nur noch in project.yml (`RELEASE_BUNDLE_IDENTIFIER`, Info.plist `MRReleaseBundleIdentifier`). Einmalig gab es beim Umstieg eine falsche Meldung „Sicherheitsprotokoll geändert“ in der Dev-App (Siegel zeigte noch auf die alte gemeinsame Datei) – erwartbar, kein Angriff.

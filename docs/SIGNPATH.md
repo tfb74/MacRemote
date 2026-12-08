@@ -11,13 +11,13 @@ Was der Nutzer selbst erledigt; der Workflow ist fertig und signiert, sobald die
 - GitHub: Settings → Password and authentication → Two-factor authentication muss aktiv sein.
 - Bei SignPath nach dem Anlegen des Kontos ebenfalls 2FA einschalten.
 
-## 3. Antrag
+## 3. Antrag (abgeschickt am 2026-12-08, Formular signpath.org/apply)
 1. https://signpath.org/apply öffnen und ausfüllen:
    - Projekt: MacRemote, Repository `https://github.com/tfb74/MacRemote`, Lizenz MIT.
    - Beschreibung: „Remote control for your own Mac from iPad, iPhone and Windows. Every device must be paired on the Mac (authenticator code and number confirmed on both screens); sessions are visible on the Mac and logged.“
    - Zu signieren: `MacRemote.exe` und `MacRemote-<Version>-Setup.exe` (NSIS), gebaut von GitHub Actions (`.github/workflows/windows-release.yml`).
    - Rollen: Felix Baumann (Author, Reviewer, Approver).
-2. Auf die Freigabe warten (Dauer nennt SignPath nicht).
+2. Auf die Freigabe warten (Dauer nennt SignPath nicht). Antwort kommt an die private Adresse des Nutzers.
 
 ## 4. Nach der Freigabe in SignPath einrichten
 - GitHub-App von SignPath für `tfb74/MacRemote` installieren und das Trusted Build System „GitHub.com“ mit dem Projekt verknüpfen.

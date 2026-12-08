@@ -35,6 +35,8 @@
 - [x] Feedback umgesetzt: Direkt-Modus Standard, Apple Pencil + Handballen, Tastatur bei Textfeld, Vollbild mit Griffen (D17)
 - [ ] Bedienung: Gesten, Pencil, Tastatur automatisch, Griffe, Zoom, Zwischenablage, Dateien
 - [ ] Zoom nach Umbau (2026-12-08): Pinch bleibt unter den Fingern, Pinch + seitlich ziehen verschiebt, 2-Finger-Scrollen zoomt nicht versehentlich
+- [x] iPhone / iPhone Duo im Simulator: Startseite und Dialoge in allen Klappstellungen (2026-12-08)
+- [ ] iPhone / iPhone Duo: Sitzung mit echtem Mac, Auf-/Zuklappen während der Sitzung
 - [ ] WLAN am iPad aus → über iCloud verbinden (Code) → Verbindungsanzeige: „Internet P2P“
 - [ ] Ergebnisse und Auffälligkeiten ins WORKLOG
 
