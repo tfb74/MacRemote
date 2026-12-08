@@ -258,6 +258,7 @@ impl Controller {
         match event {
             ChannelEvent::Open { remote_key } => self.opened(remote_key),
             ChannelEvent::Message(message) => self.message(message),
+            ChannelEvent::HostName(name) => self.host_name(&name),
             ChannelEvent::Closed { failure } => self.closed(failure),
         }
     }
@@ -308,6 +309,13 @@ impl Controller {
         };
         self.drop_current();
         self.emit(json!({ "type": "ended", "reason": reason }));
+    }
+
+    /// Relay pairing: the record only had a placeholder; the Mac names itself after the code check.
+    fn host_name(&mut self, name: &str) {
+        if let Some(Current { mode: Mode::RelayPairing(mac), .. }) = self.current.as_mut() {
+            mac.name = display_name(name);
+        }
     }
 
     fn message(&mut self, message: SignalMessage) {

@@ -180,6 +180,10 @@ pub struct Envelope {
     pub message: SignalMessage,
     /// Seconds since 2001-01-01.
     pub sent: f64,
+    /// The Mac's real name, sealed in its pairing replies after the code check; the public
+    /// `host-` record only carries a placeholder. Older Macs leave it out.
+    #[serde(rename = "hostName", default, skip_serializing_if = "Option::is_none")]
+    pub host_name: Option<String>,
 }
 
 /// Content of a `pairreq-<MacID>-<n>` relay record.

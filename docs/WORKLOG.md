@@ -2,6 +2,13 @@
 
 Neueste Einträge oben.
 
+## 2026-12-08 – Mac-Name nicht mehr im öffentlichen `host-`-Record (D33)
+- Mac schreibt in `host-<MacID>` als `name` nur „Mac“. Der echte Name geht versiegelt im neuen optionalen Umschlagfeld `hostName` mit `pairReveal`/`accepted` der Kopplung, nie mit `denied` (falscher Code erfährt nichts). Kit (`RelayMailbox`) und Windows-Client (`Envelope.host_name`, `ChannelEvent::HostName`) übernehmen ihn; `RemoteClient/` unverändert.
+- Abwärtskompatibel: ältere Clients zeigen „Mac“, ältere Macs ohne `hostName` → Name aus dem Record.
+- Datenschutzerklärung (de/en/es) Abschnitt 3 angepasst, Version 2 (keine neue Zustimmung, Änderung nur zugunsten der Nutzer). PROTOCOL §6, DECISIONS D33, legal/README Punkt 6, SIGNPATH, WINDOWS nachgezogen.
+- Geprüft: Kit 125 Tests (4 neu), `cargo test` grün (1 neu), `cargo check` für Windows, MacHost- und RemoteClient-Build grün. Nicht geprüft: echte Kopplung über iCloud.
+- Offen: neuen Mac-Host ausliefern; bis dahin steht der Name des laufenden Macs weiter im Record.
+
 ## 2026-12-08 – Review-Befunde behoben (own-review, Zweig seit origin/master)
 - STOP D29 zurückgenommen: `release` gibt nur der Nutzer frei, nie ein Agent; kein Agent-Token mit Release-/Admin-Rechten (DECISIONS D29, SIGNPATH.md, Workflow-Kommentar). GitHub-Einstellungen setzt der Nutzer.
 - Apple: LAN-Kopplung lässt vor `didPair` nur Kopplungsnachrichten durch (#4); `isOwnWindow` blockiert, wenn die Fensterliste fehlt (#5); Schlüsselbund-Fehler bei neuem Authenticator-Geheimnis und beim Entkoppeln werden gemeldet, nichts geht still verloren (#6, #7); fertige Datei-IDs können nicht erneut angeboten werden (#8); späte ICE-Kandidaten nach dem 3-s-Bündel werden einzeln nachgeschickt (#9); unbekannter freier Speicher lehnt ab (#14); Cf- und Steuerzeichen aus Dateinamen entfernt (#16); Ersatzbildschirm gilt auch für die Eingabe (#21).

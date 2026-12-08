@@ -751,7 +751,7 @@ impl Relay {
     async fn send(&self, link: &Link, session: &str, message: SignalMessage) -> Result<(), &'static str> {
         let Some(ck) = &self.ck else { return Err("relayNotReady") };
         self.poll_fast(Duration::from_secs(45));
-        let envelope = Envelope { session: session.to_string(), message, sent: now_since_reference() };
+        let envelope = Envelope { session: session.to_string(), message, sent: now_since_reference(), host_name: None };
         let plaintext = serde_json::to_vec(&envelope).map_err(|_| "relaySendFailed")?;
         // One after another: sequence numbers must be gapless and in order.
         let _guard = self.send_lock.lock().await;
@@ -923,6 +923,9 @@ impl Relay {
         }
         drop(inner);
         if let Some(id) = target {
+            if let (true, Some(name)) = (envelope.session == "pairing", envelope.host_name) {
+                let _ = self.events.send((id, ChannelEvent::HostName(name)));
+            }
             let _ = self.events.send((id, ChannelEvent::Message(envelope.message)));
         }
     }
@@ -945,6 +948,17 @@ impl Relay {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The Mac's name reaches the client only sealed in a pairing reply (not in `host-`).
+    #[test]
+    fn envelope_host_name_is_optional() {
+        let old: Envelope = serde_json::from_str(r#"{"session":"pairing","message":{"accepted":{}},"sent":0}"#).unwrap();
+        assert_eq!(old.host_name, None);
+        assert!(!serde_json::to_string(&old).unwrap().contains("hostName"));
+        let new: Envelope =
+            serde_json::from_str(r#"{"session":"pairing","message":{"accepted":{}},"sent":0,"hostName":"Büro-Mac"}"#).unwrap();
+        assert_eq!(new.host_name.as_deref(), Some("Büro-Mac"));
+    }
 
     fn set(numbers: &[i64]) -> HashSet<i64> {
         numbers.iter().copied().collect()

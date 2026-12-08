@@ -29,7 +29,7 @@ public struct PairRequest: Sendable {
 /// Signaling over the app's public CloudKit database without queries (D13).
 ///
 /// Records, all addressed by ID only:
-/// - `host-<MacID>`: name, device ID, public key, lastSeen, next pairing slot – the Mac's announcement
+/// - `host-<MacID>`: placeholder name, device ID, public key, lastSeen, next pairing slot – the Mac's announcement
 /// - `pairreq-<MacID>-<n>`: client key + sealed {device ID, name, code}
 /// - `m-<stream>-<n>`: sealed `Envelope`; one numbered stream per direction and device pair,
 ///   stream ID = HMAC of the pair's shared key, so only the two devices can find it
@@ -115,6 +115,24 @@ public final class RelayMailbox {
         let session: String
         let message: SignalMessage
         let sent: Date
+        /// The Mac's name, only in its replies to a pairing request: the public `host-` record
+        /// carries a placeholder, so only a device that passed the code check learns the name.
+        /// Optional: older clients ignore it, older Macs leave it out.
+        var hostName: String? = nil
+    }
+
+    /// What `host-<MacID>` shows as name. The record is readable with the public API token,
+    /// so it must not say anything about the Mac; the real name follows sealed in `Envelope.hostName`.
+    static let publicHostName = "Mac"
+
+    /// Only `pairReveal` and `accepted` follow a successful code check; a `denied` (wrong code,
+    /// lockout) goes to anyone who knows the MacRemote ID and must not name the Mac.
+    nonisolated static func revealsName(_ message: SignalMessage, role: Role, session: String) -> Bool {
+        guard role == .host, session == "pairing" else { return false }
+        switch message {
+        case .pairReveal, .accepted: return true
+        default: return false
+        }
     }
 
     /// A client's pairing in progress, waiting for the Mac's nonce and decision.
@@ -122,6 +140,7 @@ public final class RelayMailbox {
         let attempt: UUID
         let continuation: CheckedContinuation<Void, Error>
         let onNonce: (Data) -> Void
+        let onHostName: (String) -> Void
     }
 
     /// Sealed content of a `pairreq-<MacID>-<n>` record (internal for the protocol test vectors).
@@ -217,13 +236,16 @@ public final class RelayMailbox {
 
         let clientKey = publicKey
         let attempt = UUID()
+        var revealedName: String?
         do {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
                 // A newer attempt for the same Mac replaces an older one, which must not hang.
                 pairingWaiters[peer.id]?.continuation.resume(throwing: PairingError.timeout)
-                pairingWaiters[peer.id] = PairingWaiter(attempt: attempt, continuation: continuation) { nonce in
+                pairingWaiters[peer.id] = PairingWaiter(attempt: attempt, continuation: continuation, onNonce: { nonce in
                     onComparisonCode?(RelayCrypto.comparisonCode(hostKey: host.publicKey, clientKey: clientKey, nonces: nonce))
-                }
+                }, onHostName: { name in
+                    revealedName = DisplayName.sanitized(name)
+                })
                 // Someone at the Mac compares the numbers and confirms.
                 DispatchQueue.main.asyncAfter(deadline: .now() + 180) { [weak self] in
                     MainActor.assumeIsolated {
@@ -239,6 +261,7 @@ public final class RelayMailbox {
         }
         var confirmed = peer
         confirmed.confirmed = true
+        if let revealedName { confirmed.name = revealedName }
         addPeer(confirmed)
         return confirmed
     }
@@ -290,7 +313,7 @@ public final class RelayMailbox {
 
     private func send(_ message: SignalMessage, over link: Link, session: String) {
         pollFast()
-        let envelope = Envelope(session: session, message: message, sent: Date())
+        let envelope = Envelope(session: session, message: message, sent: Date(), hostName: Self.revealsName(message, role: role, session: session) ? deviceName : nil)
         let previous = sendChain
         // One after another: sequence numbers must be gapless and in order.
         sendChain = Task {
@@ -422,7 +445,7 @@ public final class RelayMailbox {
     private func announce(lastSeen: Date = Date()) async {
         lastAnnouncement = Date()
         let record = CKRecord(recordType: "Host", recordID: CKRecord.ID(recordName: "host-\(macID)"))
-        record["name"] = deviceName
+        record["name"] = Self.publicHostName
         record["deviceID"] = deviceID
         record["publicKey"] = identity.publicKey.rawRepresentation
         record["lastSeen"] = lastSeen
@@ -521,6 +544,7 @@ public final class RelayMailbox {
 
     private func deliver(_ envelope: Envelope, from peer: PairedPeer) {
         if envelope.session == "pairing" {
+            if let name = envelope.hostName { pairingWaiters[peer.id]?.onHostName(name) }
             switch envelope.message {
             case let .pairReveal(nonce):
                 pairingWaiters[peer.id]?.onNonce(nonce)

@@ -116,18 +116,19 @@ seal(klartext, recordName) = nonce(12, zufällig) ‖ ChaChaPoly(sharedKey, nonc
 
 | Record (Typ) | Felder | Schreiber |
 |---|---|---|
-| `host-<MacID>` (`Host`) | `name`, `deviceID`, `publicKey` (Bytes), `lastSeen` (Datum, jede Minute; online = jünger als 150 s), `nextPairRequest` (Zahl) | Mac |
+| `host-<MacID>` (`Host`) | `name` (immer `"Mac"`, D33), `deviceID`, `publicKey` (Bytes), `lastSeen` (Datum, jede Minute; online = jünger als 150 s), `nextPairRequest` (Zahl) | Mac |
 | `pairreq-<MacID>-<n>` (`PairRequest`) | `clientKey` (Bytes), `box` = seal(JSON `{deviceID, deviceName, code}`) | Client |
-| `m-<streamID>-<n>` (`Message`) | `box` = seal(JSON `{session, message, sent}`) | Sender |
+| `m-<streamID>-<n>` (`Message`) | `box` = seal(JSON `{session, message, sent, hostName?}`) | Sender |
 | `h-<streamID>` (`Head`) | `next` (Zahl): nächste Nummer, höchstens alle 30 s | Sender |
 
 - Jede Richtung eines Gerätepaars ist ein Strom mit lückenlosen Nummern ab 0. Ist eine Nummer belegt, nimmt der Sender die nächste. Der Empfänger holt per Polling (aktiv jede Sekunde, sonst seltener) die nächsten Nummern plus `h-…`; fehlende Nummern überspringt er nach 10 s.
 - `session` ist eine UUID pro Sitzung; `"pairing"` für Kopplungsantworten. `message` ist eine `SignalMessage` (§4), `sent` ein Datum (§4).
+- `hostName` (optional, D33): der echte Mac-Name, nur in `pairReveal` und `accepted` der Session `"pairing"`, also erst nach geprüftem Code; nie in `denied`. Ältere Macs lassen ihn weg (dann gilt `name` aus `host-…`), ältere Clients ignorieren ihn.
 
 ### Koppeln über das Relay
 1. Client liest `host-<MacID>`, berechnet `sharedKey` mit dessen `publicKey` und legt `pairreq-<MacID>-<nextPairRequest>` an (belegt → nächste Nummer).
 2. Mac prüft den Code, wählt **danach** einen `hostNonce` und schickt im Strom an den Client (Session `"pairing"`) `pairReveal{hostNonce}`. Beide zeigen `comparisonCode(nonces = hostNonce)`.
-3. Nach Bestätigung am Mac kommt `accepted`, sonst `denied`. Der Client speichert den Mac mit `presenceRecord = host-<MacID>`.
+3. Nach Bestätigung am Mac kommt `accepted`, sonst `denied`. Der Client speichert den Mac mit `presenceRecord = host-<MacID>` und dem Namen aus `hostName`.
 
 Vektoren: `relay` (gemeinsamer Schlüssel, beide Strom-IDs, eine versiegelte Nachricht und eine Kopplungsanfrage mit festem Nonce).
 
