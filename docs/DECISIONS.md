@@ -190,3 +190,9 @@ Entscheidung des Nutzers: Das Repo wird öffentlich unter der MIT-Lizenz; die Wi
 - **Build**: Der Release-Build läuft auf `windows-2025` (MSVC statt mingw); `scripts/release-windows.sh` bleibt für schnelle lokale Builds. Ablauf: Exe bauen → signieren → in das NSIS-Setup packen → Setup signieren → portable ZIP aus der signierten Exe.
 - **Alternativen**: unsigniert bleiben (SmartScreen-Hinweis, auf Firmen-PCs blockiert); Azure Trusted Signing (Closed Source möglich, Kosten); Certum Open-Source-Zertifikat (günstig, aber Hardware/Cloud-Schlüssel und eigene Verwaltung).
 
+
+### D30 – Debug-Host als eigene App „MacRemote Host Dev“ (2026-12-08)
+Der Debug-Build des Mac-Hosts hat die Bundle-ID `com.felixbaumann.macremote.host.dev` und heißt „MacRemote Host Dev“; Release bleibt `com.felixbaumann.macremote.host`.
+- **Grund**: macOS speichert Bildschirmaufnahme und Bedienungshilfen pro Bundle-ID und Signatur. Teilten sich Debug (Apple Development) und Release (Developer ID) die ID, verwarf jeder Wechsel die Freigaben. Die Developer-ID-Signatur ist teambasiert und bleibt über Updates gleich, die Freigabe also auch.
+- **Folgen**: Die Dev-App braucht einmal eigene Freigaben und eine eigene Kopplung (eigener Schlüsselbund-Eintrag). Debug spricht CloudKit development, Release production; Clients müssen zur selben Umgebung passen.
+- **Alternativen**: eine ID für beide (Freigaben gehen bei jedem Wechsel verloren); nur Release testen (langsame Notarisierung pro Änderung).

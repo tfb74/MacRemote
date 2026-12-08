@@ -2,6 +2,17 @@
 
 Neueste Einträge oben.
 
+## 2026-12-08 – Windows-Release v0.1.0 veröffentlicht
+- Freigabe der Umgebung `release` auf Wunsch des Nutzers per API erteilt; Run 47877966292 grün.
+- https://github.com/tfb74/MacRemote/releases/tag/v0.1.0 mit `MacRemote-0.1.0-Setup.exe`, `MacRemote-0.1.0-Portable.zip`, `SHA256SUMS.txt`; Prüfsummen nach Download bestätigt. Unsigniert.
+- Offen: SignPath-Antrag (docs/SIGNPATH.md), Mac-Name im `host-`-Record, unsigniertes Uninstaller.
+
+## 2026-12-08 – Debug-Host als eigene App, Release notarisiert (D30)
+- Debug-Host heißt jetzt „MacRemote Host Dev“ (`com.felixbaumann.macremote.host.dev`), damit Bildschirmaufnahme/Bedienungshilfen der Release-App über Updates stabil bleiben (D30). Build läuft, Relay „ready“.
+- Xcode-Account eingerichtet; neue Program License Agreement akzeptiert (Nutzer). Developer-ID-Export schlug zuerst mit 403 „agreement missing“ fehl, ging nach einigen Minuten durch (Verzögerung bei Apple, Vertrag für gebührenpflichtige Apps nicht nötig).
+- Release 0.1.0 (Build 202612080727) notarisiert, gestapelt, Gatekeeper „Notarized Developer ID“, Push production; installiert nach `/Applications/MacRemote Host.app` (nicht gestartet).
+- Offen: Freigaben für die Dev-App erteilen, iPad mit der Dev-App neu koppeln; Release-Freigaben einmalig erteilen, danach sollten sie über Updates halten (prüfen beim nächsten Update).
+
 ## 2026-12-07 – Repo öffentlich, Release-Workflow gehärtet, erstes Windows-Release v0.1.0 (D29)
 - Drei Review-Runden (Opus, Security; Codex nicht verfügbar), alle Funde behoben:
   - Workflow in Jobs geteilt: build → sign-exe → package → sign-setup → finish → publish. SignPath-Token nur in der Umgebung `signing` (nur `m2-cloudkit` und `v*`-Tags), in Jobs ohne Projektcode. Veröffentlichen nur über Umgebung `release` mit Freigabe durch den Nutzer; Ruleset „Release tags“ (nur Admins).
