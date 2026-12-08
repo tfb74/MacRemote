@@ -22,11 +22,12 @@ Alle offenen und fehlenden Aufgaben in einer Liste. **A** = macht der Agent ohne
 
 ## Phase 3 – Windows-Host (M8)
 - [ ] A: Machbarkeit: WebRTC-Senden. Entscheidung in D32 (WebView2 `getDisplayMedia` braucht Auswahl vor Ort → kein unbeaufsichtigter Zugriff; nativ in Rust mit webrtc-rs + H.264).
-- [ ] A: Tastenumsetzung `MacKeyCode` → Windows-Scancode (mit Tests, läuft auch auf dem Mac).
-- [ ] A: Eingabe per `SendInput` (Maus absolut über alle Monitore, Rad, Tasten, Text als Unicode).
-- [ ] A: Host-Rolle im Handshake/Kopplung (Gegenstück zum Client-Code in Rust), Sitzungs-Token, Authenticator.
+- [x] A: Tastenumsetzung `MacKeyCode` → Windows-Scancode (mit Tests, läuft auch auf dem Mac).
+- [x] A: Eingabe per `SendInput` (Maus absolut, Rad, Tasten, Text als Unicode; Stufe 1 nur Hauptmonitor, eigene Fenster gesperrt).
+- [x] A: Host-Rolle im Handshake/Kopplung (Gegenstück zum Client-Code in Rust), Sitzungs-Token, Authenticator.
 - [ ] A: Bildschirmaufnahme + H.264, Monitorliste, eigene Fenster ausschließen.
-- [ ] A: Bonjour-Anmeldung `_macremote._tcp`, Freigabe-Dialog und Host-Ansicht in der Windows-App.
+- [x] A: Bonjour-Anmeldung `_macremote._tcp` und Host-Befehle als Tauri-Plugin `host` (Commit efc7e89, noch nicht in `lib.rs` eingehängt).
+- [ ] A: Freigabe-Dialog und Host-Ansicht in der Windows-App (wartet auf Commit der parallelen Sitzung an `lib.rs`/`ui/*`).
 - [ ] A: Zwischenablage, Dateien, Relay-Record schreiben (Internet).
 - [ ] A: Cross-Build für Windows grün, `cargo test` grün.
 - [ ] N: Tests auf Windows 11: iPad → Windows, Mac → Windows, Windows → Windows.
@@ -43,3 +44,8 @@ Alle offenen und fehlenden Aufgaben in einer Liste. **A** = macht der Agent ohne
 
 ## Fragen an den Nutzer
 Werden während der Arbeit hier gesammelt und am Ende gestellt.
+1. Mac-Client mit dem Dev-Host koppeln (Authenticator-Code am iPhone nötig) – wann?
+2. Windows-11-Gerät für Host- und Client-Tests verfügbar?
+3. Bildaufnahme Windows-Host: WebView2 `getDisplayMedia` mit automatischer Bildschirmwahl ist unbelegt; Fallback wäre einmalige Auswahl am PC pro Sitzung. Ok als Stufe 1?
+4. Zweig `all-directions` nach den Tests in `m2-cloudkit` zusammenführen?
+5. Neuer Produktname (später).
