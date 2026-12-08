@@ -2,6 +2,14 @@
 
 Neueste Einträge oben.
 
+## 2026-12-08 – iPad: Zoom bleibt unter den Fingern (Pinch + Verschieben)
+- Ursache: `setZoom` setzte den Fingerpunkt jedes Frame in die Bildmitte. Außerhalb der Mitte wanderte das Bild dadurch weg vom Finger und schaukelte sich beim seitlichen Bewegen auf. Dazu kämpften Scroll- (2 Finger) und Pinch-Geste ohne klare Entscheidung.
+- Jetzt wie in Fotos: Der Mac-Punkt unter den Fingern bleibt beim Zoomen dort, Bewegen der Finger beim Pinchen verschiebt die Ansicht. Geometrie (`contentRect`, `viewportOffset`, `normalized(screenPoint:)`, `setZoom(_:keeping:at:in:)`) liegt im `SessionController`.
+- `InputSurface` wird nicht mehr mitskaliert, sondern rechnet Bildschirmpunkte über den Viewport selbst um (kein Verlass mehr auf SwiftUI-Transform in UIKit-Koordinaten). Trackpad- und Scrollwege werden durch den Zoom geteilt (Verhalten wie vorher).
+- Zwei Finger entscheiden einmal pro Geste: > 14 pt Bewegung → Scrollen am Mac, > 6 % Abstandsänderung → Zoom. Bis dahin wird nichts gesendet, danach holt das Scrollen ab null auf. Finger kurz abgehoben → Zoom setzt ohne Sprung neu an.
+- Geprüft: Build grün; Rechnung per Skript (Anker bei Zoom 3 und 160 pt Seitwärtsbewegung exakt unter den Fingern, an vier Stellen inkl. Ecken). Live im Simulator nicht möglich: beide Simulatoren sind mit dem Dev-Host nicht gekoppelt (Authenticator-Code nötig).
+- Offen: Am iPad ausprobieren (Pinch am Rand, Pinch + seitlich ziehen, 2-Finger-Scrollen ohne versehentlichen Zoom).
+
 ## 2026-12-08 – Windows-Release v0.1.0 veröffentlicht
 - Freigabe der Umgebung `release` auf Wunsch des Nutzers per API erteilt; Run 47877966292 grün.
 - https://github.com/tfb74/MacRemote/releases/tag/v0.1.0 mit `MacRemote-0.1.0-Setup.exe`, `MacRemote-0.1.0-Portable.zip`, `SHA256SUMS.txt`; Prüfsummen nach Download bestätigt. Unsigniert.

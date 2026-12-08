@@ -1,4 +1,3 @@
-import AVFoundation
 import MacRemoteKit
 import SwiftUI
 import WebRTC
@@ -21,8 +20,13 @@ struct SessionView: View {
         ZStack {
             Color.black.ignoresSafeArea()
             GeometryReader { geometry in
-                ZStack {
+                ZStack(alignment: .topLeading) {
                     RemoteVideoView(track: controller.videoTrack, isRendering: !controller.isInBackground)
+                        .frame(width: geometry.size.width, height: geometry.size.height)
+                        .scaleEffect(controller.zoom, anchor: .topLeading)
+                        .offset(controller.viewportOffset(in: geometry.size))
+                    // Not zoomed itself: touches arrive in screen coordinates and the surface maps
+                    // them through the controller's viewport, so pinch anchoring stays exact.
                     // Only while connected: it grabs first responder, which would steal
                     // the focus from the code field.
                     if controller.status == .connected {
@@ -30,8 +34,6 @@ struct SessionView: View {
                     }
                 }
                 .frame(width: geometry.size.width, height: geometry.size.height)
-                .scaleEffect(controller.zoom, anchor: .topLeading)
-                .offset(viewportOffset(in: geometry.size))
                 .onAppear { controller.setScreenLongEdge(max(geometry.size.width, geometry.size.height) * displayScale) }
                 .onChange(of: geometry.size) { _, size in
                     controller.setScreenLongEdge(max(size.width, size.height) * displayScale)
@@ -156,27 +158,6 @@ struct SessionView: View {
             Button("Keyboard") { controller.isKeyboardVisible = true }
                 .buttonStyle(.borderedProminent)
         }
-    }
-
-    /// Shifts the zoomed content so `viewportFocus` is centered, without showing empty space.
-    private func viewportOffset(in size: CGSize) -> CGSize {
-        let zoom = controller.zoom
-        guard zoom > 1 else { return .zero }
-        let ratio = controller.activeDisplay?.aspectRatio ?? 16.0 / 9.0
-        let content = AVMakeRect(aspectRatio: CGSize(width: ratio, height: 1), insideRect: CGRect(origin: .zero, size: size))
-        let focus = CGPoint(x: content.minX + controller.viewportFocus.x * content.width,
-                            y: content.minY + controller.viewportFocus.y * content.height)
-        // Clamp against the video itself, not the view: letterbox bars must not scroll in.
-        func offset(focus: CGFloat, contentMin: CGFloat, contentLength: CGFloat, viewLength: CGFloat) -> CGFloat {
-            let scaledLength = contentLength * zoom
-            guard scaledLength > viewLength else {
-                return viewLength / 2 - (contentMin + contentLength / 2) * zoom
-            }
-            let wanted = viewLength / 2 - focus * zoom
-            return min(max(wanted, viewLength - (contentMin + contentLength) * zoom), -contentMin * zoom)
-        }
-        return CGSize(width: offset(focus: focus.x, contentMin: content.minX, contentLength: content.width, viewLength: size.width),
-                      height: offset(focus: focus.y, contentMin: content.minY, contentLength: content.height, viewLength: size.height))
     }
 
     @ViewBuilder

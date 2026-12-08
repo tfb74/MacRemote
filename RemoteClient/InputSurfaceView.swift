@@ -1,4 +1,3 @@
-import AVFoundation
 import MacRemoteKit
 import SwiftUI
 import UIKit
@@ -22,6 +21,16 @@ final class InputSurfaceView: UIView, UIGestureRecognizerDelegate, UIPencilInter
     private var holdTimer: DispatchWorkItem?
     private var holdArmed = false
     private var pinchStartZoom: CGFloat = 1
+    private var pinchStartScale: CGFloat = 1
+    /// Normalized Mac point under the fingers when the zoom started; it stays under them.
+    private var pinchAnchor = CGPoint.zero
+    /// A finger was lifted mid-pinch; restart from the new centroid once both are down.
+    private var pinchNeedsRebase = false
+    /// Two fingers either scroll the Mac or zoom the view, decided once per gesture.
+    private enum TwoFingerIntent { case undecided, scroll, zoom }
+    private var twoFingerIntent = TwoFingerIntent.undecided
+    private weak var scrollGesture: UIPanGestureRecognizer?
+    private weak var pinchGesture: UIPinchGestureRecognizer?
     /// Finger touches are ignored until then (palm rejection while writing).
     private var pencilActiveUntil = Date.distantPast
     /// Set once the pencil was used; with „Nur Pencil“ in the iPad settings single
@@ -53,6 +62,8 @@ final class InputSurfaceView: UIView, UIGestureRecognizerDelegate, UIPencilInter
             gesture.delegate = self
         }
         oneFingerGestures = [tap, pan, drag]
+        scrollGesture = scroll
+        pinchGesture = pinch
         fingerGestures.forEach(addGestureRecognizer)
 
         let pencil = [UITouch.TouchType.pencil.rawValue as NSNumber]
@@ -73,22 +84,29 @@ final class InputSurfaceView: UIView, UIGestureRecognizerDelegate, UIPencilInter
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    /// Where the video is drawn (aspect fit), so touches map onto the Mac screen.
-    private var contentRect: CGRect {
-        let ratio = controller?.activeDisplay?.aspectRatio ?? 16.0 / 9.0
-        return AVMakeRect(aspectRatio: CGSize(width: ratio, height: 1), insideRect: bounds)
-    }
-
+    /// This view is not zoomed: a touch (screen point) maps through the controller's
+    /// viewport onto the Mac screen.
     private func normalized(_ point: CGPoint) -> CGPoint {
-        let rect = contentRect
-        return CGPoint(x: (point.x - rect.minX) / rect.width, y: (point.y - rect.minY) / rect.height)
+        controller?.normalized(screenPoint: point, in: bounds.size) ?? .zero
     }
 
-    /// Converts a finger movement into a relative cursor movement.
+    private var zoom: CGFloat { controller?.zoom ?? 1 }
+
+    /// Converts a finger movement into a relative cursor movement; zoomed in, the same
+    /// finger movement covers less of the Mac screen.
     private func trackpadDelta(_ delta: CGPoint) -> CGPoint {
-        let rect = contentRect
-        let speed: CGFloat = 1.2
+        guard let rect = controller?.contentRect(in: bounds.size) else { return .zero }
+        let speed: CGFloat = 1.2 / zoom
         return CGPoint(x: delta.x / rect.width * speed, y: delta.y / rect.height * speed)
+    }
+
+    // MARK: Pinch vs. scroll
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                           shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+        // Both watch the same two fingers; the first clear movement decides (`twoFingerIntent`).
+        let pair: Set<UIGestureRecognizer?> = [scrollGesture, pinchGesture]
+        return pair.contains(gestureRecognizer) && pair.contains(other)
     }
 
     // MARK: Palm rejection
@@ -194,8 +212,17 @@ final class InputSurfaceView: UIView, UIGestureRecognizerDelegate, UIPencilInter
 
     @objc private func handleScroll(_ gesture: UIPanGestureRecognizer) {
         let translation = gesture.translation(in: self)
-        if gesture.state == .began {
+        switch gesture.state {
+        case .began:
+            if pinchGesture?.state != .changed, pinchGesture?.state != .began { twoFingerIntent = .undecided }
             lastScroll = .zero
+        case .changed:
+            break
+        default:
+            return
+        }
+        if twoFingerIntent == .undecided, hypot(translation.x, translation.y) > 14 {
+            twoFingerIntent = .scroll
             // Direct mode: scroll the window under the fingers. Move the cursor once to where
             // the two fingers first touched (centroid), not along with them while scrolling.
             if let controller, controller.mode == .direct {
@@ -203,17 +230,51 @@ final class InputSurfaceView: UIView, UIGestureRecognizerDelegate, UIPencilInter
                 controller.moveCursor(to: normalized(CGPoint(x: location.x - translation.x, y: location.y - translation.y)))
             }
         }
-        // Natural scrolling, like on a Mac trackpad.
-        controller?.scroll(dx: (translation.x - lastScroll.x) * 2, dy: (translation.y - lastScroll.y) * 2)
+        // Held back until decided; the first scroll then catches up from zero.
+        guard twoFingerIntent == .scroll else { return }
+        // Natural scrolling, like on a Mac trackpad; zoomed in, the Mac content follows the fingers.
+        let factor = 2 / zoom
+        controller?.scroll(dx: (translation.x - lastScroll.x) * factor, dy: (translation.y - lastScroll.y) * factor)
         lastScroll = translation
     }
 
-    /// Zooms the local view only; nothing is sent to the Mac. Touch locations are in this
-    /// view's own (untransformed) coordinates, so the mapping to the Mac stays correct.
+    /// Zooms the local view only; nothing is sent to the Mac. Like in Photos, the Mac point
+    /// under the fingers stays under them, and moving the fingers pans the zoomed view.
     @objc private func handlePinch(_ gesture: UIPinchGestureRecognizer) {
         guard let controller else { return }
-        if gesture.state == .began { pinchStartZoom = controller.zoom }
-        controller.setZoom(pinchStartZoom * gesture.scale, focus: normalized(gesture.location(in: self)))
+        switch gesture.state {
+        case .began:
+            if scrollGesture?.state != .changed, scrollGesture?.state != .began { twoFingerIntent = .undecided }
+        case .changed:
+            break
+        default:
+            return
+        }
+        // A lifted finger moves the centroid; wait for both again.
+        guard gesture.numberOfTouches == 2 else {
+            pinchNeedsRebase = true
+            return
+        }
+        let location = gesture.location(in: self)
+        if twoFingerIntent == .undecided, abs(log(gesture.scale)) > 0.06 {
+            twoFingerIntent = .zoom
+            pinchNeedsRebase = true
+        }
+        guard twoFingerIntent == .zoom else { return }
+        if pinchNeedsRebase {
+            pinchNeedsRebase = false
+            rebasePinch(gesture)
+        }
+        controller.setZoom(pinchStartZoom * gesture.scale / pinchStartScale,
+                           keeping: pinchAnchor, at: location, in: bounds.size)
+    }
+
+    /// Starts the zoom from the current state, so it continues without a jump.
+    private func rebasePinch(_ gesture: UIPinchGestureRecognizer) {
+        guard let controller else { return }
+        pinchStartZoom = controller.zoom
+        pinchStartScale = gesture.scale
+        pinchAnchor = normalized(gesture.location(in: self))
     }
 
     @objc private func handleDrag(_ gesture: UILongPressGestureRecognizer) {

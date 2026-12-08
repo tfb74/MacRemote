@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import MacRemoteKit
 import UIKit
@@ -407,9 +408,62 @@ final class SessionController: ObservableObject {
 
     // MARK: Zoom
 
-    func setZoom(_ value: CGFloat, focus: CGPoint) {
+    /// Where the video is drawn (aspect fit) inside a view of `size`, before zooming.
+    func contentRect(in size: CGSize) -> CGRect {
+        let ratio = activeDisplay?.aspectRatio ?? 16.0 / 9.0
+        return AVMakeRect(aspectRatio: CGSize(width: ratio, height: 1), insideRect: CGRect(origin: .zero, size: size))
+    }
+
+    /// Translation applied after scaling by `zoom` (anchor top leading), so `viewportFocus`
+    /// is centered without letterbox bars scrolling in. Screen point = content point * zoom + offset.
+    func viewportOffset(in size: CGSize) -> CGSize {
+        guard zoom > 1 else { return .zero }
+        let content = contentRect(in: size)
+        let focus = CGPoint(x: content.minX + viewportFocus.x * content.width,
+                            y: content.minY + viewportFocus.y * content.height)
+        func offset(focus: CGFloat, contentMin: CGFloat, contentLength: CGFloat, viewLength: CGFloat) -> CGFloat {
+            let scaledLength = contentLength * zoom
+            guard scaledLength > viewLength else {
+                return viewLength / 2 - (contentMin + contentLength / 2) * zoom
+            }
+            let wanted = viewLength / 2 - focus * zoom
+            return min(max(wanted, viewLength - (contentMin + contentLength) * zoom), -contentMin * zoom)
+        }
+        return CGSize(width: offset(focus: focus.x, contentMin: content.minX, contentLength: content.width, viewLength: size.width),
+                      height: offset(focus: focus.y, contentMin: content.minY, contentLength: content.height, viewLength: size.height))
+    }
+
+    /// Screen point (in a view of `size`) → normalized point on the Mac screen.
+    func normalized(screenPoint point: CGPoint, in size: CGSize) -> CGPoint {
+        let offset = viewportOffset(in: size)
+        let content = contentRect(in: size)
+        let x = (point.x - offset.width) / zoom
+        let y = (point.y - offset.height) / zoom
+        return CGPoint(x: (x - content.minX) / content.width, y: (y - content.minY) / content.height)
+    }
+
+    /// Pinch zoom like in Photos: the normalized Mac point `anchor` stays under `screenPoint`
+    /// (the fingers' centroid), so moving the fingers while pinching also pans.
+    func setZoom(_ value: CGFloat, keeping anchor: CGPoint, at screenPoint: CGPoint, in size: CGSize) {
         zoom = min(max(value, 1), 5)
-        viewportFocus = CGPoint(x: min(max(focus.x, 0), 1), y: min(max(focus.y, 0), 1))
+        guard zoom > 1 else {
+            viewportFocus = CGPoint(x: 0.5, y: 0.5)
+            return
+        }
+        let content = contentRect(in: size)
+        // Content point a must land on s: offset = s - a * zoom; the view center then shows
+        // c = (view / 2 - offset) / zoom.
+        func focus(anchor: CGFloat, screen: CGFloat, contentMin: CGFloat, contentLength: CGFloat, viewLength: CGFloat) -> CGFloat {
+            let a = contentMin + anchor * contentLength
+            let center = (viewLength / 2 - (screen - a * zoom)) / zoom
+            let half = viewLength / (2 * zoom * contentLength)
+            // Fits entirely: centered. Otherwise keep the stored focus inside what can be shown.
+            guard half < 0.5 else { return 0.5 }
+            return min(max((center - contentMin) / contentLength, half), 1 - half)
+        }
+        viewportFocus = CGPoint(
+            x: focus(anchor: anchor.x, screen: screenPoint.x, contentMin: content.minX, contentLength: content.width, viewLength: size.width),
+            y: focus(anchor: anchor.y, screen: screenPoint.y, contentMin: content.minY, contentLength: content.height, viewLength: size.height))
     }
 
     func resetZoom() {
