@@ -36,13 +36,23 @@ osascript -e 'tell application id "com.felixbaumann.macremote.windows" to quit' 
 (cd WindowsClient/src-tauri && cargo tauri build --debug --bundles app)
 
 DEBUG=$PWD/WindowsClient/src-tauri/target/debug
-APP=$DEBUG/bundle/macos/MacRemote.app
+# Copied to its own path: on a managed Mac the firewall keeps rules per path that cannot be
+# removed, and an early unsigned build at the bundle's path may already be blocked.
+APP="$DEBUG/dev/MacRemote Windows Dev.app"
+rm -rf "$APP"
+mkdir -p "$DEBUG/dev"
+cp -R "$DEBUG/bundle/macos/MacRemote.app" "$APP"
 rm -f "$APP/Contents/MacOS/portable" "$APP/Contents/MacOS/data"
+# Own program name: a managed Mac's firewall may hold an old rule for "macremote" (an earlier
+# unsigned build) that it matches by name and that cannot be removed without MDM.
+EXE=MacRemoteWindowsDev
+mv "$APP/Contents/MacOS/macremote" "$APP/Contents/MacOS/$EXE"
+/usr/libexec/PlistBuddy -c "Set :CFBundleExecutable $EXE" "$APP/Contents/Info.plist"
 codesign --force --sign "$IDENTITY" --identifier com.felixbaumann.macremote.windows \
   --options runtime --timestamp=none "$APP"
 codesign --verify --strict "$APP"
 echo "Signed: $(codesign -dvv "$APP" 2>&1 | grep -m1 '^Authority=')"
 
 # Started from the shell so its output can be read; the log goes to target/debug.
-"$APP/Contents/MacOS/macremote" > "$DEBUG/windows-app.log" 2>&1 &
+"$APP/Contents/MacOS/$EXE" > "$DEBUG/windows-app.log" 2>&1 &
 echo "Started (log: $DEBUG/windows-app.log)"

@@ -31,7 +31,7 @@ Alle offenen und fehlenden Aufgaben in einer Liste. **A** = macht der Agent ohne
 - [x] A: Freigabe-Dialog und Host-Ansicht „Dieser PC“ in der Windows-App (Commit c6fde1d).
 - [ ] A: Zwischenablage, Dateien, Relay-Record schreiben (Internet).
 - [x] A: `cargo check` für Windows grün, `cargo test` grün (68). Offen: Debug-Linken mit mingw scheitert („export ordinal too large“); Release-Build prüfen.
-- [ ] A: Probelauf auf dem Mac: Mac-Client koppelt mit der Windows-App als Host (ohne Bild). Authenticator einrichten und Host einschalten geht; Verbindung scheiterte an der macOS-Firewall (Test-App jetzt fest signiert, D34).
+- [ ] A: Probelauf auf dem Mac: Mac-Client koppelt mit der Windows-App als Host (ohne Bild). Authenticator einrichten und Host einschalten geht; die Verbindung blockiert die verwaltete (MDM-)Firewall dieses Macs mit einer alten Regel, die sich nicht löschen lässt. Weiter auf dem Windows-PC (N-Punkt unten).
 - [ ] A: Monitorliste, `maxPixelDimension`, Hardware-Encoder.
 - [ ] A: Text „Bitte die Verbindung am Mac bestätigen“ im Client passt nicht, wenn der Host ein PC ist (Plattform ist vor `accepted` unbekannt).
 - [ ] N: Tests auf Windows 11: iPad → Windows, Mac → Windows, Windows → Windows.
