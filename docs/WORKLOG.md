@@ -2,6 +2,15 @@
 
 Neueste Einträge oben.
 
+## 2026-12-08 – Windows-Host: Bild, Einbindung, Probelauf auf dem Mac (M8, D34)
+- Host-Kern (efc7e89): Handshake/Kopplung mit Zahlenvergleich, Authenticator (TOTP), Sitzungs-Token, Bonjour, Eingabe per `SendInput`, Tastenumsetzung.
+- Bild unbeaufsichtigt (595f267): DXGI Desktop Duplication mit Mauszeiger, BGRA→NV12, H.264 über Media Foundation, webrtc-rs mit `control`/`files`, Keyframe auf PLI, `displays` und `videoLimits`. Loopback-Test mit echtem webrtc-rs-Client: Steuernachricht und RTP kommen an.
+- Einbindung (c6fde1d): Tauri-Plugin `host` in `lib.rs`, Karte „Dieser PC“ (Freigabe, Authenticator mit QR, Geräte, Sitzung beenden), Kopplungsdialog mit Zahlenvergleich, Texte en/de/es.
+- Probelauf auf dem Mac (ohne Bild): Authenticator einrichten und „Fernsteuerung erlauben“ funktionieren, der Host lauscht und meldet sich per Bonjour. Die Kopplung vom Mac-Client scheiterte an der macOS-Firewall (Verbindung über WLAN sofort zurückgesetzt, über Loopback geht sie). Neues Skript `scripts/run-windows-app-on-mac.sh` signiert die Test-App fest mit dem Team-Zertifikat, damit die Freigabe Builds überdauert (D34).
+- Nebenbefunde nur beim Test auf demselben Mac: gleicher Name wie der Mac-Host lässt die Einträge im Client springen; der Client schreibt „am Mac bestätigen“ auch bei einem PC.
+- Geprüft: `cargo test --locked` 68 grün, UI-Tests 16 grün, `cargo check` für Windows grün.
+- Offen: Kopplung auf dem Mac zu Ende testen (nach Firewall-Freigabe); Test auf Windows 11 (Bild, Eingabe); Zwischenablage/Dateien, Relay-Record, Monitorliste.
+
 ## 2026-12-08 – Mac-Name nicht mehr im öffentlichen `host-`-Record (D33)
 - Mac schreibt in `host-<MacID>` als `name` nur „Mac“. Der echte Name geht versiegelt im neuen optionalen Umschlagfeld `hostName` mit `pairReveal`/`accepted` der Kopplung, nie mit `denied` (falscher Code erfährt nichts). Kit (`RelayMailbox`) und Windows-Client (`Envelope.host_name`, `ChannelEvent::HostName`) übernehmen ihn; `RemoteClient/` unverändert.
 - Abwärtskompatibel: ältere Clients zeigen „Mac“, ältere Macs ohne `hostName` → Name aus dem Record.

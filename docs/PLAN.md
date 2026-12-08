@@ -21,16 +21,19 @@ Alle offenen und fehlenden Aufgaben in einer Liste. **A** = macht der Agent ohne
 - [ ] N: Mac → Mac mit zweitem Mac testen.
 
 ## Phase 3 – Windows-Host (M8)
-- [ ] A: Machbarkeit: WebRTC-Senden. Entscheidung in D32 (WebView2 `getDisplayMedia` braucht Auswahl vor Ort → kein unbeaufsichtigter Zugriff; nativ in Rust mit webrtc-rs + H.264).
+- [x] A: Machbarkeit: WebRTC-Senden. Nativ in Rust mit webrtc-rs + H.264 (D34); Loopback-Test mit echtem webrtc-rs-Client grün.
 - [x] A: Tastenumsetzung `MacKeyCode` → Windows-Scancode (mit Tests, läuft auch auf dem Mac).
 - [x] A: Eingabe per `SendInput` (Maus absolut, Rad, Tasten, Text als Unicode; Stufe 1 nur Hauptmonitor, eigene Fenster gesperrt).
 - [x] A: Host-Rolle im Handshake/Kopplung (Gegenstück zum Client-Code in Rust), Sitzungs-Token, Authenticator.
-- [ ] A: Stufe 1: Bild über WebView2 `getDisplayMedia` (schnell testbar).
-- [ ] A: Stufe 2 (unbeaufsichtigt): DXGI Desktop Duplication + Mauszeiger, BGRA→NV12, H.264 über Media Foundation, webrtc-rs (Video + `control`/`files`), Keyframe auf PLI, Monitorliste, eigene Fenster ausschließen.
-- [x] A: Bonjour-Anmeldung `_macremote._tcp` und Host-Befehle als Tauri-Plugin `host` (Commit efc7e89, noch nicht in `lib.rs` eingehängt).
-- [ ] A: Freigabe-Dialog und Host-Ansicht in der Windows-App (wartet auf Commit der parallelen Sitzung an `lib.rs`/`ui/*`).
+- [x] ~~A: Stufe 1: Bild über WebView2 `getDisplayMedia`~~ – entfällt, Stufe 2 direkt gebaut (D34).
+- [x] A: Stufe 2 (unbeaufsichtigt, D34, Commit 595f267): DXGI Desktop Duplication + Mauszeiger, BGRA→NV12, H.264 über Media Foundation, webrtc-rs (Video + `control`/`files`), Keyframe auf PLI, Monitorliste, eigene Fenster ausschließen.
+- [x] A: Bonjour-Anmeldung `_macremote._tcp` und Host-Befehle als Tauri-Plugin `host` (Commit efc7e89).
+- [x] A: Freigabe-Dialog und Host-Ansicht „Dieser PC“ in der Windows-App (Commit c6fde1d).
 - [ ] A: Zwischenablage, Dateien, Relay-Record schreiben (Internet).
-- [ ] A: Cross-Build für Windows grün, `cargo test` grün.
+- [x] A: `cargo check` für Windows grün, `cargo test` grün (68). Offen: Debug-Linken mit mingw scheitert („export ordinal too large“); Release-Build prüfen.
+- [ ] A: Probelauf auf dem Mac: Mac-Client koppelt mit der Windows-App als Host (ohne Bild). Authenticator einrichten und Host einschalten geht; Verbindung scheiterte an der macOS-Firewall (Test-App jetzt fest signiert, D34).
+- [ ] A: Monitorliste, `maxPixelDimension`, Hardware-Encoder.
+- [ ] A: Text „Bitte die Verbindung am Mac bestätigen“ im Client passt nicht, wenn der Host ein PC ist (Plattform ist vor `accepted` unbekannt).
 - [ ] N: Tests auf Windows 11: iPad → Windows, Mac → Windows, Windows → Windows.
 
 ## Phase 4 – Bestehende offene Punkte
@@ -47,6 +50,6 @@ Alle offenen und fehlenden Aufgaben in einer Liste. **A** = macht der Agent ohne
 Werden während der Arbeit hier gesammelt und am Ende gestellt.
 1. Mac-Client mit dem Dev-Host koppeln – **erledigt** (2026-12-08).
 2. Windows-11-Gerät für Host- und Client-Tests verfügbar? → **Ja** (Nutzer, 2026-12-08).
-3. Bildaufnahme Windows-Host → **Ziel unbeaufsichtigt** (Nutzer, 2026-12-08: „hauptsache am ende kommt unbeaufsichtigt raus“, Weg frei). Vorgehen: Stufe 1 schnell testbar über WebView2 `getDisplayMedia` (ggf. ein Klick am PC), Stufe 2 nativ in Rust: DXGI Desktop Duplication → H.264 über Media Foundation (Windows-eigener Codec, keine eigene Lizenz) → webrtc-rs mit Datenkanälen `control`/`files`.
+3. Bildaufnahme Windows-Host → **Ziel unbeaufsichtigt** (Nutzer, 2026-12-08: „hauptsache am ende kommt unbeaufsichtigt raus“, Weg frei). Umgesetzt direkt nativ (D34): DXGI Desktop Duplication → H.264 über Media Foundation → webrtc-rs; Stufe 1 entfällt.
 4. Zweig `all-directions` nach den Tests in `m2-cloudkit` zusammenführen? → **Ja, nach den Tests** (Nutzer, 2026-12-08).
 5. Neuer Produktname (später).
