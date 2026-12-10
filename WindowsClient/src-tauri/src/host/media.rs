@@ -341,7 +341,7 @@ mod tests {
             .with_media_engine(media)
             .with_interceptor_registry(registry)
             .with_handler(Arc::new(Client(seen_tx)))
-            .with_udp_addrs(vec!["127.0.0.1:0".to_string()])
+            .with_udp_addrs(vec!["0.0.0.0:0".to_string()])
             .build()
             .await
             .unwrap();
